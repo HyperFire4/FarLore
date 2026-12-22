@@ -15,4 +15,6 @@ const TIMES=[
 const COL=['sun','sky','ground','ink','top','low','disc','ca','cb'],NUM=['sunI','ambI','hatch','near','far','sunY','night','gold','glow'];
 const now={},tmp=new T.Color();for(const k of COL)now[k]=new T.Color(TIMES[0][k]);for(const k of NUM)now[k]=TIMES[0][k];ST.tod=0,ST.auto=false,ST.clock=0;
 
-export {$,PI,sin,cos,abs,min,max,hypot,floor,sqrt,atan2,mix,ss,calm,rnd,rr,pick,V,TIMES,COL,NUM,now,tmp};
+const reseed=n=>{seed=n};
+
+export {reseed,$,PI,sin,cos,abs,min,max,hypot,floor,sqrt,atan2,mix,ss,calm,rnd,rr,pick,V,TIMES,COL,NUM,now,tmp};

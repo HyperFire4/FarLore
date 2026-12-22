@@ -1,5 +1,6 @@
 /* Start-up: show the home screen at once, then build the world behind it */
 import {ST,P} from './world/state.js';
+import {REGIONS} from './places.js';
 import {initInput,act} from './input.js';
 import {initRemote,buzz,announce} from './remote.js';
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],B=document.body.classList,coarse=matchMedia('(pointer:coarse)').matches;
@@ -8,7 +9,7 @@ const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTi
 
 /* ---- moving between home and play ---- */
 const hint=()=>{$('hint').textContent=coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
-function play(spot){if(!G)return;const was=ST.mode;close();$('wipe').classList.remove('go');G.play(spot);B.add('play');document.activeElement?.blur();if(was!=='play')hint();announce()}
+async function play(spot){if(!G)return;const was=ST.mode;if(was==='travel')return;close();$('wipe').classList.remove('go');const go=G.play(spot);B.add('play');document.activeElement?.blur();await go;if(ST.mode!=='play'){B.remove('play');return}if(was!=='play')hint();announce();sync()}
 function home(){close();G.goHome();B.remove('play','nohud');labels();announce();$('bPlay').focus({preventScroll:true})}
 function labels(){const s=!!G.saved();$('bPlay').textContent=s?'Continue':'Play';$('bFresh').hidden=!s}
 
@@ -51,7 +52,10 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   $('hTime').onclick=e=>{G.nextTime();e.currentTarget.blur()};$('hView').onclick=e=>{G.toggleView();e.currentTarget.blur()};
   ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
   ST.onCut=swap=>{const w=$('wipe');w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>{if(ST.mode==='home')swap()},470)};
-  $('spots').append(...G.SPOT.map(s=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}));
+  for(const id of ['town','flame']){const h=document.createElement('h3');h.textContent=REGIONS[id].title;$('spots').append(h,...G.SPOT.filter(s=>s[5]===id).map(s=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}))}
+  /* the loading screen between regions */
+  ST.onTravel=o=>{const e=$('travel');if(o.on){e.style.setProperty('--tint',o.tint);$('tName').textContent=o.title;B.remove('open');e.hidden=false;void e.offsetWidth;e.classList.add('on');announce()}if(o.text)$('tText').textContent=o.text;if(o.p!==undefined)$('tBar').style.transform=`scaleX(${Math.max(.03,o.p)})`;if(o.on===false){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},500);if(o.failed)toast('That place did not load. Check your connection and try again.');announce();sync()}};
+  ST.onBurn=()=>{toast('Too hot! Back to safe ground.');buzz(160);const w=$('burn');w.classList.remove('go');void w.offsetWidth;w.classList.add('go')};
   const old=G.store.get('settings');if(old){for(const k of['sens','speed'])if(Number.isFinite(old[k]))set[k]=old[k];set.flip=!!old.flip;if(['auto','low','high'].includes(old.quality))set.quality=old.quality}
   apply();G.run();if(set.quality!=='auto')G.setQuality(set.quality);labels();sync();announce();
   B.remove('loading');$('bPlay').focus({preventScroll:true});window.READY=true;

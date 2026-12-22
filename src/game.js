@@ -3,11 +3,16 @@ import './world/index.js';
 import {ST,P,intent} from './world/state.js';
 import {R,S,cam,sun} from './world/ink.js';
 import {leafFi} from './world/kit.js';
-import {step,warp,jump as hop,setView,size,SPOT,ground} from './world/walk.js';
+import {step,warp,jump as hop,setView,size,SPOT as TOWN,ground} from './world/walk.js';
+import {A,has,swap,abort,spec} from './world/region.js';
+import {TIMES,COL,NUM,now} from './world/palette.js';
+import {FLAME,REGIONS} from './places.js';
 import {startShots,stopShots,nextShot} from './shots.js';
 import {pollGamepad} from './input.js';
 
-export {SPOT,setView,warp,ground};
+/* every place in the menu, in both regions */
+export const SPOT=[...TOWN,...FLAME];
+export {setView,warp,ground};
 export const TIMES_OF_DAY=['Day','Dusk','Night'];
 const store={get(k){try{return JSON.parse(localStorage.getItem('farlore.'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('farlore.'+k,JSON.stringify(v))}catch(e){}}};
 export {store};
@@ -32,16 +37,29 @@ export const setQuality=q=>{ST.quality=q;lvl=0;settleQuality();ST.pr=q==='low'?M
 
 /* ---- home screen and play ---- */
 export const goHome=()=>{save();ST.mode='home';ST.open=false;setView(false);ST.onView?.();startShots()};
-export const saved=()=>{const s=store.get('place');return s&&[s.x,s.y,s.z,s.a].every(Number.isFinite)?s:null};
+export const saved=()=>{const s=store.get('place');return s&&[s.x,s.y,s.z,s.a].every(Number.isFinite)?{...s,r:REGIONS[s.r]?s.r:'town'}:null};
 export const play=spot=>{
+  if(busy)return;const s0=saved(),want=spot?spot[5]:s0?s0.r:'town';if(want!==A.id)return travel(want,spot??['',s0.x,s0.z,s0.a-Math.PI,s0.y]);
   if(ST.mode!=='play'){stopShots();const s=saved();setTime(s?.tod??0);if(!spot&&s){warp(s.x,s.z,s.a-Math.PI,s.y);ST.pitch=.06}else if(!spot)spot=SPOT[0]}
   if(spot){warp(spot[1],spot[2],spot[3],spot[4]);ST.pitch=spot===SPOT[0]?.06:-.03}
   ST.mode='play';settleQuality()};
-const save=()=>{if(ST.mode==='play'&&P.gr)store.set('place',{x:P.x,y:P.y,z:P.z,a:P.a,tod:ST.auto?'auto':ST.tod})};
+const save=()=>{if(ST.mode==='play'&&P.gr)store.set('place',{r:A.id,x:P.x,y:P.y,z:P.z,a:P.a,tod:ST.auto?'auto':ST.tod})};
 setInterval(save,3000);addEventListener('pagehide',save);
 
+/* ---- going to another region: loading screen up, old place off the graphics card, new place built or brought back ---- */
+let busy=false;const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,20)));
+const BUILD={flame:()=>import('./flame/index.js')};
+export const travel=async(id,spot)=>{if(busy||id===A.id)return;busy=true;const from=A.id,was=ST.mode,tod=ST.mode==='play'?ST.tod:saved()?.tod??0,info=REGIONS[id];ST.onTravel?.({on:true,id,title:info.title,tint:info.tint,text:'Stepping through',p:0});stopShots();ST.mode='travel';ST.place='Travelling to '+info.title;
+  try{await new Promise(r=>setTimeout(r,window.HOLD?0:420));await paint();
+    if(has(id)){for(const[i,t]of(info.lines??['Lighting the fires','Warming the lava','Opening the gates']).entries()){ST.onTravel?.({text:t,p:(i+1)/4});await paint();if(!i)swap(id)}}
+    else{const m=await BUILD[id]();for(const[i,[t,f]]of m.STEPS.entries()){ST.onTravel?.({text:t,p:i/m.STEPS.length});await paint();const t0=performance.now();f();if(import.meta.env.DEV||window.HOLD)(window.STEPMS??=[]).push([t,Math.round(performance.now()-t0)])}}
+  }catch(e){console.error(e);abort(from);ST.onTravel?.({on:false,failed:true});ST.mode=was;busy=false;if(was!=='play')goHome();return}
+  const t=spot??spec(id).arrive;warp(t[1],t[2],t[3],t[4]);ST.pitch=.02;setTime(tod==='auto'?0:tod);const w=TIMES[ST.tod];for(const c of COL)now[c].set(w[c]);for(const n of NUM)now[n]=w[n];
+  ST.onTravel?.({text:'Opening the gates',p:1});await paint();busy=false;ST.mode='play';frame(16);frame(16);settleQuality();ST.onTravel?.({on:false})};
+ST.onPortal=id=>travel(id);
+
 let last=0;
-export const frame=ms=>{pollGamepad(Math.min(.05,ms/1000));step(Math.min(.05,ms/1000));ST.onFrame?.();R.render(S,cam)};
+export const frame=ms=>{if(busy)return;pollGamepad(Math.min(.05,ms/1000));step(Math.min(.05,ms/1000));ST.onFrame?.();R.render(S,cam)};
 const loop=n=>{const ms=Math.max(0,n-last);last=n;frame(ms);watch(ms);requestAnimationFrame(loop)};
 export const run=()=>{size();goHome();frame(16);if(!window.HOLD)requestAnimationFrame(n=>{last=n;loop(n)})};
-if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={ST,P,cam,S,R,step,frame,warp,jump,play,goHome,SPOT,ground,intent,setView,setTime,nextShot};
+if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={ST,P,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,intent,setView,setTime,nextShot};

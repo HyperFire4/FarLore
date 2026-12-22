@@ -1,8 +1,8 @@
 /* Walking, swimming, gliding and the camera */
 import {ST,P,intent} from './state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,calm,V,TIMES,COL,NUM,now,tmp} from './palette.js';
-import {CZ,PZ,TREES,SW,FH,FR,mod,R0,R1,CAN,LB,H,BRG,brP,DECKS,WATER} from './land.js';
-import {R,S,cam,sun,amb,U} from './ink.js';
+import {TOWNLAND,CZ,PZ,TREES,SW,FH,FR,mod,R0,R1,CAN,LB,H,BRG,brP,DECKS,WATER} from './land.js';
+import {TOWNLOOK,R,S,cam,sun,amb,U} from './ink.js';
 import {FOL,sortLeaves} from './kit.js';
 import {lamps} from './solids.js';
 import {push,cast,crosses,floorAt,prepare,finishBodies,finishLeaves} from './collide.js';
@@ -12,29 +12,39 @@ import {TH,HB} from './landmarks.js';
 import {GLOBE,arenaY,SAILS,HY} from './library.js';
 import {petalM} from './rootbridges.js';
 import {moveShips,moveSmoke,skyM,sky,PL} from './ships.js';
+import {A,finish} from './region.js';
+import {TP} from './townportal.js';
+import {inPortal} from './portal.js';
 import {hero,GL,HS,headM} from './hero.js';
 import {MP,HEADI,v1,v2,animate} from './animation.js';
 
 /* =============== WALKING =============== */
 const rampAt=(t,k,x,z)=>{const dx=x-t.x,dz=z-t.z,r=hypot(dx,dz);if(r<R0-.9||r>R1+.2)return null;const s=mod(t.dir*(atan2(dz,dx)-(k?t.a1:t.a0)));return s>SW[k]+.15?null:{s,y:t.y+.05+(k?FH[0]+(FH[1]-FH[0])*min(1,s/SW[1]):FH[0]*min(1,s/SW[0]))}};
-const ground=(x,z,y)=>{let h=H(x,z);const c=b=>{if(b!==null&&b>h&&b<=y+.9)h=b};
+const townGround=(x,z,y)=>{let h=H(x,z);const c=b=>{if(b!==null&&b>h&&b<=y+.9)h=b};
  for(const t of TREES){const dx=x-t.x,dz=z-t.z,q=hypot(dx,dz);if(q>80)continue;const al=dx*cos(t.ba)+dz*sin(t.ba),la=-dx*sin(t.ba)+dz*cos(t.ba);if(abs(la)<5&&al>54&&al<74)c(t.y+.1+1.7*sin((al-54)/20*PI));if(q<58)c(t.y+.3*(q>56.2));for(const k of[0,1]){const r=rampAt(t,k,x,z);if(r)c(r.y);if(q<FR)c(t.y+FH[k])}}
  for(const b of BRG){const p=brP(b,x,z);if(p)c(p.y)}
  for(const d of DECKS){const u=x-d.x,v=z-d.z;if(abs(u)>d.R||abs(v)>d.R)continue;const a=u*d.c-v*d.s,b=u*d.s+v*d.c;if(abs(a)<=d.hx&&abs(b)<=d.hz)c(mix(d.y0,d.y1,(b/d.hz+1)/2))}
  c(arenaY(x,z));return h};
+const ground=(x,z,y)=>A.ground(x,z,y);
 /* the ground, or whatever solid thing is underfoot: steps, crates, roofs */
 const floorY=(x,z,y,h=.5)=>max(ground(x,z,y),floorAt(x,z,y,h));
 finishBodies();finishLeaves();
-const TR=(x,z,m)=>TREES.find(t=>hypot(x-t.x,z-t.z)<m);let onBridge=false;
+const TR=(x,z,m)=>A.trees&&TREES.find(t=>hypot(x-t.x,z-t.z)<m);let onBridge=false;
 /* rails: stay on ramps, floors and root bridges unless you jump */
 const rails=()=>{onBridge=false;for(const b of BRG){if(!b.root)continue;const p=brP(b,P.x,P.z);if(p&&abs(p.y-P.y)<1.2){onBridge=true;const L=b.w-.4;if(p.t>.012&&p.t<.988&&abs(p.l)>L){const e=(abs(p.l)-L)*(p.l<0?-1:1);P.x-=b.nx*e;P.z-=b.nz*e}return}}
  const t=TR(P.x,P.z,56);if(!t||P.y<t.y+1)return;const dx=P.x-t.x,dz=P.z-t.z,r=hypot(dx,dz)||1,a=atan2(dz,dx);let lo=0,hi=0;for(const k of[0,1]){const q=rampAt(t,k,P.x,P.z);if(q&&abs(q.y-P.y)<1.2){hi=R1-.55;if(q.s>.16&&q.s<SW[k]-.02)lo=R0+.3}}for(const k of[0,1])if(abs(P.y-t.y-FH[k])<.7&&!lo)hi=t.inGap(k,a)?R1-.55:FR-.75;
  const q=hi&&r>hi?hi:lo&&r<lo?lo:0;if(q){P.x=t.x+dx*q/r;P.z=t.z+dz*q/r}};
-const b2=BRG.filter(b=>b.root)[2],bp=b2.at(.03),SPOT=[['Forest gate',0,5,0],['Market square',7,PZ+17,.3],['Canal quarter',CAN.x+17,PZ,PI/2],['Sky harbour',HB.x-19,HB.z,-PI/2,HY],['Grand library',-2,-290,-PI/2],['Tree citadel',0,CZ+92,0],['Lantern tree',-230+90,-250,PI/2],['Blossom tree',230-90,-250,-PI/2],['High root bridge',bp[0],bp[2],atan2(-b2.dx,-b2.dz),bp[1]+.1]];
+const b2=BRG.filter(b=>b.root)[2],bp=b2.at(.03),SPOT=[['Forest gate',0,5,0],['Market square',7,PZ+17,.3],['Canal quarter',CAN.x+17,PZ,PI/2],['Sky harbour',HB.x-19,HB.z,-PI/2,HY],['Grand library',-2,-290,-PI/2],['Tree citadel',0,CZ+92,0],['Lantern tree',-230+90,-250,PI/2],['Blossom tree',230-90,-250,-PI/2],['High root bridge',bp[0],bp[2],atan2(-b2.dx,-b2.dz),bp[1]+.1]].map(s=>[s[0],s[1],s[2],s[3],s[4],'town']);
+
+/* the first town as a region */
+finish({id:'town',title:'Town of the great trees',land:TOWNLAND,times:TIMES.slice(),look:TOWNLOOK,trees:1,spots:SPOT,ground:townGround,
+ portals:[TP],arrive:['',TP.x+sin(TP.ry)*11,TP.z+cos(TP.ry)*11,TP.ry+PI],bound:p=>{p.x=min(300,max(-300,p.x));p.z=min(p.gl?30:17,max(-600,p.z))},
+ name:()=>{const tn=TR(P.x,P.z,58);return onBridge?'Root bridge':tn&&P.y>tn.y+83?tn.name+', upper terrace':tn&&P.y>tn.y+43&&P.y<tn.y+47?tn.name+', lower terrace':tn&&P.y>tn.y+6?'The winding climb':TR(P.x,P.z,104)?.name??(hypot(P.x,P.z-PZ)<20?'Market square':P.z>-14?'Forest gate':hypot(P.x-HB.x-10,P.z-HB.z)<48?'Sky harbour':abs(P.x-CAN.x)<48&&abs(P.z-CAN.z)<52?'Canal quarter':hypot(P.x-TH[0],P.z-TH[1])<25?'Open-air theatre':abs(P.z+250)<14&&abs(P.x)>84?'Night market':P.x>122&&P.z>-215?"Craftsmen's row":P.x>10&&P.x<74&&abs(P.z-LB.z)<28?'Grand library':P.z<-212?'Upper town':P.z<-94?'Market quarter':'Lantern street')},
+ update:(dt,c)=>{moveShips(dt,c);if(!(ST.frame%2))moveSmoke();GLOBE.rotation.y=calm?0:ST.time*.25;SAILS.forEach((g,i)=>{if(!calm)g.rotation.z=ST.time*.5+i});petalM.uniforms.n.value=now.night}});
 
 const tgt=V(0,1.5,5);
 /* move somewhere at once */
-const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,a:w+PI});ST.yaw=w;ST.pitch=-.03;tgt.set(x,P.y+1.6,z);ST.frame=0};
+const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,a:w+PI});ST.yaw=w;ST.pitch=-.03;safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);ST.frame=0};
 const jump=()=>{if(P.gr){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-floorY(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
 /* fall in small steps: slide off anything too steep to stand on, and stop if wedged between two of them */
 const fall=(d,g)=>{const n=Math.ceil(-d/.2);for(let i=0;i<n;i++){const ox=P.x,oy=P.y,oz=P.z;P.y=max(g,P.y+d/n);if(P.y<=g)return g;push(P,.3,.5);if(crosses(ox,oy,oz,P.x,P.y,P.z)){P.x=ox;P.y=oy;P.z=oz;return oy}if(P.x!==ox||P.z!==oz){g=floorY(P.x,P.z,P.y,.35);const W=WATER(P.x,P.z);if(g<W-1.1)g=W-1.1}}return g};
@@ -45,18 +55,19 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  if(P.v>.05){const n=Math.ceil(P.v*dt/.2),d=P.v*dt/n,L=P.gr?.86:.3;let moved=0;
   for(let i=0;i<n;i++){let ok=0;for(const o of[0,.6,-.6,1.2,-1.2]){const a=ST.mdir+o,nx=P.x+sin(a)*d*cos(o),nz=P.z+cos(a)*d*cos(o);if(ground(P.x+sin(a)*(d+.4),P.z+cos(a)*(d+.4),P.y)-P.y<L&&ground(nx,nz,P.y)-P.y<L){const ox=P.x,oz=P.z;P.x=nx;P.z=nz;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz;continue}ok=1;moved+=hypot(P.x-ox,P.z-oz);break}}if(!ok)break}
   if(P.gl&&moved<P.v*dt*.25){P.gl=false;P.v=0}else if(moved<P.v*dt*.3)P.v*=1-min(1,dt*6)}else{const ox=P.x,oz=P.z;push(P);if(crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz}}
- if(P.gr)rails();
- P.x=min(300,max(-300,P.x));P.z=min(P.gl?30:17,max(-600,P.z));
- let g=floorY(P.x,P.z,P.y,P.gr?.5:.35);const q=hypot(P.x,P.z-CZ),W=WATER(P.x,P.z);P.swim=g<W-1.1;if(P.swim)g=W-1.1+(calm?0:sin(ST.time*2)*.05);
+ if(P.gr&&A.trees)rails();
+ A.bound(P);
+ let g=floorY(P.x,P.z,P.y,P.gr?.5:.35);const W=WATER(P.x,P.z);P.swim=g<W-1.1;if(P.swim)g=W-1.1+(calm?0:sin(ST.time*2)*.05);
  if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.gl){const sk=-min(11,max(1.3,1.9+ST.pitch*8));P.vy+=(sk-P.vy)*min(1,dt*3)}else P.vy-=24*dt;P.vy=max(P.vy,-42);if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;if(P.vy<-9)ST.onLand?.(-P.vy);P.vy=0;P.gl=false}}
+ burn(dt);if(A.portals&&ST.mode==='play')for(const o of A.portals)if(inPortal(P,o)){ST.onPortal?.(o.to);break}
  /* pose */
  ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl;GL.rotation.set(-.1,0,-ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;animate(dt,P.v,ST.FPV&&f<0);
  /* time of day */
  if(ST.auto&&(ST.clock+=dt)>35){ST.clock=0;ST.tod=(ST.tod+1)%3;ST.onTime?.()}const w=TIMES[ST.tod],b=1-Math.exp(-dt*(ST.auto?.35:3));for(const c of COL)now[c].lerp(tmp.set(w[c]),b);for(const n of NUM)now[n]+=(w[n]-now[n])*b;
  sun.color.copy(now.sun);sun.intensity=now.sunI;amb.color.copy(now.sky);amb.groundColor.copy(now.ground);amb.intensity=now.ambI;S.fog.color.copy(now.low);S.fog.near=now.near;S.fog.far=now.far;U.hatch.value=now.hatch;U.glow.value=now.glow;U.gold.value=now.gold;U.sun.value=max(.05,now.sunI/PI*(now.sun.r+now.sun.g+now.sun.b)/3);skyM.uniforms.night.value=now.night;
  const fx=P.x-sin(ST.yaw)*26,fz=P.z-cos(ST.yaw)*26,qz=124/2048*4,cx=Math.round(fx/qz)*qz,cz=Math.round(fz/qz)*qz;sun.target.position.set(cx,P.y,cz);sun.position.set(cx-60,P.y+now.sunY*3.7,cz+56);
- PL.forEach((p,i)=>{const n=nr[i];p.intensity=n?9*now.night*(1-ss(16,26,n[0])):0;if(n)p.position.copy(n[1])});
- moveShips(dt,cam.position);if(!(ST.frame%2))moveSmoke();GLOBE.rotation.y=calm?0:ST.time*.25;SAILS.forEach((g,i)=>{if(!calm)g.rotation.z=ST.time*.5+i});petalM.uniforms.n.value=now.night;
+ PL.forEach((p,i)=>{const n=nr[i];p.intensity=n?(A.lampI??9)*now.night*(1-ss(16,26,n[0])):0;if(n)p.position.copy(n[1])});
+ A.update(dt,cam.position);
  /* camera */
  ST.lookT+=dt;if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.a+PI,min(1,dt*1.3))}
  tgt.x+=(P.x-tgt.x)*min(1,dt*14);tgt.z+=(P.z-tgt.z)*min(1,dt*14);tgt.y+=(P.y+1.75-tgt.y)*min(1,dt*9);
@@ -64,9 +75,11 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17;eyeY+=(q.y-eyeY)*min(1,dt*9);cam.position.set(P.x+q.x*.8-sin(ST.yaw)*k,P.y+eyeY+.09,P.z+q.z*.8-cos(ST.yaw)*k);cam.lookAt(cam.position.x-sin(ST.yaw)*cos(ST.pitch),cam.position.y-sin(ST.pitch),cam.position.z-cos(ST.yaw)*cos(ST.pitch))}if(ST.cine)ST.cine(cam,dt);sky.position.copy(cam.position);
- const tn=TR(P.x,P.z,58),nm=P.gl?'Gliding':onBridge?'Root bridge':tn&&P.y>tn.y+83?tn.name+', upper terrace':tn&&P.y>tn.y+43&&P.y<tn.y+47?tn.name+', lower terrace':tn&&P.y>tn.y+6?'The winding climb':TR(P.x,P.z,104)?.name??(hypot(P.x,P.z-PZ)<20?'Market square':P.z>-14?'Forest gate':hypot(P.x-HB.x-10,P.z-HB.z)<48?'Sky harbour':abs(P.x-CAN.x)<48&&abs(P.z-CAN.z)<52?'Canal quarter':hypot(P.x-TH[0],P.z-TH[1])<25?'Open-air theatre':abs(P.z+250)<14&&abs(P.x)>84?'Night market':P.x>122&&P.z>-215?"Craftsmen's row":P.x>10&&P.x<74&&abs(P.z-LB.z)<28?'Grand library':P.z<-212?'Upper town':P.z<-94?'Market quarter':'Lantern street');if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
+ const nm=P.gl?'Gliding':A.name();if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
  if(ST.frame%5===2)prepare(P.x,P.z);if(ST.frame++%5===0){cam.updateMatrixWorld();sortLeaves();sortVars();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius;(c.i||c.g).visible=d<c.far;if(c.m){c.m.castShadow=d<70;c.m.visible=c.far>=300||d<c.far*1.5}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
 let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;
+/* the last safe place to stand. Touching lava puts you back there */
+let safe=[0,0,5],safeT=0;const burn=dt=>{if(!A.lava||ST.mode!=='play')return;const l=A.lava(P.x,P.z);if(l!==null&&P.y<l+.25){warp(safe[0],safe[2],ST.yaw,safe[1]+.05);ST.onBurn?.();return}if((safeT+=dt)>.4&&P.gr&&!P.swim){safeT=0;for(let i=0;i<8;i++)if(A.lava(P.x+cos(i*.785)*2.5,P.z+sin(i*.785)*2.5)!==null&&P.y<l+3)return;safe=[P.x,P.y,P.z]}};
 const size=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(ST.pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=(w<h?72:56)+(ST.FPV?16:0);cam.updateProjectionMatrix();U.res.value.set(w*ST.pr,h*ST.pr);U.px.value=ST.pr;U.w.value=3*ST.pr*min(1,max(.6,w/900));U.wh.value=U.w.value*.58};addEventListener('resize',size);
 
 export {step,ground,floorY,warp,jump,setView,size,SPOT,TR,tgt};

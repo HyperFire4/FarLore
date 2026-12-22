@@ -6,17 +6,22 @@ import {FOL} from './kit.js';
 import {bodies,solid,obbs} from './solids.js';
 import {VARS} from './instancing.js';
 
-const CELL=16,grid=new Map,all=[];
+const CELL=16;let grid=new Map,all=[];
 const add=o=>{o.id=all.length;all.push(o);for(let i=floor((o.x-o.r)/CELL);i<=floor((o.x+o.r)/CELL);i++)for(let j=floor((o.z-o.r)/CELL);j<=floor((o.z+o.r)/CELL);j++){const k=i*4096+j,l=grid.get(k);l?l.push(o):grid.set(k,[o])}};
 /* soft[t] is 1 for triangles you can pass through: water, flowers, ferns, string lights */
 export const finishBodies=()=>{for(const b of bodies){const c=b.g.boundingSphere;add({src:b,x:c.center.x,z:c.center.z,y:c.center.y,r:c.radius,m:null})}
   for(const v of VARS){if(v.air)continue;const src={g:v.g,soft:v.g.soft};v.g.computeBoundingSphere();const c=v.g.boundingSphere;for(const p of v.list){const o=V().copy(c.center).applyMatrix4(p.m);add({src,x:o.x,y:o.y,z:o.z,r:c.radius*p.s*(p.far||1),m:p.m,inv:p.m.clone().invert(),s:p.s})}}};
 const tree=b=>b.src.bvh??=new MeshBVH(b.src.g,{indirect:true,targetLeafSize:8});
-const leafGrid=new Map;export const finishLeaves=()=>{for(const o of FOL){if(o.s<.9)continue;for(let i=floor((o.x-o.s)/CELL);i<=floor((o.x+o.s)/CELL);i++)for(let j=floor((o.z-o.s)/CELL);j<=floor((o.z+o.s)/CELL);j++){const k=i*4096+j,l=leafGrid.get(k);l?l.push(o):leafGrid.set(k,[o])}}};
+let leafGrid=new Map;export const finishLeaves=()=>{for(const o of FOL){if(o.s<.9)continue;for(let i=floor((o.x-o.s)/CELL);i<=floor((o.x+o.s)/CELL);i++)for(let j=floor((o.z-o.s)/CELL);j<=floor((o.z+o.s)/CELL);j++){const k=i*4096+j,l=leafGrid.get(k);l?l.push(o):leafGrid.set(k,[o])}}};
 
 let here=[],leaves=[],hard=[],ck=null;
 const gather=(x,z)=>{const k=floor(x/4)*8192+floor(z/4);if(k===ck)return;ck=k;const s=new Set,l=new Set;for(let i=floor((x-14)/CELL);i<=floor((x+14)/CELL);i++)for(let j=floor((z-14)/CELL);j<=floor((z+14)/CELL);j++){const q=i*4096+j;for(const b of grid.get(q)||[])if(hypot(b.x-x,b.z-z)<b.r+14)s.add(b);for(const o of leafGrid.get(q)||[])l.add(o)}here=[...s];leaves=[...l];
   hard=[...solid.filter(o=>o.hard&&hypot(o.x-x,o.z-z)<o.r+14),...obbs.filter(o=>o.hard&&hypot(o.x-x,o.z-z)<o.R+14)]};
+/* each place has its own search grid. useWorld gives back the old one */
+export const newWorld=()=>{grid=new Map;all=[];leafGrid=new Map;ck=null};
+export const useWorld=w=>{const o={grid,all,leafGrid};if(w)({grid,all,leafGrid}=w);ck=null;here=[];leaves=[];hard=[];return o};
+/* build the heaviest search trees while the loading screen is up */
+export const prebuild=(n=15000)=>{for(const o of all)if(!o.src.bvh&&o.src.g.attributes.position.count/3>n)tree(o)};
 /* build a few search trees ahead of time while the player moves about */
 export const prepare=(x,z)=>{let b=null,d=70;for(const o of all){if(o.src.bvh)continue;const q=hypot(o.x-x,o.z-z)-o.r;if(q<d){d=q;b=o}}if(b)tree(b)};
 

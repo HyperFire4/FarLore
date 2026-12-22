@@ -28,15 +28,20 @@ function raw(x,z){const w=5.5+12*(1-ss(10,20,abs(z-PZ))),ax=abs(x),d=max(0,ax-w)
  for(const t of TREES){const q=hypot(x-t.x,z-t.z);if(q<110){h=mix(h,t.y,1-ss(74,108,q));h-=4*ss(57.6,59.6,q)*(1-ss(61.5,68,q))}}return h}
 {const ys=PADS.map(p=>raw(p.x,p.z));PADS.forEach((p,i)=>p.y=ys[i])}
 const GR={x:-470,z:-770,s:2,nx:471,nz:431};GR.h=new Float32Array(GR.nx*GR.nz);for(let j=0;j<GR.nz;j++)for(let i=0;i<GR.nx;i++)GR.h[j*GR.nx+i]=raw(GR.x+i*GR.s,GR.z+j*GR.s);
-function H(x,z){const u=(x-GR.x)/GR.s,v=(z-GR.z)/GR.s,i=Math.floor(u),j=Math.floor(v);if(!(i>=0&&j>=0&&i<GR.nx-1&&j<GR.nz-1))return raw(x,z);const a=u-i,b=v-j,k=j*GR.nx+i,h=GR.h,p=h[k],q=h[k+1],r=h[k+GR.nx];return a+b<1?p+(q-p)*a+(r-p)*b:h[k+GR.nx+1]+(r-h[k+GR.nx+1])*(1-a)+(q-h[k+GR.nx+1])*(1-b)}
+function townH(x,z){const u=(x-GR.x)/GR.s,v=(z-GR.z)/GR.s,i=Math.floor(u),j=Math.floor(v);if(!(i>=0&&j>=0&&i<GR.nx-1&&j<GR.nz-1))return raw(x,z);const a=u-i,b=v-j,k=j*GR.nx+i,h=GR.h,p=h[k],q=h[k+1],r=h[k+GR.nx];return a+b<1?p+(q-p)*a+(r-p)*b:h[k+GR.nx+1]+(r-h[k+GR.nx+1])*(1-a)+(q-h[k+GR.nx+1])*(1-b)}
 const segD=(x,z,a)=>{const vx=a[2]-a[0],vz=a[3]-a[1],q=min(1,max(0,((x-a[0])*vx+(z-a[1])*vz)/(vx*vx+vz*vz||1)));return hypot(x-a[0]-vx*q,z-a[1]-vz*q)-a[4]};
-const paved=(x,z)=>{let m=z>CZ+50?abs(x+bend(z))-4.4:99;for(const s of STREETS)m=min(m,segD(x,z,s));for(const c of SQUARES)m=min(m,hypot(x-c[0],z-c[1])-c[2]);for(const t of TREES)m=min(m,hypot(x-t.x,z-t.z)-57);return m};
+const PATH=[-3,-361,-31,-375,2.6];                  /* to the portal */
+const townPaved=(x,z)=>{let m=z>CZ+50?abs(x+bend(z))-4.4:99;for(const s of STREETS)m=min(m,segD(x,z,s));m=min(m,segD(x,z,PATH));for(const c of SQUARES)m=min(m,hypot(x-c[0],z-c[1])-c[2]);for(const t of TREES)m=min(m,hypot(x-t.x,z-t.z)-57);return m};
 /* root bridges, and small arched bridges: a curved deck from one point to another */
 const BRG=[];const addB=b=>{b.dx=b.x1-b.x0;b.dz=b.z1-b.z0;b.L=hypot(b.dx,b.dz);b.nx=-b.dz/b.L;b.nz=b.dx/b.L;b.R=b.L/2+abs(b.S)+6;b.mx=(b.x0+b.x1)/2;b.mz=(b.z0+b.z1)/2;b.at=(t,o=0)=>{const l=b.S*sin(t*PI)+o;return[b.x0+b.dx*t+b.nx*l,mix(b.y0,b.y1,t)+b.arch*sin(t*PI),b.z0+b.dz*t+b.nz*l]};BRG.push(b);return b};
 const brP=(b,x,z)=>{if(abs(x-b.mx)>b.R||abs(z-b.mz)>b.R)return null;const px=x-b.x0,pz=z-b.z0,t=(px*b.dx+pz*b.dz)/(b.L*b.L);if(t<-.004||t>1.004)return null;const l=px*b.nx+pz*b.nz-b.S*sin(t*PI);return abs(l)<b.w+.15?{t,l,y:mix(b.y0,b.y1,t)+b.arch*sin(t*PI)+.06}:null};
 for(const[i,j,f,S,arch]of[[0,1,0,-16,-5],[0,2,0,16,-5],[0,1,1,-10,12],[0,2,1,10,12],[1,2,0,0,9],[1,2,1,0,24]]){const A=TREES[i],B=TREES[j],a=atan2(B.z-A.z,B.x-A.x),b=addB({x0:A.x+cos(a)*44.7,z0:A.z+sin(a)*44.7,y0:A.y+FH[f],x1:B.x-cos(a)*44.7,z1:B.z-sin(a)*44.7,y1:B.y+FH[f],S,arch,w:2.6,root:1,f});(A.br??=[[],[]])[f].push(a);(B.br??=[[],[]])[f].push(a+PI)}
 /* flat or sloping decks (docks, stairs): y runs from y0 to y1 along the deck */
 const DECKS=[],deck=(x,z,ry,hx,hz,y0,y1=y0)=>DECKS.push({x,z,c:cos(ry),s:sin(ry),hx,hz,y0,y1,R:hypot(hx,hz)});
-const WATER=(x,z)=>{for(const t of TREES){const q=hypot(x-t.x,z-t.z);if(q>57&&q<69)return t.y-1.6}return canalD(x,z)<1?CAN.w:-999};
+const townWater=(x,z)=>{for(const t of TREES){const q=hypot(x-t.x,z-t.z);if(q>57&&q<69)return t.y-1.6}return canalD(x,z)<1?CAN.w:-999};
 
-export {GR,SHOPS,KILNS,MILLS,CENTRES,CZ,YC,PZ,TREES,SW,FH,FR,TAU,mod,adiff,R0,R1,STREETS,CAN,canalD,LB,H,paved,BRG,addB,brP,DECKS,deck,WATER};
+/* the active place decides the shape of the land. See region.js */
+const TOWNLAND={H:townH,paved:townPaved,WATER:townWater},LAND={...TOWNLAND};
+const H=(x,z)=>LAND.H(x,z),paved=(x,z)=>LAND.paved(x,z),WATER=(x,z)=>LAND.WATER(x,z);
+
+export {TOWNLAND,LAND,GR,SHOPS,KILNS,MILLS,CENTRES,CZ,YC,PZ,TREES,SW,FH,FR,TAU,mod,adiff,R0,R1,STREETS,CAN,canalD,LB,H,paved,BRG,addB,brP,DECKS,deck,WATER};

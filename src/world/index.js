@@ -12,6 +12,7 @@ import './landmarks.js';
 import './library.js';
 import './shops.js';
 import './streets.js';
+import './townportal.js';
 import './trees.js';
 import './rootbridges.js';
 import './ships.js';

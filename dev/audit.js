@@ -1,9 +1,9 @@
-/* Map inspector (development only). Finds: pieces touching nothing, beams with a loose end, bases hanging over a slope,
+/* Map inspector (development only). Add ?region=flame to look at the Flame Kingdom. Finds: pieces touching nothing, beams with a loose end, bases hanging over a slope,
    visible walls you can walk through, invisible walls, and buildings that overlap. Open dev/audit.html on the dev server and call runAudit() in the console. */
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 Error.stackTraceLimit=14;
-const where=()=>{const l=new Error().stack.split('\n').map(s=>/world\/(\w+\.js)[^:]*:(\d+):(\d+)/.exec(s)).filter(m=>m&&m[1]!=='kit.js').slice(0,3);return l.map(m=>m[1].replace('.js','')+':'+m[2]+':'+m[3]).join(' < ')};
+const where=()=>{const l=new Error().stack.split('\n').map(s=>/(?:world|flame)\/(\w+\.js)[^:]*:(\d+):(\d+)/.exec(s)).filter(m=>m&&m[1]!=='kit.js').slice(0,3);return l.map(m=>m[1].replace('.js','')+':'+m[2]+':'+m[3]).join(' < ')};
 export const AUD=globalThis.AUD={parts:[],leaves:[],grp:0,n:0,pend:null,
   open(){this.prev=this.grp;return this.grp=++this.n},close(){this.grp=this.prev},
   part(g,k){const p=g.attributes.position.array.slice();this.parts.push({p,nrm:g.attributes.normal.array.slice(),k,sky:this.sky,grp:this.grp,src:where(),ends:this.pend});this.pend=null},
@@ -75,12 +75,12 @@ export async function audit(W,want='all'){
     let n=0;for(const a of P)n+=a.length;const A=new Float32Array(n);n=0;for(const a of P){A.set(a,n);n+=a.length}const st=[];n=0;for(const[c]of owner){st.push(n);n+=c}const own=t=>{let a=0,b=st.length-1;while(a<b){const m=a+b+1>>1;st[m]<=t?a=m:b=m-1}return owner[a][1]};
     const G=geo(A),B=new MeshBVH(G,{targetLeafSize:8,indirect:true}),seg=new T.Line3,bb=new T.Box3,c1=new T.Vector3,c2=new T.Vector3,s2=new T.Line3;
     const caps=(x,y,z,r,lo=.6,hi=1.5)=>{let f=-1;seg.start.set(x,y+lo,z);seg.end.set(x,y+hi,z);bb.min.set(x-r,y+lo-r,z-r);bb.max.set(x+r,y+hi+r,z+r);B.shapecast({intersectsBounds:b=>b.intersectsBox(bb),intersectsTriangle:(t,i)=>{if(t.closestPointToSegment(seg,c1,c2)<r){f=i;return true}}});return f};
-    const D=.7,X0=-292,Z0=-545,NX=Math.ceil(584/D),NZ=Math.ceil(560/D);
+    const D=.7,fl=W.region==='flame',X0=fl?-340:-292,Z0=fl?-660:-545,NX=Math.ceil((fl?680:584)/D),NZ=Math.ceil((fl?708:560)/D);
     const sH=new Hash(12),oH=new Hash(12);solid.forEach((o,i)=>sH.add(i,[o.x-o.r-1,0,o.z-o.r-1,o.x+o.r+1,0,o.z+o.r+1]));obbs.forEach((o,i)=>oH.add(i,[o.x-o.R-1,0,o.z-o.R-1,o.x+o.R+1,0,o.z+o.R+1]));
     const q0={x:0,y:0,z:0},blocked=(x,y,z)=>{q0.x=x;q0.y=y;q0.z=z;return W.push(q0,.28)>.1};W.caps=caps;
     const flo=(x,z,y)=>{const g=Math.max(W.ground(x,z,y),W.floorAt(x,z,y,.5,400));/* nothing steep in between */return y-g>1&&W.crosses(x,y,z,x,g+.1,z)?y+99:g};
     const L=new Set,key=(i,j,y)=>(i*4096+j)*512+Math.round(y/1.2)+40;
-    const Q=[[Math.round((0-X0)/D),Math.round((4-Z0)/D),{y:0}]],seen=[],inv={};
+    const Q=[[Math.round((0-X0)/D),Math.round(((fl?34:4)-Z0)/D),{y:fl?8:0}]],seen=[],inv={};
     while(Q.length){const[i,j,c]=Q.pop();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const I2=i+a,J=j+b;if(I2<0||J<0||I2>=NX||J>=NZ)continue;const x=X0+I2*D,z=Z0+J*D,xm=x-a*D/2,zm=z-b*D/2,ym=flo(xm,zm,c.y);if(ym-c.y>.86||blocked(xm,ym,zm))continue;const y=flo(x,z,ym);if(y-ym>.86)continue;const k=key(I2,J,y);if(L.has(k))continue;{const X=X0+i*D,Z=Z0+j*D,Y=Math.max(c.y,y);if(W.crosses(X,Y,Z,x,Y,z))continue}
       if(blocked(x,y,z)){if(caps(x,y,z,.9,.3,1.9)<0&&!FOL.some(o=>o.s>.8&&Math.hypot(o.x-x,o.z-z)<o.s*1.3))cl(inv,'nothing visible',[x,y,z]);continue}L.add(k);const n=[I2,J,{y,from:c,at:[x,z]}];Q.push(n);seen.push(n)}}
     /* truly inside something closed: the first surface met is a back side in nearly every direction */

@@ -5,6 +5,7 @@ const {audit}=await import('./audit.js');
 await import('/src/game.js');
 const m=async n=>import('/src/world/'+n+'.js');
 const [ins,land,kit,walk,sol,col]=await Promise.all(['instancing','land','kit','walk','solids','collide'].map(m));
-window.W={VARS:ins.VARS,H:land.H,paved:land.paved,FOL:kit.FOL,ground:walk.ground,floorY:walk.floorY,solid:sol.solid,obbs:sol.obbs,WATER:land.WATER,lamps:sol.lamps,push:col.push,floorAt:col.floorAt,crosses:col.crosses};
+const rg=new URLSearchParams(location.search).get('region');if(rg){AUD.parts.length=AUD.leaves.length=0;await farlore.travel(rg)}
+window.W={region:rg,VARS:ins.VARS,H:land.H,paved:land.paved,FOL:kit.FOL,ground:walk.ground,floorY:walk.floorY,solid:sol.solid,obbs:sol.obbs,WATER:land.WATER,lamps:sol.lamps,push:col.push,floorAt:col.floorAt,crosses:col.crosses};
 window.runAudit=w=>audit(window.W,w);window.AUDREADY=1;
 </script>
