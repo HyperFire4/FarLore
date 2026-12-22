@@ -1,16 +1,16 @@
 /* A few building designs, placed many times */
 import * as T from 'three';
-import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ST} from './state.js';
-import {PI,sin,cos,max,hypot,rnd,rr,pick,V} from './palette.js';
+import {PI,sin,cos,min,max,hypot,rnd,rr,pick,V} from './palette.js';
 import {PZ,TREES,H} from './land.js';
 import {cam,mat,inkM} from './ink.js';
-import {M4,put,box,flat,clump,imesh,fwd,greens} from './kit.js';
-import {lamps,block} from './solids.js';
+import {inkShell,softMap,M4,put,box,flat,clump,imesh,fwd,greens} from './kit.js';
+import {lamps,block,wall} from './solids.js';
 import {tree,RO,RC,LD,house,tower,pavilion,lantern} from './blocks.js';
 
 /* =============== INSTANCED BUILDINGS: a few designs, placed many times =============== */
-const buildGeo=f=>{const o=ST.bin,b=ST.base;ST.bin=[];ST.base=new T.Matrix4();ST.NC=true;f();ST.NC=false;const g=mergeGeometries(ST.bin);ST.bin=o;ST.base=b;let h=new T.BufferGeometry();h.setAttribute('position',g.attributes.position.clone());h=mergeVertices(h,1e-3);h.computeVertexNormals();return[g,h]};
+const buildGeo=f=>{const o=ST.bin,b=ST.base,id=import.meta.env.DEV?globalThis.AUD?.open():0;ST.bin=[];ST.base=new T.Matrix4();ST.NC=true;f();ST.NC=false;const g=mergeGeometries(ST.bin);g.soft=softMap(ST.bin);const h=inkShell(ST.bin);ST.bin=o;ST.base=b;if(id){globalThis.AUD.close();g.aud=id}return[g,h]};
 const VARS=[];const mkVar=(f,low,nd,fd)=>{const[g,h]=buildGeo(f),v={g,h,nd,fd,list:[]};if(low)[v.lg,v.lh]=buildGeo(low);VARS.push(v);return v};
 const place=(v,x,y,z,ry,s)=>v.list.push({x,y:y+4*s,z,s,m:M4(x,y,z,[s,s,s],[0,ry,0])});
 const finishVars=()=>{for(const v of VARS){const n=max(1,v.list.length);v.near=imesh(v.g,mat,n);v.nearI=imesh(v.h,inkM,n);v.near.castShadow=v.near.receiveShadow=true;v.nearI.instanceMatrix=v.near.instanceMatrix;if(v.lg){v.far=imesh(v.lg,mat,n);v.farI=imesh(v.lh,inkM,n);v.farI.instanceMatrix=v.far.instanceMatrix}}};
@@ -25,7 +25,16 @@ const TRK=[0,1,2].map(()=>mkVar(()=>tree(0,0,0,1),()=>put(new T.CylinderGeometry
 const LMP=mkVar(()=>lantern(0,0,0,3.6),null,80,80);
 const putTree=(x,z,s,cs=greens)=>{const y=H(x,z);place(pick(TRK),x,y,z,rnd()*6,s);for(let i=0;i<4;i++){const a=i*1.6+rnd()*.5;clump(x+cos(a)*2.9*s,y+(6.9+rnd())*s,z+sin(a)*2.9*s,rr(2.2,2.9)*s,pick(cs))}clump(x,y+8.4*s,z,3.1*s,pick(cs));clump(x+.6*s,y+9.7*s,z-.4*s,2*s,pick(cs));block(x,z,.7*s)};
 const putLamp=(x,z)=>{const y=H(x,z);place(LMP,x,y,z,0,1);lamps.push(V(x+.7,y+3.4,z));block(x,z,.2)};
+/* front steps: 1 to 11 risers of .3. The top step meets the floor, blocks run deep into the ground */
+const FLIGHT=Array.from({length:11},(_,n)=>mkVar(()=>{for(let i=0;i<=n;i++){const t=-.3*i-.02,b=-.3*(n+1)-2.4;box(i%2?'#b5aa9a':'#a99f92',2,0,(t+b)/2,.18+i*.36,1.9,t-b,.38)}},null,90,90));
+/* extra stone under a house whose downhill side would hang in the air */
+const BASEB=mkVar(()=>box('#a99f92',2,0,-.5,0,1,1,1),null,900,900),BASER=mkVar(()=>put(new T.CylinderGeometry(1,1.03,1,18),'#a99f92',2,M4(0,-.5,0)),null,900,900);BASEB.air=BASER.air=true;
+/* find a floor height for a footprint. hz is the front edge, dx where the door is. Returns null when the slope is too steep to build on */
+const seat=(x,z,ry,hx,hz,dx=0)=>{const c=cos(ry),s=sin(ry),w=(u,v)=>H(x+u*c+v*s,z-u*s+v*c);let mn=1e9,mx=-1e9;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const h=w(hx*i/2,hz*j/2);mn=min(mn,h);mx=max(mx,h)}
+ let F=w(dx,hz+.8),f=max(F+.3,mx-1);if(f-F>2.4)f=max(F+2.4,mx-2);if(f-F>3.3||mx-f>2.05)return null;F=w(dx,hz+.3+(f-F)*1.2);return{f,F,mn,steps:max(0,Math.round((f-F)/.3)-1)}};
+const settle=(o,x,z,ry,hx,hz,dx,deep,round)=>{const c=cos(ry),s=sin(ry);if(o.steps>0)place(FLIGHT[min(10,o.steps-1)],x+dx*c+hz*s,o.f,z-dx*s+hz*c,ry,1);
+ if(o.mn<o.f-deep+.3){const h=deep-.4,top=o.f-h,dp=top-o.mn+.8,m=new T.Matrix4().compose(V(x,top,z),new T.Quaternion().setFromEuler(new T.Euler(0,ry,0)),round?V(hx,dp,hx):V(hx*2+.16,dp,hz*2+.16));(round?BASER:BASEB).list.push({x,y:top,z,s:1,m});if(round)block(x,z,hx,top,-99,1);else wall(x,z,ry,hx+.08,hz+.08,top,-99,1);return true}};
 const TAKEN=[];const free=(x,z,r)=>TAKEN.every(o=>hypot(o[0]-x,o[1]-z)>o[2]+r),take=(x,z,r)=>TAKEN.push([x,z,r]);
 take(0,PZ,17);for(const t of TREES)take(t.x,t.z,76);
 
-export {buildGeo,mkVar,place,finishVars,sortVars,HV,TV,putTree,putLamp,free,take};
+export {seat,settle,VARS,buildGeo,mkVar,place,finishVars,sortVars,HV,TV,putTree,putLamp,free,take};

@@ -4,7 +4,8 @@ import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,calm,V,TIMES,COL,NUM,now,tmp} 
 import {CZ,PZ,TREES,SW,FH,FR,mod,R0,R1,CAN,LB,H,BRG,brP,DECKS,WATER} from './land.js';
 import {R,S,cam,sun,amb,U} from './ink.js';
 import {FOL,sortLeaves} from './kit.js';
-import {solid,obbs,lamps} from './solids.js';
+import {lamps} from './solids.js';
+import {push,cast,crosses,floorAt,prepare,finishBodies,finishLeaves} from './collide.js';
 import {chunks} from './blocks.js';
 import {sortVars} from './instancing.js';
 import {TH,HB} from './landmarks.js';
@@ -21,6 +22,9 @@ const ground=(x,z,y)=>{let h=H(x,z);const c=b=>{if(b!==null&&b>h&&b<=y+.9)h=b};
  for(const b of BRG){const p=brP(b,x,z);if(p)c(p.y)}
  for(const d of DECKS){const u=x-d.x,v=z-d.z;if(abs(u)>d.R||abs(v)>d.R)continue;const a=u*d.c-v*d.s,b=u*d.s+v*d.c;if(abs(a)<=d.hx&&abs(b)<=d.hz)c(mix(d.y0,d.y1,(b/d.hz+1)/2))}
  c(arenaY(x,z));return h};
+/* the ground, or whatever solid thing is underfoot: steps, crates, roofs */
+const floorY=(x,z,y,h=.5)=>max(ground(x,z,y),floorAt(x,z,y,h));
+finishBodies();finishLeaves();
 const TR=(x,z,m)=>TREES.find(t=>hypot(x-t.x,z-t.z)<m);let onBridge=false;
 /* rails: stay on ramps, floors and root bridges unless you jump */
 const rails=()=>{onBridge=false;for(const b of BRG){if(!b.root)continue;const p=brP(b,P.x,P.z);if(p&&abs(p.y-P.y)<1.2){onBridge=true;const L=b.w-.4;if(p.t>.012&&p.t<.988&&abs(p.l)>L){const e=(abs(p.l)-L)*(p.l<0?-1:1);P.x-=b.nx*e;P.z-=b.nz*e}return}}
@@ -31,18 +35,20 @@ const b2=BRG.filter(b=>b.root)[2],bp=b2.at(.03),SPOT=[['Forest gate',0,5,0],['Ma
 const tgt=V(0,1.5,5);
 /* move somewhere at once */
 const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,a:w+PI});ST.yaw=w;ST.pitch=-.03;tgt.set(x,P.y+1.6,z);ST.frame=0};
-const jump=()=>{if(P.gr){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-ground(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
+const jump=()=>{if(P.gr){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-floorY(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
+/* fall in small steps: slide off anything too steep to stand on, and stop if wedged between two of them */
+const fall=(d,g)=>{const n=Math.ceil(-d/.2);for(let i=0;i<n;i++){const ox=P.x,oy=P.y,oz=P.z;P.y=max(g,P.y+d/n);if(P.y<=g)return g;push(P,.3,.5);if(crosses(ox,oy,oz,P.x,P.y,P.z)){P.x=ox;P.y=oy;P.z=oz;return oy}if(P.x!==ox||P.z!==oz){g=floorY(P.x,P.z,P.y,.35);const W=WATER(P.x,P.z);if(g<W-1.1)g=W-1.1}}return g};
 const setView=f=>{ST.FPV=f;for(const m of headM)m.visible=!f;cam.near=f?.06:.15;size()};
 const turn=(a,b,k)=>a+atan2(sin(b-a),cos(b-a))*k,lerpR=(o,x,y,z,k)=>{o.rotation.x+=(x-o.rotation.x)*k;o.rotation.y+=(y-o.rotation.y)*k;o.rotation.z+=(z-o.rotation.z)*k};let lastN='';ST.time=0,ST.frame=0;
 function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  const mx=-sin(ST.yaw)*f+cos(ST.yaw)*s,mz=-cos(ST.yaw)*f-sin(ST.yaw)*s,m=hypot(mx,mz),fast=run,top=P.gl?min(23,max(8,12+ST.pitch*13)):m>.05?ST.speed*k*(P.swim?.5:fast?1.5:ST.walkOn?.27:1):0;P.v+=(top-P.v)*min(1,dt*(P.gl?1.6:P.gr?10:3));if(P.gl){ST.yaw-=s*dt*1.5;P.a=turn(P.a,ST.yaw+PI,min(1,dt*4))}else if(ST.FPV){P.a=turn(P.a,ST.yaw+PI,min(1,dt*18));if(m>.05)ST.mdir=atan2(mx,mz)}else if(m>.05)P.a=turn(P.a,atan2(mx,mz),min(1,dt*12));if(!ST.FPV||P.gl)ST.mdir=P.a;
- if(P.v>.05){let ok=0;const d=P.v*dt;for(const o of[0,.6,-.6,1.2,-1.2]){const a=ST.mdir+o,nx=P.x+sin(a)*d*cos(o),nz=P.z+cos(a)*d*cos(o),L=P.gr?.86:.3;if(ground(P.x+sin(a)*(d+.4),P.z+cos(a)*(d+.4),P.y)-P.y<L&&ground(nx,nz,P.y)-P.y<L){P.x=nx;P.z=nz;ok=1;break}}if(P.gl&&!ok){P.gl=false;P.v=0}}
- for(const o of nearS){const dx=P.x-o.x,dz=P.z-o.z,r=o.r+.32;if(abs(dx)<r&&abs(dz)<r&&P.y<o.top-.1&&P.y>o.bot){const d=hypot(dx,dz)||1;if(d<r){P.x=o.x+dx/d*r;P.z=o.z+dz/d*r}}}
- for(const o of nearO){const dx=P.x-o.x,dz=P.z-o.z;if(abs(dx)>o.R+.4||abs(dz)>o.R+.4||P.y>o.top||P.y<o.bot)continue;let u=dx*o.c-dz*o.s,w=dx*o.s+dz*o.c;const a=o.hx+.32-abs(u),b=o.hz+.32-abs(w);if(a>0&&b>0){if(a<b)u+=a*(u<0?-1:1);else w+=b*(w<0?-1:1);P.x=o.x+u*o.c+w*o.s;P.z=o.z-u*o.s+w*o.c}}
+ if(P.v>.05){const n=Math.ceil(P.v*dt/.2),d=P.v*dt/n,L=P.gr?.86:.3;let moved=0;
+  for(let i=0;i<n;i++){let ok=0;for(const o of[0,.6,-.6,1.2,-1.2]){const a=ST.mdir+o,nx=P.x+sin(a)*d*cos(o),nz=P.z+cos(a)*d*cos(o);if(ground(P.x+sin(a)*(d+.4),P.z+cos(a)*(d+.4),P.y)-P.y<L&&ground(nx,nz,P.y)-P.y<L){const ox=P.x,oz=P.z;P.x=nx;P.z=nz;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz;continue}ok=1;moved+=hypot(P.x-ox,P.z-oz);break}}if(!ok)break}
+  if(P.gl&&moved<P.v*dt*.25){P.gl=false;P.v=0}else if(moved<P.v*dt*.3)P.v*=1-min(1,dt*6)}else{const ox=P.x,oz=P.z;push(P);if(crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz}}
  if(P.gr)rails();
  P.x=min(300,max(-300,P.x));P.z=min(P.gl?30:17,max(-600,P.z));
- let g=ground(P.x,P.z,P.y);const q=hypot(P.x,P.z-CZ),W=WATER(P.x,P.z);P.swim=g<W-1.1;if(P.swim)g=W-1.1+(calm?0:sin(ST.time*2)*.05);
- if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.gl){const sk=-min(11,max(1.3,1.9+ST.pitch*8));P.vy+=(sk-P.vy)*min(1,dt*3)}else P.vy-=24*dt;P.vy=max(P.vy,-42);P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;if(P.vy<-9)ST.onLand?.(-P.vy);P.vy=0;P.gl=false}}
+ let g=floorY(P.x,P.z,P.y,P.gr?.5:.35);const q=hypot(P.x,P.z-CZ),W=WATER(P.x,P.z);P.swim=g<W-1.1;if(P.swim)g=W-1.1+(calm?0:sin(ST.time*2)*.05);
+ if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.gl){const sk=-min(11,max(1.3,1.9+ST.pitch*8));P.vy+=(sk-P.vy)*min(1,dt*3)}else P.vy-=24*dt;P.vy=max(P.vy,-42);if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;if(P.vy<-9)ST.onLand?.(-P.vy);P.vy=0;P.gl=false}}
  /* pose */
  ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl;GL.rotation.set(-.1,0,-ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;animate(dt,P.v,ST.FPV&&f<0);
  /* time of day */
@@ -54,12 +60,13 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  /* camera */
  ST.lookT+=dt;if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.a+PI,min(1,dt*1.3))}
  tgt.x+=(P.x-tgt.x)*min(1,dt*14);tgt.z+=(P.z-tgt.z)*min(1,dt*14);tgt.y+=(P.y+1.75-tgt.y)*min(1,dt*9);
- camZ+=((P.gl?1.65:1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
- for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const o of nearO){if(y>o.top||y<o.bot)continue;const u=x-o.x,w=z-o.z;if(abs(u)<o.R+.3&&abs(w)<o.R+.3&&abs(u*o.c-w*o.s)<o.hx+.25&&abs(u*o.s+w*o.c)<o.hz+.25){hit=1;break}}if(!hit)for(const o of nearS)if(o.r>2.4&&y<o.top&&y>o.bot&&hypot(o.x-x,o.z-z)<o.r+.3){hit=1;break}if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
+ camZ+=((P.gl?1.65:1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
+ for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
+ {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17;eyeY+=(q.y-eyeY)*min(1,dt*9);cam.position.set(P.x+q.x*.8-sin(ST.yaw)*k,P.y+eyeY+.09,P.z+q.z*.8-cos(ST.yaw)*k);cam.lookAt(cam.position.x-sin(ST.yaw)*cos(ST.pitch),cam.position.y-sin(ST.pitch),cam.position.z-cos(ST.yaw)*cos(ST.pitch))}if(ST.cine)ST.cine(cam,dt);sky.position.copy(cam.position);
  const tn=TR(P.x,P.z,58),nm=P.gl?'Gliding':onBridge?'Root bridge':tn&&P.y>tn.y+83?tn.name+', upper terrace':tn&&P.y>tn.y+43&&P.y<tn.y+47?tn.name+', lower terrace':tn&&P.y>tn.y+6?'The winding climb':TR(P.x,P.z,104)?.name??(hypot(P.x,P.z-PZ)<20?'Market square':P.z>-14?'Forest gate':hypot(P.x-HB.x-10,P.z-HB.z)<48?'Sky harbour':abs(P.x-CAN.x)<48&&abs(P.z-CAN.z)<52?'Canal quarter':hypot(P.x-TH[0],P.z-TH[1])<25?'Open-air theatre':abs(P.z+250)<14&&abs(P.x)>84?'Night market':P.x>122&&P.z>-215?"Craftsmen's row":P.x>10&&P.x<74&&abs(P.z-LB.z)<28?'Grand library':P.z<-212?'Upper town':P.z<-94?'Market quarter':'Lantern street');if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
- if(ST.frame++%5===0){cam.updateMatrixWorld();sortLeaves();sortVars();nearS=solid.filter(o=>abs(o.x-P.x)<30+o.r&&abs(o.z-P.z)<30+o.r);nearO=obbs.filter(o=>abs(o.x-P.x)<30+o.R&&abs(o.z-P.z)<30+o.R);nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius;(c.i||c.g).visible=d<c.far;if(c.m){c.m.castShadow=d<70;c.m.visible=c.far>=300||d<c.far*1.5}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
-let eyeY=1.66,nearLeaves=[],nearS=solid,nearO=obbs,nr=[],camZ=1;
+ if(ST.frame%5===2)prepare(P.x,P.z);if(ST.frame++%5===0){cam.updateMatrixWorld();sortLeaves();sortVars();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius;(c.i||c.g).visible=d<c.far;if(c.m){c.m.castShadow=d<70;c.m.visible=c.far>=300||d<c.far*1.5}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
+let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;
 const size=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(ST.pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=(w<h?72:56)+(ST.FPV?16:0);cam.updateProjectionMatrix();U.res.value.set(w*ST.pr,h*ST.pr);U.px.value=ST.pr;U.w.value=3*ST.pr*min(1,max(.6,w/900));U.wh.value=U.w.value*.58};addEventListener('resize',size);
 
-export {step,ground,warp,jump,setView,size,SPOT,TR,tgt};
+export {step,ground,floorY,warp,jump,setView,size,SPOT,TR,tgt};

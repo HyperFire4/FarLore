@@ -1,15 +1,15 @@
 /* The main character: body, clothes and glider */
 import * as T from 'three';
-import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ST} from './state.js';
 import {PI,sin,cos,abs,min,max,hypot,floor,atan2,mix,ss,rnd,rr,V,now} from './palette.js';
 import {TAU} from './land.js';
 import {S,ramp,U,mat,inkM} from './ink.js';
-import {C,M4,put,flat,tube} from './kit.js';
+import {inkShell,C,M4,put,flat,tube} from './kit.js';
 import {WD} from './blocks.js';
 
 /* =============== HERO =============== */
-const hero=new T.Group();S.add(hero);const part=(p,f)=>{const o=ST.bin,b=ST.base;ST.bin=[];ST.base=new T.Matrix4();f();const g=mergeGeometries(ST.bin);ST.bin=o;ST.base=b;const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;let h=new T.BufferGeometry();h.setAttribute('position',g.attributes.position.clone());h=mergeVertices(h,1e-3);h.computeVertexNormals();m.add(new T.Mesh(h,inkM));p.add(m);return m};
+const hero=new T.Group();S.add(hero);const part=(p,f)=>{const o=ST.bin,b=ST.base;ST.bin=[];ST.base=new T.Matrix4();f();const g=mergeGeometries(ST.bin),h=inkShell(ST.bin);ST.bin=o;ST.base=b;const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;m.add(new T.Mesh(h,inkM));p.add(m);return m};
 const joint=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 
 /* leaf glider */

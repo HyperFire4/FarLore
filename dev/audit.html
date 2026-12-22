@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Map inspector</title><canvas id="c"></canvas><div id="stick" hidden><i></i></div><button id="jump"></button>
+<script type="module">
+window.HOLD=1;
+const {audit}=await import('./audit.js');
+await import('/src/game.js');
+const m=async n=>import('/src/world/'+n+'.js');
+const [ins,land,kit,walk,sol,col]=await Promise.all(['instancing','land','kit','walk','solids','collide'].map(m));
+window.W={VARS:ins.VARS,H:land.H,paved:land.paved,FOL:kit.FOL,ground:walk.ground,floorY:walk.floorY,solid:sol.solid,obbs:sol.obbs,WATER:land.WATER,lamps:sol.lamps,push:col.push,floorAt:col.floorAt,crosses:col.crosses};
+window.runAudit=w=>audit(window.W,w);window.AUDREADY=1;
+</script>

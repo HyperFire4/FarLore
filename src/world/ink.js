@@ -44,13 +44,14 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
  if(K==6.)outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.55+.45*min(1.,uSun)),.6);
  #include <opaque_fragment>`)};
 const inkM=new T.MeshBasicMaterial({side:T.BackSide});inkM.color=now.ink;inkM.onBeforeCompile=s=>{Object.assign(s.uniforms,{uW:U.w,uRes:U.res});s.vertexShader='uniform float uW;uniform vec2 uRes;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- vec3 nn=normal;
+ vec3 nn=normal;float sheet=abs(length(normal)-1.)>.4?1.:0.;
  #ifdef USE_SKINNING
  nn=objectNormal;
  #endif
  #ifdef USE_INSTANCING
  nn=mat3(instanceMatrix)*nn;
  #endif
- vec4 cn=projectionMatrix*modelViewMatrix*vec4(nn,0.);gl_Position.xy+=normalize(cn.xy+1e-5)*uW*2./uRes*mix(min(gl_Position.w,26.),gl_Position.w,.12);`)};
+ vec4 cn=projectionMatrix*modelViewMatrix*vec4(nn,0.);gl_Position.xy+=normalize(cn.xy+1e-5)*(length(normal)<.5?0.:uW)*2./uRes*mix(min(gl_Position.w,26.),gl_Position.w,.12);
+ if(sheet>0.){float zz=mvPosition.z*1.002-.012;gl_Position.z=(projectionMatrix[2][2]*zz+projectionMatrix[3][2])/(-zz)*gl_Position.w;}`)};
 
 export {R,S,cam,sun,amb,ramp,U,NOISE,mat,inkM};
