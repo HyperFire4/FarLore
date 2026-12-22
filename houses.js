@@ -1,0 +1,66 @@
+/* The four house families */
+import * as T from 'three';
+import {ST} from './state.js';
+import {PI,sin,cos,abs,max,hypot,mix,rr,pick,V} from './palette.js';
+import {TAU,adiff} from './land.js';
+import {M4,put,box,cyl,flat,lathe,tube,at,roof,dome} from './kit.js';
+import {win,RO,RC,WD} from './blocks.js';
+import {mkVar} from './instancing.js';
+
+/* =============== DISTRICT HOUSES: four new families, each with several designs =============== */
+const tilt=(x,y,z,rx,ry,rz,f)=>{const o=ST.base;ST.base=o.clone().multiply(M4(x,y,z,[1,1,1],[rx,ry,rz]));f();ST.base=o};
+const slab=(c,x,y,z,w,h,d,rx,ry,rz)=>{const g=new T.BoxGeometry(w,h,d),u=g.attributes.uv,s=max(w,.1)/5.5,l=d/28;for(let i=0;i<u.count;i++)u.setXY(i,u.getY(i)*l,u.getX(i)*s);put(g,c,1,M4(x,y,z,[1,1,1],[rx,ry,rz]))};
+/* pitched roof, ridge running front to back; its triangle faces the street */
+const gable=(c,y,w,d,h,ov=.5,wall='#ffe2a8',flare=0)=>{const a=Math.atan2(h,w/2),L=hypot(w/2,h)+ov;for(const s of[-1,1]){const m=L/2;slab(c,s*(m*cos(a))*1,y+h-m*sin(a)+.14,0,L,.3,d+ov*2,0,0,-s*a);if(flare)slab(c,s*(L*cos(a)+.42),y+h-L*sin(a)-.02,0,1.1,.28,d+ov*2,0,0,-s*a*.35)}const S=new T.Shape();S.moveTo(-w/2,0);S.lineTo(w/2,0);S.lineTo(0,h);put(new T.ExtrudeGeometry(S,{depth:d-.3,bevelEnabled:false}).translate(0,0,-(d-.3)/2),wall,0,M4(0,y,0));box('#8a4d26',3,0,y+h+.2,0,.3,.3,d+ov*2+.1)};
+const door=(x,y,z,c='#5a3218',arch=0)=>{box('#8a4d26',0,x,y+1.2,z,1.6,2.5,.2);if(arch)put(new T.CylinderGeometry(.8,.8,.2,12,1,false,0,PI).rotateX(PI/2).rotateZ(PI/2),'#8a4d26',0,M4(x,y+2.4,z));box(c,3,x,y+1.15,z+.1,1.2,2.3,.14);put(new T.SphereGeometry(.09,6,5),'#ffc94a',0,M4(x+.4,y+1.1,z+.22))};
+const awning=(x,y,z,w,c)=>{for(let j=0;j<6;j++)box(j%2?'#fff8ea':c,0,x-w/2+(j+.5)*w/6,y,z,w/6,.1,1.6,0,.42)};
+const planter=(x,y,z,w)=>{box('#8a4d26',3,x,y,z,w,.32,.42);for(let i=0;i<4;i++)put(new T.SphereGeometry(.2,6,4),i%2?'#ff4f6a':'#46b03a',0,M4(x-w/2+(i+.5)*w/4,y+.28,z))};
+const chim=(x,y,z,h=2.6,c='#b98a6a')=>{box(c,2,x,y+h/2,z,.85,h,.85);box('#5a4a46',0,x,y+h,z,1.1,.3,1.1);for(const s of[-.22,.22])cyl('#d9693a',0,x+s,y+h+.35,z,.14,.18,.5,6)};
+const roofC=i=>i%4===3?pick(RC):pick(RO);
+/* ---- townhouses: tall, narrow, standing shoulder to shoulder ---- */
+const TW=['#ffd98a','#f7b48a','#fff0cc','#a9d8d0','#e98a6a','#bcd0f0','#ffe2a8','#d9e0a0'],TOWN=[];
+for(let i=0;i<9;i++){const w=[4.7,4.9,4.6,4.9,4.7,4.8,4.6,4.9,4.8][i],d=7.4,f=[3,4,3,3,4,3,4,3,4][i],top=i%3,wa=TW[i%8],ro=roofC(i),H0=f*2.9+.9,gh=[4.4,3.6,3.9][top];
+ const v=mkVar(()=>{box('#a99f92',2,0,-1.6,0,w,4.4,d+.4);box(wa,i%4===4?2:0,0,.6+(H0-.6)/2,0,w,H0-.6,d);const zf=d/2;
+  gable(ro,H0,w,d,gh,.15,wa);
+  /* street front rises above the roof: pointed, stepped or curved */
+  if(top===1)for(let k=0;k<4;k++)box(wa,0,0,H0+.55+k*1.05,zf-.1,w*(1-k*.24)+.1,1.1,.6),box('#fff8ea',0,0,H0+1.12+k*1.05,zf-.1,w*(1-k*.24)+.35,.18,.78);
+  if(top===2){const S=new T.Shape(),h=w/2;S.moveTo(-h,0);S.lineTo(h,0);S.lineTo(h,.5);S.bezierCurveTo(h*.55,.7,h*.75,2.4,h*.42,3);S.bezierCurveTo(h*.4,4.2,-h*.4,4.2,-h*.42,3);S.bezierCurveTo(-h*.75,2.4,-h*.55,.7,-h,.5);put(new T.ExtrudeGeometry(S,{depth:.55,bevelEnabled:false,curveSegments:5}),wa,0,M4(0,H0,zf-.35));put(new T.SphereGeometry(.3,8,6),'#ffbf2f',0,M4(0,H0+4.2,zf-.1))}
+  if(top===0){box('#8a4d26',3,0,H0+1.4,zf+.1,w*.62,.2,.2);tube('#ffbf2f',0,[V(0,H0+gh,zf),V(0,H0+gh+1.3,zf)],.09,.03,1,5)}
+  win(0,H0+(top?1.5:1.35)+(top?0:-.3),zf+(top?.25:.02),.9,1.3);for(const s of[-1,1])box('#fff8ea',0,s*(w/2-.12),.6+(H0-.6)/2,zf+.02,.28,H0-.6,.2);
+  for(let k=0;k<f;k++){const y=.6+k*2.9;box('#fff8ea',0,0,y+2.86,zf+.06,w+.02,.22,.3);if(k){for(const s of i%2?[-1.35,0,1.35]:[-1.1,1.1]){win(s,y+1.55,zf+.04,i%2?.85:1.15,1.7);if((k+i)%2)planter(s,y+.5,zf+.35,i%2?1:1.4)}}else if(i%3===0){door(-1.3,.5,zf,'#1f7a8a');box('#5a3218',0,.75,1.9,zf+.05,2.5,2,.16);put(new T.PlaneGeometry(2.2,1.7),'#ffc94a',5,M4(.75,1.95,zf+.16));awning(.7,3.1,zf+.8,2.9,pick(['#ff3127','#1fa7a8','#ffbf2f']))}else{door(i%2?1.2:-1.2,.5,zf,['#2f6fe0','#b8322a','#2f8a4a'][i%3],1);win(i%2?-1.1:1.1,2.1,zf+.04,1.2,1.6)}
+   for(const s of[-1.1,1.1])win(s,y+1.6,-zf-.04,1,1.6,PI);for(const e of[-1,1]){box('#fff8ea',0,e*(w/2+.01),y+2.86,0,.1,.22,d);if(k)win(e*(w/2+.02),y+1.6,-1.2+(k%2)*2.4,1,1.5,e*PI/2)}}
+  chim(w*.22,H0+gh*.35,-d*.22,2.9);if(i%4===1){box(WD,0,w/2-.3,4.6,zf+.7,.12,.12,1.3);put(new T.CylinderGeometry(.6,.6,.14,12).rotateZ(PI/2),pick(['#ff3127','#2f6fe0','#1fa7a8']),0,M4(w/2-.3,3.9,zf+1))}
+ },()=>{box(wa,0,0,H0/2-.8,0,w,H0+1.6,d);gable(ro,H0,w,d,gh,.1,wa);if(top)box(wa,0,0,H0+1.6,d/2,w*.7,3.2,.5);for(let k=0;k<f;k++)for(const s of[-1.1,1.1]){put(new T.PlaneGeometry(1,1.6),'#ffc94a',5,M4(s,2.2+k*2.9,d/2+.06));put(new T.PlaneGeometry(1,1.6),'#ffc94a',5,M4(s,2.2+k*2.9,-d/2-.06,[1,1,1],[0,PI,0]))}},80,900);v.D={hx:w/2,hz:d/2+.2,h:H0+3.5,g:4.95};TOWN.push(v)}
+/* ---- crooked houses: floors that lean and jut out ---- */
+const CROOK=[];for(let i=0;i<8;i++){const f=[2,3,3,2,3,4,2,3][i],w0=rr(4,4.8),d0=rr(4.2,5),ro=i%3===2?'#1fa7a8':pick(RO),fl=[];let x=0,z=0,w=w0,d=d0;for(let k=0;k<f;k++){fl.push({x,z,w,d,r:k?rr(-.09,.09):0,t:k?rr(-.045,.045):0,c:k?pick(['#fff0cc','#ffe2a8','#e6e8c0','#ffd9b0']):'#b5aa9a'});x+=rr(-.55,.55);z+=rr(0,.5);w+=rr(.3,1);d+=rr(.2,.7)}const lt=(i%2?1:-1)*rr(.05,.1);
+ const v=mkVar(()=>{box('#a99f92',2,0,-1.6,0,w0+.8,4.4,d0+.8);let y=.6;fl.forEach((q,k)=>tilt(q.x,y,q.z,0,q.r,q.t,()=>{const h=3,zf=q.d/2;box(q.c,k?0:2,0,h/2,0,q.w,h,q.d);for(const a of[-1,1])for(const b of[-1,1])box(WD,3,a*q.w/2,h/2,b*zf,.38,h+.1,.38);box(WD,3,0,.08,0,q.w+.35,.34,q.d+.35);box(WD,3,0,h-.05,0,q.w+.3,.3,q.d+.3);
+   if(!k){door(-.8,0,zf+.02,'#8a4fd0',1);win(1.1,1.6,zf+.04,1.1,1.4);win(q.w/2+.04,1.6,0,1.1,1.4,PI/2)}else{box(WD,3,0,h/2,zf+.05,.24,h,.12);box(WD,3,q.w*.25,h/2,zf+.05,.2,h*1.05,.1,0,0,.62);win(-q.w*.25,h*.56,zf+.05,1.15,1.6);win(q.w*.27,h*.6,zf+.12,.95,1.1);planter(-q.w*.25,.72,zf+.35,1.4);for(const s of[-1,1])win(s*(q.w/2+.04),h*.56,rr(-.6,.6),1.1,1.5,s*PI/2);win(0,h*.56,-zf-.04,1.1,1.5,PI);for(const s of[-1,1])tube(WD,3,[V(s*q.w*.42,.1,zf-.1),V(s*q.w*.38,-.7,zf-.55),V(s*q.w*.36,-1.5,zf-.75)],.16,.13,3,5)}}),y+=2.95);
+  const q=fl.at(-1);y=.6+f*2.95;tilt(q.x,y,q.z,0,q.r,q.t+lt,()=>{const h=rr(4.4,6);gable(ro,-.1,q.w+.3,q.d,h,.7,'#fff0cc',1);win(0,h*.3,q.d/2+.02,1,1.4);tilt(q.w*.27,h*.36,0,0,PI/2,0,()=>{box('#fff0cc',0,0,.5,.4,1.5,1.5,2);gable(ro,1.2,1.6,2.2,1.1,.25,'#fff0cc');win(0,.6,1.42,.8,1)});tube('#b98a6a',2,[V(-q.w*.28,h*.3,-q.d*.2),V(-q.w*.3,h*.8,-q.d*.2),V(-q.w*.18,h*1.15,-q.d*.2)],.5,.4,5,6);box('#5a4a46',0,-q.w*.17,h*1.18,-q.d*.2,1.2,.3,1.2,0,0,-.2)})},
+ ()=>{let y=.6;fl.forEach((q,k)=>{tilt(q.x,y,q.z,0,q.r,q.t,()=>{box(q.c,0,0,k?1.5:.4,0,q.w,k?3:5.2,q.d);if(k)for(const s of[-1,1]){put(new T.PlaneGeometry(1.1,1.5),'#ffc94a',5,M4(s*q.w*.26,1.6,q.d/2+.06));put(new T.PlaneGeometry(1.1,1.5),'#ffc94a',5,M4(s*(q.w/2+.06),1.6,0,[1,1,1],[0,s*PI/2,0]))}});y+=2.95});const q=fl.at(-1);tilt(q.x,.6+f*2.95,q.z,0,q.r,q.t+lt,()=>gable(ro,-.1,q.w+.3,q.d,5.2,.7,'#fff0cc'))},85,900);v.D={hx:w0/2+.5,hz:d0/2+.6,h:f*3+4,g:9.4};CROOK.push(v)}
+/* ---- round tower homes with outside stairs ---- */
+const ROUND=[];for(let i=0;i<7;i++){const r=[3.3,3.7,3.1,3.6,3.4,3.9,3.2][i],f=[2,2,3,2,3,2,3][i],wa=['#fff0cc','#f2d0a0','#e9b48c','#ffe2a8','#d8d0c4','#f7e0c0','#ffd9b0'][i],ro=i===2?'#8a4fd0':i===5?'#2f6fe0':pick(RO),H0=f*3.1+.8,cr2=['#a99f92','#c98a5a'][i%2];
+ const v=mkVar(()=>{put(lathe([[r+.7,-3.6],[r+.45,.6],[r+.1,1.4],[r,1.5],[r*.94,H0],[0,H0]],18),wa,0);put(lathe([[r+.75,-3.6],[r+.5,.7],[r+.42,1.1],[r+.1,1.2]],18),cr2,2);const w2=(a,y,w,h)=>{const q=r*(1-.06*(y/H0))+.02;win(sin(a)*q,y,cos(a)*q,w,h,a)};
+  door(0,.5,r+.22,['#1f7a8a','#b8322a','#2f8a4a'][i%3],1);for(let k=0;k<f;k++){const y=2.4+k*3.1;for(let j=0;j<5;j++){const a=j/5*TAU+(k?.35:.95);if(!k&&(abs(adiff(a,0))<.6))continue;w2(a,y,1,1.6)}if(k)put(new T.TorusGeometry(r*(1-.05*k/f)+.08,.16,6,24).rotateX(PI/2),WD,0,M4(0,k*3.1+.75,0))}
+  roof(ro,0,H0-.15,0,r*1.32,rr(5.4,7.4),12);
+  /* stairs winding to an upper door */
+  const n=11,a0=.75,a1=2.5;for(let j=0;j<n;j++){const a=mix(a0,a1,j/(n-1)),y=.35+j*.31;box('#c4b49c',2,sin(a)*(r+.95),y/2-.4,cos(a)*(r+.95),1.5,y+1.4,.85,a)}{const a=a1+.22;box('#c4b49c',2,sin(a)*(r+.95),1.4,cos(a)*(r+.95),1.6,5.2,1.8,a);at(0,0,0,a,()=>door(0,3.9,r+.08,'#8a4d26',1))}
+  if(i%2){const a=-1.9,X=sin(a)*r*.98,Z=cos(a)*r*.98,h=H0+(i===3?2.4:1.2);put(lathe([[.2,H0*.35],[1.2,H0*.52],[1.35,H0*.56],[1.3,h]],12),wa,0,M4(X,0,Z));roof(ro,X,h-.1,Z,1.75,3.6,10);win(X+sin(a)*1.32,h-1.2,Z+cos(a)*1.32,.7,1.2,a)}else{for(let j=0;j<9;j++){const a=-.7+j*.175;box(WD,0,sin(a)*(r+1),4.5,cos(a)*(r+1),.1,.9,.1)}put(new T.TorusGeometry(r+1,.09,5,14,1.4).rotateX(PI/2).rotateY(-.7-PI/2+1.4+.0),WD,0,M4(0,4.95,0));put(new T.CylinderGeometry(r+1.1,r+.7,.3,12,1,false,-.7,1.4),WD,3,M4(0,4,0))}
+  chim(r*.5,H0+1.2,-r*.45,3)},()=>{put(new T.CylinderGeometry(r*.95,r+.5,H0+3.6,10),wa,0,M4(0,H0/2-1.8,0));put(flat(new T.ConeGeometry(r*1.3,6,12)),ro,0,M4(0,H0+2.9,0));for(let k=0;k<f;k++)for(let j=0;j<5;j++){const a=j/5*TAU+(k?.35:.95);put(new T.PlaneGeometry(1,1.5),'#ffc94a',5,M4(sin(a)*(r+.12),2.4+k*3.1,cos(a)*(r+.12),[1,1,1],[0,a,0]))}},85,900);v.D={r:r+1.3,h:H0+4,g:9.8};ROUND.push(v)}
+/* ---- courtyard havelis: arches, carved balconies, little domes ---- */
+const archS=(w,h)=>{const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,h*.6);s.quadraticCurveTo(w/2,h*.8,w*.22,h*.86);s.quadraticCurveTo(w*.06,h*.9,0,h);s.quadraticCurveTo(-w*.06,h*.9,-w*.22,h*.86);s.quadraticCurveTo(-w/2,h*.8,-w/2,h*.6);return new T.ShapeGeometry(s,4)};
+const chhatri=(x,y,z,r,c)=>{box('#fff0cc',0,x,y+.15,z,r*2.3,.3,r*2.3);for(const a of[-1,1])for(const b of[-1,1])cyl('#fff0cc',0,x+a*r*.8,y+1.1,z+b*r*.8,.12,.14,1.7,6);put(lathe([[r*1.6,1.85],[r*1.45,2],[r,2.25]],12),'#fff0cc',0,M4(x,y,z));dome(c,x,y+2.2,z,r,1.05)};
+const HAV=[];for(let i=0;i<7;i++){const w=[8.6,9.4,8.2,9.8,8.8,9.2,8.4][i],d=[7.6,8,7.4,8.2,7.8,7.4,8][i],f=[2,2,3,2,3,2,2][i],wa=['#ffd9a0','#f7b89a','#fff0cc','#f2c078','#ffc9b0','#ffe6b8','#f0b48a'][i],tr='#fff8ea',dc=['#ff6a1f','#2f6fe0','#ffbf2f','#ff6a1f','#1fa7a8','#f2541b','#ffbf2f'][i],H0=.6+f*3.6,zf=d/2;
+ const v=mkVar(()=>{box('#c9a878',2,0,-1.6,0,w+1,4.4,d+1);box(wa,0,0,.6+(H0-.6)/2,0,w,H0-.6,d);for(let k=0;k<=f;k++)box(tr,0,0,.6+k*3.6,0,w+.45,.3,d+.45);for(const a of[-1,1])for(const b of[-1,1])cyl(tr,0,a*w/2,.6+(H0-.6)/2,b*zf,.36,.4,H0-.6,8);
+  /* arcade and carved door */
+  for(const x of[-1,0,1]){const X=x*w*.31;put(archS(x?1.9:2.3,x?2.7:3.1),tr,0,M4(X,.62,zf+.06,[1.16,1.08,1]));put(archS(x?1.9:2.3,x?2.7:3.1),x?'#7a4a34':'#5a3218',x?0:3,M4(X,.62,zf+.12))}box('#ffbf2f',0,0,1.9,zf+.2,.16,2.4,.1);for(const x of[-1,1])box('#ffbf2f',0,x*.55,1.9,zf+.2,.1,.1,.1);
+  /* tiled skirt keeps the town's orange line */
+  put(lathe([[w*.745,.5],[w*.7,.1],[w*.6,.55],[w*.5,1.2]],4,1),i===1?'#2f6fe0':RO[i%4],1,M4(0,4.1,0,[1,1,d/w]));
+  for(let k=1;k<f;k++){const y=.6+k*3.6;for(const x of(k===1?[0]:[-w*.27,w*.27])){box(tr,0,x,y+.55,zf+.6,2.5,.3,1.5);for(const s of[-1,0,1])tube(tr,0,[V(x+s,y+.4,zf+1.1),V(x+s,y-.3,zf+.5),V(x+s,y-.7,zf)],.14,.12,3,5);for(const s of[-1.1,1.1])cyl(tr,0,x+s,y+1.6,zf+1.2,.1,.12,1.9,6);box(wa,0,x,y+.95,zf+1.28,2.3,.6,.12);for(let j=0;j<5;j++)box(tr,0,x-.9+j*.45,y+.95,zf+1.36,.1,.45,.06);put(archS(1.5,1.9),'#ffc94a',5,M4(x,y+.7,zf+.1));put(lathe([[1.75,0],[1.6,.12],[1.1,.35]],12),tr,0,M4(x,y+2.55,zf+.55,[.9,1,.7]));dome(dc,x,y+2.8,zf+.5,.95,.9)}
+   for(const x of(k===1?[-w*.34,w*.34]:[0])){put(archS(1.3,2),tr,0,M4(x,y+.6,zf+.05,[1.25,1.12,1]));put(archS(1.3,2),'#ffc94a',5,M4(x,y+.64,zf+.1))}}
+  for(const s of[-1,1])for(let k=0;k<f;k++)for(const q of[-.27,.27]){put(archS(1.2,2),tr,0,M4(s*(w/2+.05),1.3+k*3.6,q*d,[1.25,1.12,1],[0,s*PI/2,0]));put(archS(1.2,2),'#ffc94a',5,M4(s*(w/2+.1),1.34+k*3.6,q*d,[1,1,1],[0,s*PI/2,0]))}for(let k=0;k<f;k++)for(const q of[-.27,.27])put(archS(1.2,2),'#ffc94a',5,M4(q*w,1.34+k*3.6,-zf-.08,[1,1,1],[0,PI,0]));
+  /* parapet and rooftop */box('#e8733a',0,0,H0+.22,0,w-.3,.12,d-.3);
+  for(const s of[-1,1]){box(wa,0,0,H0+.5,s*(zf-.1),w,.8,.3);box(wa,0,s*(w/2-.1),H0+.5,0,.3,.8,d)}for(let j=0;j<7;j++)for(const s of[-1,1])put(new T.SphereGeometry(.26,6,5),tr,0,M4(-w/2+.5+j*(w-1)/6,H0+1,s*(zf-.1)));
+  if(i%2){for(const s of[-1,1])chhatri(s*(w/2-1.3),H0+.2,zf-1.3,.95,dc);box(wa,0,0,H0+1.3,-d*.18,w*.42,2.4,d*.4);dome(dc,0,H0+2.5,-d*.18,1.9)}else{chhatri(0,H0+.2,zf-1.4,1.15,dc);roof(RO[i%4],0,H0+1.9,-d*.14,w*.3,2.8,4,1,.9);box(wa,0,0,H0+1.1,-d*.14,w*.44,2,d*.42);for(const s of[-1,1])chhatri(s*(w/2-1.1),H0+.2,-zf+1.2,.75,dc)}
+ },()=>{box(wa,0,0,H0/2-1.2,0,w,H0+2.6,d);box('#e8733a',0,0,H0+.16,0,w-.4,.2,d-.4);put(flat(new T.CylinderGeometry(w*.55,w*.74,1,4,1,true,PI/4)),i===1?'#2f6fe0':RO[i%4],0,M4(0,4.6,0,[1,1,d/w]));box(wa,0,0,H0+1.3,-d*.16,w*.42,2.4,d*.4);put(new T.SphereGeometry(1.9,8,4,0,TAU,0,PI/2),dc,0,M4(0,H0+2.5,-d*.16));for(const s of[-1,1])put(new T.SphereGeometry(.95,7,4,0,TAU,0,PI/2),dc,0,M4(s*(w/2-1.3),H0+2.2,zf-1.3));for(let k=0;k<f;k++)for(const x of[-.33,0,.33]){put(new T.PlaneGeometry(1.3,1.9),'#ffc94a',5,M4(x*w,2.2+k*3.6,zf+.07));put(new T.PlaneGeometry(1.3,1.9),'#ffc94a',5,M4(x*w,2.2+k*3.6,-zf-.07,[1,1,1],[0,PI,0]))}},85,900);v.D={hx:w/2+.5,hz:d/2+.6,h:H0+3,g:12};HAV.push(v)}
+
+export {tilt,slab,gable,door,awning,planter,chim,TOWN,CROOK,ROUND,archS,HAV};

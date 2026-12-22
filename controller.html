@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Farlore controller</title>
+<meta name="description" content="Phone controller for Farlore: walk, look, jump and glide from your phone.">
+<meta name="theme-color" content="#16206b">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="./controller.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Farlore">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./src/controller.css">
+</head>
+<body>
+<div id="move"><div id="ring"><i id="nub"></i></div><span class="lbl">Move. Push past the ring to sprint</span></div>
+<div id="look"><span class="lbl">Drag to look</span></div>
+<header id="top">
+  <p id="stat"><i id="dot"></i><b id="place">Farlore</b><small id="lat"></small></p>
+  <button id="bTravel">Places</button><button id="bTime">Time</button><button id="bTilt" aria-pressed="false">Tilt</button><button id="bMenu">Menu</button><button id="bFull">Full screen</button>
+</header>
+<div id="btns"><button id="bView">View</button><button id="bJump">Jump</button></div>
+<div id="start" hidden><button id="bStart">Start the game</button></div>
+<div id="spots" hidden></div>
+<p id="rot">Turn your phone sideways</p>
+<div id="ios" hidden><p>For full screen on iPhone, tap Share, then Add to Home Screen, and open Farlore from that icon.</p><button id="iosX">OK</button></div>
+<div id="gate"><form id="form">
+  <h1>Farlore</h1>
+  <p>Type the 6-letter code from your game screen.</p>
+  <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code">
+  <button id="bGo">Connect</button>
+  <p id="err" role="status"></p></form></div>
+<script type="module" src="./src/controller.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+/* Builds the world. The order matters: each file adds to what came before. */
+import './palette.js';
+import './land.js';
+import './ink.js';
+import './kit.js';
+import './solids.js';
+import './blocks.js';
+import './gate.js';
+import './instancing.js';
+import './houses.js';
+import './landmarks.js';
+import './library.js';
+import './shops.js';
+import './streets.js';
+import './trees.js';
+import './rootbridges.js';
+import './ships.js';
+import './hero.js';
+import './animation.js';
+import './walk.js';

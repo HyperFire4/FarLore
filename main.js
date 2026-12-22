@@ -1,0 +1,58 @@
+/* Start-up: show the home screen at once, then build the world behind it */
+import {ST,P} from './world/state.js';
+import {initInput,act} from './input.js';
+import {initRemote,buzz,announce} from './remote.js';
+const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],B=document.body.classList,coarse=matchMedia('(pointer:coarse)').matches;
+let G=null,tab='places';
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+
+/* ---- moving between home and play ---- */
+const hint=()=>{$('hint').textContent=coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
+function play(spot){if(!G)return;const was=ST.mode;close();$('wipe').classList.remove('go');G.play(spot);B.add('play');document.activeElement?.blur();if(was!=='play')hint();announce()}
+function home(){close();G.goHome();B.remove('play','nohud');labels();announce();$('bPlay').focus({preventScroll:true})}
+function labels(){const s=!!G.saved();$('bPlay').textContent=s?'Continue':'Play';$('bFresh').hidden=!s}
+
+/* ---- the menu ---- */
+let back=null;
+function open(t=tab){if(!G)return;tab=t;if($('sheetBg').hidden)back=document.activeElement;ST.open=true;$('sheetBg').hidden=false;$('sheetF').hidden=ST.mode!=='play';
+  for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const p of all('.pane'))p.classList.toggle('on',p.dataset.pane===t);sync();document.querySelector(`[data-tab=${t}]`).focus({preventScroll:true})}
+function close(){ST.open=false;$('sheetBg').hidden=true;if(ST.mode!=='play'&&back?.isConnected)back.focus({preventScroll:true});back=null}
+all('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open));all('[data-tab]').forEach(b=>b.onclick=()=>open(b.dataset.tab));
+$('sheetX').onclick=$('bResume').onclick=close;$('sheetBg').onclick=e=>{if(e.target===$('sheetBg'))close()};$('bHome').onclick=home;
+$('bPlay').onclick=()=>play();$('bFresh').onclick=()=>play(G.SPOT[0]);
+$('hMenu').onclick=()=>open('places');
+
+/* ---- settings, kept on this device ---- */
+const set={time:'0',quality:'auto',sens:1,speed:6,flip:false};
+const keep=()=>{G.store.set('settings',{quality:set.quality,sens:set.sens,speed:set.speed,flip:set.flip})};
+function sync(){const press=(id,v)=>all('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));press('sTime',ST.auto?'auto':ST.tod);press('sQual',set.quality);$('sTime').closest('fieldset').hidden=ST.mode!=='play';$('sSens').value=set.sens;$('sSpd').value=set.speed;$('sFlip').checked=set.flip;
+  $('hTime').textContent=ST.auto?'Auto':['Day','Dusk','Night'][ST.tod];$('hView').textContent=ST.FPV?'Third person':'First person'}
+function apply(){ST.sens=set.sens;ST.speed=set.speed;ST.flip=set.flip}
+all('#sTime button').forEach(b=>b.onclick=()=>{G.setTime(b.dataset.v);sync()});
+all('#sQual button').forEach(b=>b.onclick=()=>{set.quality=b.dataset.v;G.setQuality(set.quality);sync();keep()});
+$('sSens').oninput=e=>{set.sens=+e.target.value;apply();keep()};$('sSpd').oninput=e=>{set.speed=+e.target.value;apply();keep()};$('sFlip').onchange=e=>{set.flip=e.target.checked;apply();keep()};
+
+/* arrow keys and gamepads move through any menu on screen */
+const items=()=>[...(ST.open?$('sheet'):$('menu')).querySelectorAll('button,input')].filter(e=>e.offsetParent);
+act.move=d=>{const l=items(),i=l.indexOf(document.activeElement);l[i<0?0:(i+d+l.length)%l.length]?.focus()};
+act.press=()=>{const e=document.activeElement;if(items().includes(e))e.click();else act.move(1)};
+addEventListener('keydown',e=>{if(!G||(ST.mode==='play'&&!ST.open)||e.target.type==='range')return;if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();act.move(e.code==='ArrowDown'?1:-1)}
+  if(e.code==='Tab'&&ST.open){const l=items(),i=l.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===l.length-1){e.preventDefault();l[e.shiftKey?l.length-1:0].focus()}}});
+
+initInput();
+initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)}});
+
+/* let the home screen paint first: building the world keeps the browser busy for a few seconds */
+const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
+(async()=>{
+  await Promise.race([document.fonts.load('80px Lemon'),new Promise(r=>setTimeout(r,1500))]);await paint();
+  G=await import('./game.js');
+  Object.assign(act,{jump:G.jump,view:G.toggleView,time:()=>{if(ST.mode==='play'){G.nextTime();toast(G.TIMES_OF_DAY[ST.tod])}},menu:()=>{if(ST.open)close();else if(ST.mode==='play')open()},start:()=>{if(ST.mode==='home')play()}});
+  $('hTime').onclick=e=>{G.nextTime();e.currentTarget.blur()};$('hView').onclick=e=>{G.toggleView();e.currentTarget.blur()};
+  ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
+  ST.onCut=swap=>{const w=$('wipe');w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>{if(ST.mode==='home')swap()},470)};
+  $('spots').append(...G.SPOT.map(s=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}));
+  const old=G.store.get('settings');if(old){for(const k of['sens','speed'])if(Number.isFinite(old[k]))set[k]=old[k];set.flip=!!old.flip;if(['auto','low','high'].includes(old.quality))set.quality=old.quality}
+  apply();G.run();if(set.quality!=='auto')G.setQuality(set.quality);labels();sync();announce();
+  B.remove('loading');$('bPlay').focus({preventScroll:true});window.READY=true;
+})().catch(e=>{console.error(e);const l=$('load');l.classList.add('bad');l.lastChild.textContent=/webgl/i.test(e?.message)?'This browser cannot draw 3D. Try Chrome or Edge with graphics acceleration on.':'The world did not load. Refresh the page to try again.'});

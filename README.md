@@ -1,0 +1,63 @@
+# Farlore
+
+An open world drawn in ink. Bold outlines, hard shadows and bright colour, by day, dusk and night. Runs in the browser with Three.js.
+
+The first region is a town between three colossal trees, joined by root bridges, with canals, a market, a grand library and a sky harbour.
+
+## Run it
+
+```
+npm install
+npm run dev
+```
+
+`npm run build` writes the finished site to `dist/`.
+
+## Put it on Vercel
+
+1. In Vercel, choose **Add New > Project** and import this repository.
+2. Name the project `farlore`. Vercel detects Vite, so leave the other settings alone.
+3. Deploy. Every push to `main` deploys again by itself.
+
+Use the main address (`farlore.vercel.app`) for the phone controller. Vercel's long preview addresses can ask visitors to sign in, which blocks the phone.
+
+## Controls
+
+| | Keyboard | Phone | Gamepad |
+|---|---|---|---|
+| Move | W A S D | Left thumb | Left stick |
+| Look | Drag the mouse | Right thumb or tilt | Right stick |
+| Sprint | Hold Shift | Push past the ring | Press left stick |
+| Jump, then glide | Space, Space again | Jump, then Glide | A, A again |
+| First person | V | View | Y |
+| Time of day | T | Time | X |
+| Walk slowly | C | Push gently | Push gently |
+| Menu | Esc | Menu | Start |
+
+## Phone controller
+
+Open the game on a computer or TV and scan the code on the home screen. Or open `/controller.html` on the phone and type the 6-letter code.
+
+The phone tries a direct link first (PeerJS). If the network blocks it, input goes through public MQTT relays, which adds some delay. Anyone who has the code can connect as the controller, one phone at a time.
+
+Optional: for faster direct links on strict networks, add TURN details as environment variables in Vercel. The choices are listed at the top of `api/turn.js`.
+
+## Where things are
+
+| Path | What it does |
+|---|---|
+| `index.html`, `src/style.css`, `src/main.js` | Home screen, menus and start-up |
+| `src/game.js` | Game loop, play and home, picture quality, saving your place |
+| `src/shots.js` | The moving scenes behind the home screen |
+| `src/input.js` | Keyboard, mouse, touch and gamepad |
+| `src/remote.js`, `src/link.js` | Phone link, game side, and the shared connection code |
+| `controller.html`, `src/controller.js`, `src/controller.css` | The phone controller page |
+| `src/world/index.js` | Builds the world, in order |
+| `src/world/state.js` | Shared state: player, input, settings |
+| `src/world/ink.js`, `kit.js` | The comic look, and the shape-building helpers |
+| `src/world/land.js` | Terrain, streets and bridges |
+| `src/world/houses.js`, `shops.js`, `library.js`, `landmarks.js`, `streets.js` | The town |
+| `src/world/trees.js`, `rootbridges.js`, `ships.js` | Great trees, root bridges, flying ships and sky |
+| `src/world/hero.js`, `animation.js` | The main character |
+| `src/world/walk.js` | Walking, swimming, gliding and the camera |
+| `public/hero-anim.json` | Idle, walk and run motion, converted from Mixamo |
