@@ -46,7 +46,7 @@ finish({id:'town',title:'Town of the great trees',land:TOWNLAND,times:TIMES.slic
 
 const tgt=V(0,1.5,5);
 /* move somewhere at once */
-const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,a:w+PI,sit:null,edge:null,climb:null,turn:null,roll:null,act:null,wind:0,swim:false});ST.yaw=w;ST.pitch=-.03;safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);ST.frame=0};
+const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,a:w+PI,sit:null,edge:null,climb:null,turn:null,roll:null,act:null,wind:0,swim:false});ST.yaw=w;ST.pitch=-.03;safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);lp.x=x;lp.z=z;ST.frame=0};
 const jump=()=>{if(letGo(true)||P.wind>0)return;if(P.turn)P.turn=P.act=null;if(P.gr&&!P.swim&&P.v<1.2&&move.move<.05){P.wind=.14;return}if(P.gr){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-floorY(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
 /* fall in small steps: slide off anything too steep to stand on, and stop if wedged between two of them */
 const fall=(d,g)=>{const n=Math.ceil(-d/.2);for(let i=0;i<n;i++){const ox=P.x,oy=P.y,oz=P.z;P.y=max(g,P.y+d/n);if(P.y<=g)return g;push(P,.3,.5);if(crosses(ox,oy,oz,P.x,P.y,P.z)){P.x=ox;P.y=oy;P.z=oz;return oy}if(P.x!==ox||P.z!==oz){g=floorY(P.x,P.z,P.y,.35);const W=WATER(P.x,P.z);if(g<W-1.1)g=W-1.1}}return g};
@@ -77,14 +77,16 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  A.update(dt,cam.position);
  /* camera */
  ST.lookT+=dt;if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.a+PI,min(1,dt*1.3))}
- tgt.x+=(P.x-tgt.x)*min(1,dt*14);tgt.z+=(P.z-tgt.z)*min(1,dt*14);tgt.y+=(P.y+1.75-tgt.y)*min(1,dt*9);
+ {/* trails him by the same distance whether frames come evenly or not, so he never jitters on the screen */
+  const E=Math.exp(-18*dt);if(hypot(P.x-lp.x,P.z-lp.z)>3){lp.x=P.x;lp.z=P.z}for(const a of['x','z']){const d=(P[a]-lp[a])/max(dt,1e-4)/18;tgt[a]=P[a]-d+(tgt[a]-lp[a]+d)*E;lp[a]=P[a]}}
+ tgt.y+=(P.y+1.75-tgt.y)*min(1,dt*9);
  camZ+=((P.gl?1.65:1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
  for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17;eyeY+=(q.y-eyeY)*min(1,dt*9);cam.position.set(P.x+q.x*.8-sin(ST.yaw)*k,P.y+eyeY+.09,P.z+q.z*.8-cos(ST.yaw)*k);cam.lookAt(cam.position.x-sin(ST.yaw)*cos(ST.pitch),cam.position.y-sin(ST.pitch),cam.position.z-cos(ST.yaw)*cos(ST.pitch))}if(ST.cine)ST.cine(cam,dt);sky.position.copy(cam.position);
  const nm=P.gl?'Gliding':A.name();if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
  if(ST.frame%5===2)prepare(P.x,P.z);if(ST.frame++%5===0){cam.updateMatrixWorld();sortLeaves();sortVars();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius;(c.i||c.g).visible=d<c.far;if(c.m){c.m.castShadow=d<70;c.m.visible=c.far>=300||d<c.far*1.5}if(c.lo){const f=d>c.swap;c.lo.m.visible=c.lo.i.visible=f;c.lo.m.castShadow=false;if(f)c.m.visible=c.i.visible=false}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
-let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;
+const lp={x:0,z:0};let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;
 /* the last safe place to stand. Touching lava puts you back there */
 let safe=[0,0,5],safeT=0;const burn=dt=>{if(!A.lava||ST.mode!=='play')return;const l=A.lava(P.x,P.z);if(l!==null&&P.y<l+.25){warp(safe[0],safe[2],ST.yaw,safe[1]+.05);ST.onBurn?.();return}if((safeT+=dt)>.4&&P.gr&&!P.swim){safeT=0;for(let i=0;i<8;i++)if(A.lava(P.x+cos(i*.785)*2.5,P.z+sin(i*.785)*2.5)!==null&&P.y<l+3)return;safe=[P.x,P.y,P.z]}};
 const size=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(ST.pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=(w<h?72:56)+(ST.FPV?16:0);cam.updateProjectionMatrix();U.res.value.set(w*ST.pr,h*ST.pr);U.px.value=ST.pr;U.w.value=3*ST.pr*min(1,max(.6,w/900));U.wh.value=U.w.value*.58};addEventListener('resize',size);
