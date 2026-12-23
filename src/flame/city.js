@@ -107,7 +107,9 @@ export const city=()=>{let k=0;
  /* second rows and hillsides, turned towards the middle of the city */
  for(let i=0;i<5200&&count<520;i++){const x=rr(-330,330),z=rr(-470,26),p=paved(x,z);if(p<7)continue;const ry=Math.round((abs(x)>150?atan2(-x,-(z+60)*.4):0)/(PI/8))*(PI/8)+(z<-150&&z>-330?0:0);tryHome(x,z,ry,pick(HOMES),1.3)}
  /* tall towers with golden caps give the hills a skyline */
- let n=0;for(let i=0;i<900&&n<26;i++){const x=rr(-320,320),z=rr(-465,10);if(paved(x,z)<4||river(x,z)[0]<8||ash(x,z)>.4||H(x,z)<5||abs(x)<30)continue;const a=[0,1,2,3].map(q=>H(x+cos(q*PI/2)*4,z+sin(q*PI/2)*4));if(max(...a)-min(...a)>2.4||clash(x,z,0,4.4,4.4))continue;const y=min(...a);chunk(()=>minaret(x,y,z,rr(1.9,2.5),rr(24,38)),900);solid.push({x,z,r:4,top:y+40,bot:-99,hard:0});n++}};
+ const T9=[];let n=0;for(let i=0;i<900&&n<26;i++){const x=rr(-320,320),z=rr(-465,10);if(paved(x,z)<4||river(x,z)[0]<8||ash(x,z)>.4||H(x,z)<5||abs(x)<30)continue;const a=[0,1,2,3].map(q=>H(x+cos(q*PI/2)*4,z+sin(q*PI/2)*4));if(max(...a)-min(...a)>2.4||clash(x,z,0,4.4,4.4))continue;const y=min(...a),g=(x<-110?0:x<110?1:2)+(z<-210?3:0);(T9[g]??=[]).push([x,y,z,rr(1.9,2.5),rr(24,38)]);solid.push({x,z,r:4,top:y+40,bot:-99,hard:0});n++}
+ /* drawn district by district, to save drawing work */
+ for(const g of T9)if(g)chunk(()=>g.forEach(a=>minaret(...a)),900)};
 export const green=()=>{const ok=(x,z,r)=>paved(x,z)>r+.3&&river(x,z)[0]>4&&ash(x,z)<.45&&H(x,z)>3.4&&!clash(x,z,0,r,r)&&abs(H(x+2,z)-H(x-2,z))<3.4&&abs(H(x,z+2)-H(x,z-2))<3.4;
  /* street trees, lamps and bowls of fire */
  for(const[a,b,c,d,w]of STREETS){const L=hypot(c-a,d-b),ux=(c-a)/L,uz=(d-b)/L;for(let t=7;t<L;t+=15)for(const s of[-1,1]){const x=a+ux*t-uz*s*(w+.9),z=b+uz*t+ux*s*(w+.9);if(ok(x,z,.2))((t/15|0)%3===0&&w>4.5)?fireBowl(x,z,.9):lamp(x,z)}for(let t=13;t<L;t+=17)for(const s of[-1,1]){const x=a+ux*t-uz*s*(w+2.1),z=b+uz*t+ux*s*(w+2.1);if(ok(x,z,1))(w>8||rnd()<.35)?TR.cypress(x,z,rr(.9,1.25)):TR.tree(x,z,rr(.72,.95))}}

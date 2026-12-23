@@ -17,5 +17,6 @@ import './trees.js';
 import './rootbridges.js';
 import './ships.js';
 import './hero.js';
+import './dust.js';
 import './animation.js';
 import './walk.js';

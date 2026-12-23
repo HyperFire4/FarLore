@@ -6,12 +6,12 @@ import {M4,put,box,cyl,flat,lathe,tube,at,soft} from '../world/kit.js';
 import {chunk,rock} from '../world/blocks.js';
 import {mkVar,place} from '../world/instancing.js';
 import {obbs,solid} from '../world/solids.js';
-import {H,GATE,TEMPLE,SPIRE,GIANT,river} from './land.js';
+import {H,GATE,TEMPLE,SPIRE,GIANT,KINGS,river} from './land.js';
 import {TAU,ST1,ST2,ST3,GOLD,GOLD2,RED,DARK,arcade,column,awin,door,tongue,crest,steps,hanging} from './kit.js';
 import {rail} from './homes.js';
 import {flame,smoke,lavaFall,jet,fires,along} from './nature.js';
 import {rails,fireBowl,flag,lamp} from './city.js';
-import {raise} from './works.js';
+import {raise,raiseAll} from './works.js';
 import * as M from './monuments.js';
 
 const keep=(x,z,r)=>solid.push({x,z,r,top:300,bot:-99,hard:0});
@@ -79,12 +79,18 @@ export const spire=()=>{const{x,y,z}=SPIRE,h=SPIRE_H,BY=h-19;
  smoke(x,y+h+4,z,4,46,9,'#ffb45a')};
 
 /* ---- the lava giant in the western cliff ---- */
-export const giant=()=>{const{x,y,z,s}=GIANT,W=(u,v,w)=>V(x+w*s,y+v*s,z-u*s);raise('giant',x,y,z,s,PI/2,170);keep(x+8,z,56);
- for(const e of[-1,1]){/* lava runs over the palm and between the fingers */const p=W(e*3.95,6.86,5.35),g=river(p.x+6,p.z)[1],fall=(dx,dz,w,dy=0)=>chunk(()=>lavaFall(p.x+dx,p.y+dy,p.z+dz,w,p.y+dy-g+1,PI/2,9,3.2),1800);chunk(()=>soft(()=>{const q=new T.SphereGeometry(1,16,6,0,TAU,0,PI/2),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*9,u.getY(i)*6);put(q,'#ff7a12',7,M4(p.x-1.6,p.y-.6,p.z,[7.4,2.2,4.6]))}),1800);
-  fall(3.6,0,5.4);fall(1.4,4.4,2.2,-.6);fall(.6,-4.6,2.6,-.8);smoke(p.x+7,g+1,p.z,3.2,20,7,'#ffd9b0')}
+export const giant=()=>{const{x,y,z,s}=GIANT,k=s/9.2,W=(u,v,w)=>V(x+w*s,y+v*s,z-u*s);raise('giant',x,y,z,s,PI/2,210);keep(x+10,z,76);
+ for(const e of[-1,1]){/* lava runs over the palm and between the fingers */const p=W(e*3.95,6.86,5.35),g=river(p.x+8,p.z)[1],fall=(dx,dz,w,dy=0)=>chunk(()=>lavaFall(p.x+dx,p.y+dy,p.z+dz,w,p.y+dy-g+1,PI/2,9,3.2*k),1900);chunk(()=>soft(()=>{const q=new T.SphereGeometry(1,16,6,0,TAU,0,PI/2),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*9,u.getY(i)*6);put(q,'#ff7a12',7,M4(p.x-1.6,p.y-.6,p.z,[7.4*k,2.2*k,4.6*k]))}),1800);
+  fall(3.6*k,0,5.6*k);fall(1.4*k,4.4*k,2.3*k,-.6*k);fall(.6*k,-4.6*k,2.7*k,-.8*k);smoke(p.x+7,g+1,p.z,3.2,20,7,'#ffd9b0')}
  /* streams breaking out of the cliff beside him */
- for(const[dz,dx,h,w]of[[-52,8,30,5],[52,6,34,5.4],[-66,2,46,4],[34,12,20,3.4],[-36,13,18,3]]){const X=x+dx,Z=z+dz;let u=X;while(u<x+60&&H(u,Z)>H(x+44,Z)+9)u+=1;const top=H(u-3,Z),bot=H(u+4,Z);if(top-bot>7)chunk(()=>{lavaFall(u-2.2,top-.4,Z,w,top-bot+2,PI/2,9,5);rock(u-3,top-1,Z-w*.7,2.4,2.2,2,'#8a4a30');rock(u-3,top-1,Z+w*.7,2.2,2.6,2,'#8a4a30')},1500)}
+ for(const[dz,dx,h,w]of[[-68,8,30,5],[70,6,34,5.4],[-80,2,46,4]]){const X=x+dx,Z=z+dz;let u=X;while(u<x+90&&H(u,Z)>H(x+44,Z)+9)u+=1;const top=H(u-3,Z),bot=H(u+4,Z);if(top-bot>7)chunk(()=>{lavaFall(u-2.2,top-.4,Z,w,top-bot+2,PI/2,9,5);rock(u-3,top-1,Z-w*.7,2.4,2.2,2,'#8a4a30');rock(u-3,top-1,Z+w*.7,2.2,2.6,2,'#8a4a30')},1500)}
  /* broken rock heaped round his waist */
- chunk(()=>{for(let i=0;i<30;i++){const a=mix(-1.9,1.9,i/29),r=rr(19,30),X=x+cos(a)*r*.85+4,Z=z+sin(a)*r*1.25,k=rr(4,8.5);if(river(X,Z)[0]<k*.8)continue;rock(X,H(X,Z)+k*.25,Z,k,k*rr(.8,1.4),k*.9,i%3?'#a65a34':'#8a4a30')}for(let i=0;i<12;i++){const a=mix(-1.5,1.5,i/11);rock(x+cos(a)*15+3,H(x+20,z)+7+rr(0,5),z+sin(a)*24,8,8.5,8,i%2?'#a65a34':'#94502e')}},1500);
+ chunk(()=>{for(let i=0;i<34;i++){const a=mix(-1.9,1.9,i/33),r=rr(27,43),X=x+cos(a)*r*.85+5,Z=z+sin(a)*r*1.25,q=rr(5.5,11);if(river(X,Z)[0]<q*.8)continue;rock(X,H(X,Z)+q*.25,Z,q,q*rr(.8,1.4),q*.9,i%3?'#a65a34':'#8a4a30')}for(let i=0;i<12;i++){const a=mix(-1.5,1.5,i/11);rock(x+cos(a)*20+4,H(x+34,z)+9+rr(0,7),z+sin(a)*33,11,12,11,i%2?'#a65a34':'#94502e')}},1500);
  /* the terrace across the river from him */
  for(let i=0;i<14;i++){const a=mix(PI*1.04,PI*1.96,i/14),b=mix(PI*1.04,PI*1.96,(i+1)/14),q=[-250,-306],r=12.4,X=q[0]+sin(a)*r,Z=q[1]+cos(a)*r,X1=q[0]+sin(b)*r,Z1=q[1]+cos(b)*r;rails(X,H(X,Z)-.05,Z,X1,H(X1,Z1)-.05,Z1)}for(const s of[-1,1]){fireBowl(-256,-306+s*7,1.2);lamp(-243,-306+s*9)}};
+
+/* ---- the Avenue of Fire Kings: rulers of old on both sides of the royal road, each with a bowl of fire ---- */
+export const kings=()=>{const s=1.22,NAMES=['old','queen','war'],BOWL={old:[14.2,3.83],war:[14.3,3.95],queen:[13.36,3.81]},spot=(e,z)=>[e*16.4,H(e*16.4,z)-.1];
+ chunk(()=>{for(const z of KINGS)for(const e of[-1,1]){const[x,y]=spot(e,z);at(x,y,z,-e*PI/2,()=>{box(ST2,2,0,.2,0,11,1.6,10.4);box(ST1,2,0,1.25,0,10,.5,9.4);box(ST1,2,0,2.6,0,8.8,2.6,8.2);box(ST3,0,0,3.95,0,9.6,.36,9);box(ST1,11,0,4.2,0,9.2,.2,8.6);M.panel(0,2.6,4.12,5.6,2.1,0);for(const q of[-1,1])tongue(q*3.7,1.5,4.2,.9,2.2,.3,GOLD,10,0)})}},620);
+ KINGS.forEach((z,i)=>raiseAll([-1,1].map(e=>{const[x,y]=spot(e,z),ry=-e*(PI/2-.42),top=y+4.3,n=NAMES[(i+(e>0?1:0))%3],b=BOWL[n];
+  flame(x+sin(ry)*b[1]*s,top+b[0]*s-.2,z+cos(ry)*b[1]*s,2.7);obbs.push({x,z,c:1,s:0,hx:5.2,hz:5.6,top:40,bot:-99,R:7.7,hard:0});return[n,x,top,z,s,ry]}),15))};

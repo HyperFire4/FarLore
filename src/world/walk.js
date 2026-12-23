@@ -17,6 +17,7 @@ import {TP} from './townportal.js';
 import {inPortal} from './portal.js';
 import {hero,GL,HS,headM} from './hero.js';
 import {MP,HEADI,v1,v2,animate} from './animation.js';
+import {moveDust} from './dust.js';
 import {special,findEdge,letGo,useFloor,steer,pivot,rollOut} from './moves.js';
 
 /* =============== WALKING =============== */
@@ -67,7 +68,7 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  {const d=max(0,P.y-g);move.air=(P.vy+Math.sqrt(P.vy*P.vy+48*d))/24}}
  burn(dt);if(A.portals&&ST.mode==='play')for(const o of A.portals)if(inPortal(P,o)){ST.onPortal?.(o.to);break}
  /* pose */
- ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl;GL.rotation.set(-.1,0,-ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;{let d=ST.FPV&&!P.gl&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);
+ ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl;GL.rotation.set(-.1,0,-ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;{let d=ST.FPV&&!P.gl&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);moveDust(dt);
  /* time of day */
  if(ST.auto&&(ST.clock+=dt)>35){ST.clock=0;ST.tod=(ST.tod+1)%3;ST.onTime?.()}const w=TIMES[ST.tod],b=1-Math.exp(-dt*(ST.auto?.35:3));for(const c of COL)now[c].lerp(tmp.set(w[c]),b);for(const n of NUM)now[n]+=(w[n]-now[n])*b;
  sun.color.copy(now.sun);sun.intensity=now.sunI;amb.color.copy(now.sky);amb.groundColor.copy(now.ground);amb.intensity=now.ambI;S.fog.color.copy(now.low);S.fog.near=now.near;S.fog.far=now.far;U.hatch.value=now.hatch;U.glow.value=now.glow;U.gold.value=now.gold;U.sun.value=max(.05,now.sunI/PI*(now.sun.r+now.sun.g+now.sun.b)/3);skyM.uniforms.night.value=now.night;

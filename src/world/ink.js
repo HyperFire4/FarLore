@@ -21,8 +21,8 @@ vec3 vor(vec2 x){vec2 n=floor(x),f=fract(x);float a=8.,b=8.;vec2 id=n;for(int j=
    15 dragon body (belly plates and scales) 16 small scales 17 living flame 18 burning feather 19 carved scales 20 rock with glowing cracks. Detail is drawn as ink marks, not texture. */
 const mat=new T.MeshToonMaterial({gradientMap:ramp,vertexColors:true,side:T.DoubleSide});
 mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk:U.ink,uPx:U.px,uT:U.time,uGlow:U.glow,uGold:U.gold,uP1:U.pave1,uP2:U.pave2,uR1:U.rock1,uR2:U.rock2,uAsh:U.ash});
- s.vertexShader='attribute float kind;varying float vK;varying vec3 wp,wn;varying vec2 vU;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- vK=kind;vU=uv;vec4 W=vec4(position,1.);wn=normal;
+ s.vertexShader='attribute float kind;uniform float uT;varying float vK;varying vec3 wp,wn;varying vec2 vU;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vK=kind;vU=uv;if(kind>8.5&&kind<9.5)transformed+=normal*(.16*sin(sqrt(max(uv.y,0.)+1.)*6.-uT*7.+uv.x*.8)+.10*sin(uv.x*2.3+uT*3.));vec4 W=vec4(transformed,1.);wn=normal;
  #ifdef USE_INSTANCING
  W=instanceMatrix*W;wn=normalize(mat3(instanceMatrix)*normal);
  #endif
@@ -39,8 +39,16 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
   else{float b=sin(wp.x*.09+2.*sin(wp.z*.05))*sin(wp.z*.08+1.5*sin(wp.x*.06));if(b>.35)c*=vec3(1.18,1.1,.8);vec2 g=wp.xz*1.3,i=floor(g),o=fract(g)-h2(i)*.7-.15;mark=step(abs(o.x-o.y*.3),.05)*step(abs(o.y),.17)*step(.6,h2(i+7.).x);}}
  if(K==8.){vec3 g=wp*1.15,i=floor(g);vec3 o=fract(g)-.5;float r=h3(i);c*=r>.82?1.14:1.;mark=step(.7,r)*step(abs(length(o.xy+vec2(0.,.12))-.3),.05)*step(0.,o.y);}
  if(K==6.){float a=sin(vU.x*37.+sin(vU.y*9.+uT*3.)*1.2)+sin(vU.x*83.+vU.y*3.);float d=fract(vU.y*2.2+uT*.55+sin(vU.x*21.)*.3);c=a>.55||d>.86?vec3(1.):a>-.6?vec3(.55,.84,.98):vec3(.2,.6,.9);}
- if(K==7.){vec2 m=vec2(vU.x,vU.y-uT*2.2);m.x+=sin(m.y*.13+uT*.3)*1.6;m.y*=.62;vec3 v=vor(m*.2);float lk=near*.65+.35;float r=v.y;c=r>.72?vec3(.36,.05,.03):r>.36?vec3(1.,.22,.015):vec3(1.,.36,.02);c=v.x<.05*lk?vec3(1.,.86,.25):v.x<.15*lk?vec3(1.,.52,.04):c;}
- if(K==9.){float a=sin(vU.x*2.1+sin(vU.y*.35+uT*2.)*1.1)+sin(vU.x*4.7+vU.y*.1);float d=fract(vU.y*.11+uT*.8+sin(vU.x*1.7)*.3);c=a>1.05||d>.93?vec3(1.,.90,.36):a>.2?vec3(1.,.58,.05):a>-1.1?vec3(1.,.30,.02):vec3(.70,.12,.02);}
+ if(K==7.){/* crust plates drift on the lava, their cracks breathe, and brighter streams run between them */
+  vec2 m=vec2(vU.x,vU.y-uT*1.9);m.x+=sin(m.y*.13+uT*.3)*1.6+.5*sin(m.y*.37-uT*.8);m.y=m.y*.62+.45*sin(vU.x*.45+uT*.5);
+  vec3 v=vor(m*.2);float lk=near*.65+.35,r=v.y,b=.5+.5*sin(uT*1.3+v.z*6.28);
+  if(r>.64)c=v.x<.17+.06*b?vec3(.80,.13,.025):r>.86?vec3(.25,.04,.025):vec3(.36,.058,.028);
+  else{float f=sin(vU.x*1.25+sin(vU.y*.21-uT*1.7)*1.7+r*9.)+.55*sin(vU.y*.46-uT*3.+vU.x*.7),k=fract(uT*.33+v.z*7.);c=f>1.12?vec3(1.,.66,.10):f>.15?vec3(1.,.40,.025):vec3(1.,.24,.015);if(r<.2){float e=v.x-.85+.5*k;c=e>.0&&k<.86?(e<.09?vec3(1.,.86,.28):vec3(1.,.55,.06)):c;}}
+  c=v.x<(.035+.035*b)*lk?vec3(1.,.88,.30):v.x<(.11+.06*b)*lk?vec3(1.,.54,.04):c;}
+ if(K==9.){/* falls faster the further it drops, in threads and clots */
+  float g=sqrt(max(vU.y,0.)+1.)*2.5-uT*3.6,a=sin(vU.x*2.1+sin(g*.9)*1.2)+.6*sin(vU.x*4.7+g*.8)+.35*sin(g*2.3+vU.x);vec3 v=vor(vec2(vU.x*.62+.25*sin(g*.7),g*.62));
+  c=a>.95?vec3(1.,.90,.36):a>.05?vec3(1.,.60,.06):a>-1.05?vec3(1.,.31,.02):vec3(.74,.12,.02);
+  if(v.y>.74&&v.x>.20)c=v.x>.34?(v.z>.45?vec3(.40,.06,.03):vec3(1.,.95,.55)):(v.z>.45?vec3(.80,.14,.02):vec3(1.,.74,.14));}
  if(K==11.){if(an.y>.7){vec3 v=vor(wp.xz*.62);c*=v.y>.66?.84:v.y<.2?1.08:1.;mark=1.-step(.07,v.x);}else{float y=q.y/.85,x=q.x/1.6+mod(floor(y),2.)*.5;mark=max(step(fract(x),.05),step(fract(y),.08))*step(.5,h3(vec3(floor(x),floor(y),7.)));}}
  if(K==14.){vec3 v=vor(wp.xz*.55+vec2(sin(wp.z*.6+uT*.8),cos(wp.x*.6+uT*.7))*.18);c*=v.y>.55?1.1:1.;c=v.x<.06*near?vec3(1.,1.,.9):c;}
  if(K==12.){vec3 v=vor(vU*.85+3.);float r=v.y;c=r>.72?vec3(1.,.70,.10):r>.4?vec3(1.,.36,.02):r>.16?vec3(1.,.13,.01):vec3(.60,.02,.012);mark=0.;c=v.x<.075*near+.02?vec3(.12,.05,.04):c;}

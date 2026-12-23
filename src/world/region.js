@@ -12,10 +12,11 @@ import {VARS} from './instancing.js';
 import {LAND} from './land.js';
 import {newWorld,useWorld} from './collide.js';
 import {hero} from './hero.js';
+import {dust} from './dust.js';
 import {sky,cloudI,PL} from './ships.js';
 
 const LISTS={chunks,VARS,FOL,solid,obbs,lamps,bodies,covers};
-const KEEP=new Set([sun,sun.target,amb,hero,sky,cloudI,...PL,...leafs]);
+const KEEP=new Set([sun,sun.target,amb,hero,dust,sky,cloudI,...PL,...leafs]);
 const REG={};
 export let A=null;
 const fill=(a,b)=>{a.length=0;for(const v of b)a.push(v)};

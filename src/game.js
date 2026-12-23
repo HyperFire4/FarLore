@@ -44,7 +44,7 @@ export const saved=()=>{const s=store.get('place');return s&&[s.x,s.y,s.z,s.a].e
 export const play=spot=>{
   if(busy)return;const s0=saved(),want=spot?spot[5]:s0?s0.r:'town';if(want!==A.id)return travel(want,spot??['',s0.x,s0.z,s0.a-Math.PI,s0.y]);
   if(ST.mode!=='play'){stopShots();const s=saved();setTime(s?.tod??0);if(!spot&&s){warp(s.x,s.z,s.a-Math.PI,s.y);ST.pitch=.06}else if(!spot)spot=SPOT[0]}
-  if(spot){warp(spot[1],spot[2],spot[3],spot[4]);ST.pitch=spot===SPOT[0]?.06:-.03}
+  if(spot){warp(spot[1],spot[2],spot[3],spot[4]);ST.pitch=spot[6]??(spot===SPOT[0]?.06:-.03)}
   ST.mode='play';settleQuality()};
 const save=()=>{if(ST.mode==='play'&&P.gr)store.set('place',{r:A.id,x:P.x,y:P.y,z:P.z,a:P.a,tod:ST.auto?'auto':ST.tod})};
 setInterval(save,3000);addEventListener('pagehide',save);
@@ -57,7 +57,7 @@ export const travel=async(id,spot)=>{if(busy||id===A.id)return;busy=true;const f
     if(has(id)){for(const[i,t]of(info.lines??['Lighting the fires','Warming the lava','Opening the gates']).entries()){ST.onTravel?.({text:t,p:(i+1)/4});await paint();if(!i)swap(id)}}
     else{const m=await BUILD[id]();for(const[i,[t,f]]of m.STEPS.entries()){ST.onTravel?.({text:t,p:i/m.STEPS.length});await paint();const t0=performance.now();await f();if(import.meta.env.DEV||window.HOLD)(window.STEPMS??=[]).push([t,Math.round(performance.now()-t0)])}}
   }catch(e){console.error(e);abort(from);ST.onTravel?.({on:false,failed:true});ST.mode=was;busy=false;if(was!=='play')goHome();return}
-  const t=spot??spec(id).arrive;warp(t[1],t[2],t[3],t[4]);ST.pitch=.02;setTime(tod==='auto'?0:tod);const w=TIMES[ST.tod];for(const c of COL)now[c].set(w[c]);for(const n of NUM)now[n]=w[n];
+  const t=spot??spec(id).arrive;warp(t[1],t[2],t[3],t[4]);ST.pitch=t[6]??.02;setTime(tod==='auto'?0:tod);const w=TIMES[ST.tod];for(const c of COL)now[c].set(w[c]);for(const n of NUM)now[n]=w[n];
   ST.onTravel?.({text:'Opening the gates',p:1});await paint();busy=false;ST.mode='play';frame(16);frame(16);settleQuality();ST.onTravel?.({on:false})};
 ST.onPortal=id=>travel(id);
 

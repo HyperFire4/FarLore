@@ -21,4 +21,6 @@ export const creature=(name,paint={})=>mergeGeometries(parts[name].map(([g,c,k])
 /* a monument that stands still. mir: mirrored left to right. Beyond swap metres a much lighter copy is drawn */
 const add=(name,x,y,z,s,ry,mir)=>()=>at(x,y,z,ry,()=>{for(const[g,c,k]of parts[name]){let q=g;if(mir){q=g.clone();q.scale(-1,1,1);const i=q.index.array;for(let j=0;j<i.length;j+=3){const t=i[j];i[j]=i[j+1];i[j+1]=t}const n=q.attributes.normal,p=q.attributes.position;n.needsUpdate=p.needsUpdate=true;q.computeVertexNormals()}put(q,c,k)}},s);
 export const raise=(name,x,y,z,s,ry,swap,mir=false)=>{chunk(add(name,x,y,z,s,ry,mir),2600);chunk(add(name+'~',x,y,z,s,ry,mir),9001);const lo=chunks.pop();Object.assign(chunks.at(-1),{lo,swap})};
+/* several that stand together, as one: list of [name,x,y,z,s,ry] */
+export const raiseAll=(list,swap)=>{chunk(()=>list.forEach(([n,...a])=>add(n,...a)()),2600);chunk(()=>list.forEach(([n,...a])=>add(n+'~',...a)()),9001);const lo=chunks.pop();Object.assign(chunks.at(-1),{lo,swap})};
 export const freeWorks=()=>{parts=null};

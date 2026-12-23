@@ -2,7 +2,8 @@
 import * as T from 'three';
 import {P,ST} from './state.js';
 import {PI,sin,cos,min,max,floor,atan2,mix,ss,calm,rr,V} from './palette.js';
-import {hero,GL,AN,HS,BN,bi,BP,BQ,PAR,NM,CH,BONES,FT,faceM} from './hero.js';
+import {puff,ring} from './dust.js';
+import {GL,AN,HS,BN,bi,BP,BQ,PAR,NM,CH,BONES,FT,faceM} from './hero.js';
 
 /* =============== ANIMATION ===============
    Clips give the target pose. When the state changes, the difference between the old and the new pose, and its speed, fades out on a spring,
@@ -23,6 +24,8 @@ export const hips=(k,f)=>{const c=CLIP[k];f=max(0,min(c.n-1.001,f));const a=floo
 export const clipYaw=(k,f)=>{const y=CLIP[k].yaw;f=max(0,min(y.length-1.001,f));const a=floor(f);return mix(y[a],y[a+1],f-a)};
 export const hipHeight=()=>hO.y;
 BONES[bi('Head')].scale.setScalar(1.1);
+/* a shorter neck than the skeleton has */
+BONES[bi('Neck')].position.y-=1;BONES[bi('Head')].position.y-=3.1;
 const LQ=BN.map(()=>new T.Quaternion()),MQ=BN.map(()=>new T.Quaternion()),MP=BN.map(()=>V(0,0,0)),LP=BONES.map(b=>b.position.clone()),HI=bi('Hips'),HEADI=bi('Head');BONES.forEach((b,i)=>{LQ[i].copy(b.quaternion);TQ[i].copy(b.quaternion)});
 /* read a clip at frame f with a smooth curve through four frames, and add it with weight w */
 const acc=new Float64Array(NV*4),hp=[0,0,0],vq=[0,0,0,0];
@@ -57,7 +60,7 @@ const blend=dt=>{const S=AS,y=1.386/S.hl,h=max(dt,1e-3);hT.set(...hp);
  v1.copy(hO);hO.copy(hT).add(hOff);if(dt>1e-4)hVo.copy(hO).sub(v1).divideScalar(h);hP.copy(hT);LP[HI].copy(hO)};
 
 /* ---- what he is doing ---- */
-const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,fy:[0,0],tilt:[0,0],pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
+const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,ap:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,gz:0,fy:[0,0],tilt:[0,0],pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
 const go=(st,f=0,hl=.1,o)=>{Object.assign(AS,{st,f,hl,jolt:1},o)};
 const WS=CLIP.walk.speed*HS,RS=CLIP.run.speed*HS,QS=CLIP.sprint.speed*HS,SS=CLIP.swim.speed*HS,wrap=a=>atan2(sin(a),cos(a));
 /* c: move is how fast he wants to go, air is the time until he touches down, floor(x,z) is the height of the ground */
@@ -76,7 +79,7 @@ const animate=(dt,sp,c)=>{const S=AS,e=(k,t,r)=>S[k]+=(t-S[k])*(1-Math.exp(-dt*r
   if(up||(P.airT>.07&&!jump&&S.st!=='fall')){if(fast){const n=sp>3.3&&(up||c.air<.6)?'leap':'hurdle',J=JUMP[n];go(n,up?J[0]:J[1],up?.075:.14,{m:cos((l-J[4])*PI*2)<0?1:0,j0:max(9,P.vy)})}else go('hop',up?JUMP.hop[0]:JUMP.hop[1],up?.08:.15,{j0:max(9,P.vy)});S.dn=0}
   else if(jump&&P.vy<0&&c.air>.55)go('fall',0,.17);
   else if(S.st==='fall'&&c.air<.3&&P.airT>.12){const n=fast?'hurdle':'hop';go(n,JUMP[n][2]-c.air*30,.11,{m:sin(ST.time*7)>0?1:0,dn:0})}}
- else if(JUMP[S.st]&&!S.dn){const I=P.imp||0;S.dn=1;if(sp>2.2||c.move>2.2){if(S.st==='hop')go('move',0,.12,{ph:.3});S.dv-=min(4.5,I*.24)}else if(I>13||S.st!=='hop')go('land',12,.09,{heavy:I>13?1:0,skip:0})}
+ else if(JUMP[S.st]&&!S.dn){const I=P.imp||0;S.dn=1;if(I>5&&!P.swim)ring(P.x,P.y,P.z,ss(6,20,I),sin(P.a)*sp,cos(P.a)*sp);if(sp>2.2||c.move>2.2){if(S.st==='hop')go('move',0,.12,{ph:.3});S.dv-=min(4.5,I*.24)}else if(I>13||S.st!=='hop')go('land',12,.09,{heavy:I>13?1:0,skip:0});else S.dv-=min(2.6,I*.2)}
  else if(S.st==='fall')sp>2.2||c.move>2.2?go('move',0,.12,{ph:.3}):go('land',12,.09,{heavy:1});
  else if(JUMP[S.st]){const J=JUMP[S.st];if(S.st==='hop'?f>=55||(f>43&&sp>.6):f>=J[3]||sp<1.5)go('move',0,S.st==='hop'?.16:.1,{ph:J[5]+(S.m?.5:0)})}
  else if(S.st==='land'){if(S.heavy?(f>25&&sp>.7):(f>14&&sp>.5))go('move',0,.13,{ph:.3});else if(f>=CLIP.land.n-1)go('move',0,.2)}
@@ -107,37 +110,48 @@ const animate=(dt,sp,c)=>{const S=AS,e=(k,t,r)=>S[k]+=(t-S[k])*(1-Math.exp(-dt*r
  for(let m=0;m<NV;m++)TQ[MV[m]].set(acc[m*4],acc[m*4+1],acc[m*4+2],acc[m*4+3]).normalize();
  blend(dt);
  /* the whole body: lean into turns, with speeding up and with braking, and into the glide */
- const tr=wrap(P.a-S.la)/max(dt,.001);S.la=P.a;const gnd=P.gr&&!P.swim&&!act?1:0;e('lean',max(-.2,min(.2,-tr*.04))*rn*gnd,7);e('look',max(-.5,min(.5,tr*.09))*gnd,6);e('acc',max(-.17,min(.15,(v-S.pv)/max(dt,.001)*.0075))*gnd,9);
+ const tr=wrap(P.a-S.la)/max(dt,.001);S.la=P.a;const gnd=P.gr&&!P.swim&&!act?1:0;e('lean',max(-.2-.1*qn,min(.2+.1*qn,-tr*(.04+.015*qn)))*rn*gnd,7);e('look',max(-.5,min(.5,tr*.09))*gnd,6);e('acc',max(-.17,min(.15+.09*ss(4,7,c.move),(v-S.pv)/max(dt,.001)*.0075))*gnd,9);
  S.dv+=(-S.dip*170-S.dv*22)*min(dt,.03);S.dip+=S.dv*min(dt,.03);
  e('gp',ss(9,21,v),3);const pit=S.gl*(.22+.62*S.gp)+S.acc;q1.setFromEuler(eu.set(pit,0,S.lean-S.gl*ST.turnV*.4));LQ[HI].premultiply(q1);LP[HI].y+=mix(0,101-LP[HI].y,S.gl);LP[HI].x+=(S.lean*-60);
  /* legs that go another way than the body faces */
  e('dir',c.side||0,9);if(Math.abs(S.dir)>.02)LQ[HI].premultiply(q1.setFromAxisAngle(v1.set(0,1,0),S.dir));
  for(let i=0;i<NM;i++)FKI(i);
  if(Math.abs(S.dir)>.02)twist('Spine',q1.setFromAxisAngle(v1.set(0,1,0),-S.dir));
+ e('ap',air&&!P.gl&&P.wind<=0?(P.vy>0?-.13*min(1,P.vy/7):.17*min(1,-P.vy/8)):0,9);const curl=S.ap-max(-.2,min(.05,S.dip))*1.5;if(Math.abs(curl)>.004)for(const n of['Spine','Spine1'])twist(n,q1.setFromAxisAngle(v1.set(1,0,0),curl*.5));
+ /* eyes on the road: the head stays level and steady while the shoulders work */
+ e('gz',(st==='move'?mv*mix(.35,.8,rn):JUMP[st]?.6:0)*(1-S.gl),8);if(S.gz>.02){v6.set(0,0,1).applyQuaternion(q2.copy(MQ[HEADI]).multiply(q3.copy(BQ[HEADI]).invert()));const a=Math.asin(max(-1,min(1,v6.y)))-(JUMP[st]&&P.vy<0?-.16:-.04),b=atan2(v6.x,v6.z);for(const[n,k]of[['Neck',.4],['Head',.6]]){twist(n,q1.setFromAxisAngle(v1.set(1,0,0),a*k*S.gz));twist(n,q1.setFromAxisAngle(v1.set(0,1,0),-b*k*S.gz))}}
  if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-pit*.36,0,0)));
  if(Math.abs(S.look)>.01)for(const n of['Neck','Head'])twist(n,q1.setFromAxisAngle(v1.set(0,1,0),S.look*.5));
  /* feet: longer steps at speed, and each foot on its own bit of ground */
  e('str',stride,10);e('ik',leg,leg?12:18);const sa=sin(P.a),ca=cos(P.a),w=S.ik,ds=sin(S.dir),dc=cos(S.dir);let lo=0;const T_=[];
  LEG.forEach((L,s)=>{const a=MP[L[2]],t=MP[L[3]],H=(p,k)=>{const x=p.x*HS,z=p.z*HS,h=c.floor(P.x+x*ca+z*sa,P.z-x*sa+z*ca)-P.y;return h<-.55||h>.5?k:h};let h0=0,h1=0;if(w>.02&&(gnd||act&&leg)){h0=H(a,0);h1=H(t,h0)}const h=max(h0,h1-.04),k=1-Math.exp(-dt*(mv>.5?16:11));S.fy[s]+=(h-S.fy[s])*k;const sl=Math.abs(h1-h0)<.12?atan2(h1-h0,.12):0;S.tilt[s]+=(max(-.5,min(.5,sl))-S.tilt[s])*k;T_.push(v6.clone().copy(a));lo=min(lo,S.fy[s]);
   /* a foot that is down stays where it is, until it is lifted */
-  const K=S.lk[s],wx=P.x+(a.x*ca+a.z*sa)*HS,wz=P.z+(a.z*ca-a.x*sa)*HS;if(gnd&&w>.3&&t.y<4.5&&(st==='stop'||st==='brake'||st==='start'||st==='land'||st==='hop'||st==='move'&&mv<.4||HAB.includes(st))){if(!K.on){K.on=1;K.x=wx+K.ox;K.z=wz+K.oz}K.ox=K.x-wx;K.oz=K.z-wz;const l=Math.hypot(K.ox,K.oz),m=st==='move'?.13:.2;if(l>1.5)K.ox=K.oz=K.on=0;else if(l>m){K.ox*=m/l;K.oz*=m/l;K.x=wx+K.ox;K.z=wz+K.oz}}else{K.on=0;const q=Math.exp(-dt*9);K.ox*=q;K.oz*=q}});
+  const K=S.lk[s],wx=P.x+(t.x*ca+t.z*sa)*HS,wz=P.z+(t.z*ca-t.x*sa)*HS;if(gnd&&w>.3&&t.y<4.5&&(st==='stop'||st==='brake'||st==='start'||st==='land'||st==='hop'||st==='move'||HAB.includes(st))){if(!K.on){K.on=1;if(qn>.35&&st==='move'){const r=sin(ST.time*91);for(const j of[0,1])puff(P.x+(t.x*ca+t.z*sa)*HS+r*.06*j,P.y+.05,P.z+(t.z*ca-t.x*sa)*HS,-sa*(.7+j*.9)+ca*r*.5,.5+.35*j,-ca*(.7+j*.9)-sa*r*.5,.075+.035*j,.38)}K.x=wx+K.ox;K.z=wz+K.oz}K.ox=K.x-wx;K.oz=K.z-wz;const l=Math.hypot(K.ox,K.oz),m=st==='move'?mix(.13,.10,rn):.2;if(l>1.5)K.ox=K.oz=K.on=0;else if(l>m){K.ox*=m/l;K.oz*=m/l;K.x=wx+K.ox;K.z=wz+K.oz}}else{K.on=0;const q=Math.exp(-dt*9);K.ox*=q;K.oz*=q}});
  if(!act)S.pel+=(max(lo,min(...S.fy))-S.pel)*(1-Math.exp(-dt*12));else S.pel*=1-min(1,dt*8);
  const hx=MP[HI].x,hz=MP[HI].z,push=S.str-1,dn=(S.pel*w+S.dip)/HS;if(w>.02||Math.abs(S.dip)>.002){LP[HI].y+=dn-Math.abs(push)*3*w;for(let i=0;i<NM;i++)FKI(i);
-  LEG.forEach((L,s)=>{const t=T_[s],al=(t.x-hx)*ds+(t.z-hz)*dc;t.x+=al*push*ds;t.z+=al*push*dc;{const K=S.lk[s];t.x+=(K.ox*ca-K.oz*sa)*w/HS;t.z+=(K.ox*sa+K.oz*ca)*w/HS}t.y+=S.fy[s]*w/HS;reach(L[0],L[1],L[2],t);const g=S.tilt[s]*w*(1-ss(12,26,t.y-S.fy[s]/HS));if(Math.abs(g)>.01)twist(BN[L[2]],q1.setFromAxisAngle(v1.set(1,0,0),-g))})}
+  LEG.forEach((L,s)=>{const t=T_[s],al=(t.x-hx)*ds+(t.z-hz)*dc;t.x+=al*push*ds;t.z+=al*push*dc;{const K=S.lk[s];const kw=st==='move'?max(w,rn*gnd):w;t.x+=(K.ox*ca-K.oz*sa)*kw/HS;t.z+=(K.ox*sa+K.oz*ca)*kw/HS}t.y+=S.fy[s]*w/HS;reach(L[0],L[1],L[2],t);const g=S.tilt[s]*w*(1-ss(12,26,t.y-S.fy[s]/HS));if(Math.abs(g)>.01)twist(BN[L[2]],q1.setFromAxisAngle(v1.set(1,0,0),-g))})}
  /* hands on the ledge */
  const E=P.edge;e('hand',E&&S.f>9?1:0,E?9:16);if(E)S.E=E;if(S.hand>.02&&S.E){const E2=S.E;ARM.forEach((A,s)=>{const x=(s?-.2:.2),wx=E2.x+E2.nx*.07+E2.nz*x-P.x,wz=E2.z+E2.nz*.07-E2.nx*x-P.z;v6.set((wx*ca-wz*sa)/HS,(E2.top+.045-P.y)/HS,(wx*sa+wz*ca)/HS);v6.lerp(MP[A[2]],1-S.hand);reach(...A,v6)})}
- cloth(dt);
+ cloth(dt,tr);
  for(let i=0;i<BONES.length;i++){BONES[i].quaternion.copy(LQ[i])}BONES[HI].position.copy(LP[HI]);
  if(S.gl>.05){const l=MP[bi('LeftHandMiddle1')],r=MP[bi('RightHandMiddle1')];GL.position.set((l.x+r.x)/2*HS,(l.y+r.y)/2*HS+.02,(l.z+r.z)/2*HS)}
  S.bt-=dt;if(S.bt<0)S.bt=calm?3:rr(2,5.5);const sh=S.bt<.13?1:0;if(faceM.map!==FT[sh])faceM.map=FT[sh]};
-/* =============== CLOTH: coat tails =============== */
-const toM=new T.Matrix4(),toW=new T.Matrix4(),capA=V(0,0,0),capB=V(0,0,0);let clothT=0;
+/* =============== CLOTH: coat tails ===============
+   Each tail hangs from the hips and knows where it wants to be: down when he stands, swept back when he runs, lifted when he falls.
+   It follows that place on a spring that never swings past it, so the coat flows but does not flap. */
 const pushOut=(p,a,b,r)=>{v2.copy(b).sub(a);const t=min(1,max(0,v3.copy(p).sub(a).dot(v2)/v2.lengthSq()));v2.multiplyScalar(t).add(a);v3.copy(p).sub(v2);const d=v3.length();if(d<r&&d>.01)p.addScaledVector(v3,(r-d)/d)};
-const cloth=dt=>{toW.compose(hero.position,q1.setFromAxisAngle(v1.set(0,1,0),P.a),v2.set(HS,HS,HS));toM.copy(toW).invert();const n=2,h=min(.025,dt/n);
- for(const c of CH){const A=c.anchor,Rr=MQ[A].clone().multiply(BQ[A].clone().invert()),tar=c.pts.map(p=>p.clone().sub(BP[A]).applyQuaternion(Rr).add(MP[A]));
-  if(!c.p.length||c.p[0].distanceTo(v1.copy(tar[0]).applyMatrix4(toW))>1.6){c.p=tar.map(p=>p.clone().applyMatrix4(toW));c.o=c.p.map(p=>p.clone())}
-  const wt=tar.map(p=>p.clone().applyMatrix4(toW));for(let s=0;s<n;s++){for(let k=0;k<c.p.length;k++){const p=c.p[k],o=c.o[k];if(!k){p.lerp(wt[0],(s+1)/n);o.copy(p);continue}v1.copy(p).sub(o).multiplyScalar(c.drag);o.copy(p);p.add(v1);p.y-=c.grav*h*h;if(c.wind&&!calm){const w=.9+.6*sin(ST.time*1.3+k*.6);p.x+=(sin(P.a+PI+.5)*w+sin(ST.time*3.1+k)*.7)*h*h*2.2;p.z+=(cos(P.a+PI+.5)*w)*h*h*2.2;p.y+=sin(ST.time*4+k*1.1)*h*h*2.4}p.lerp(wt[k],1-(1-c.stiff)**(h*60))}
-   for(let it=0;it<2;it++){for(let k=1;k<c.p.length;k++){const p=c.p[k];p.applyMatrix4(toM);if(c.leg)for(const S of['Left','Right']){pushOut(p,MP[bi(S+'UpLeg')],MP[bi(S+'Leg')],14);pushOut(p,MP[bi(S+'Leg')],MP[bi(S+'Foot')],12.5)}if(c.body){pushOut(p,MP[HI],MP[bi('Spine2')],19);for(const S of['Left','Right'])pushOut(p,MP[bi(S+'UpLeg')],MP[bi(S+'Leg')],17)}p.applyMatrix4(toW);v1.copy(p).sub(c.p[k-1]);const L=c.len[k-1]*HS;p.copy(c.p[k-1]).addScaledVector(v1,L/max(1e-4,v1.length()))}}}
-  const mp=c.p.map(p=>p.clone().applyMatrix4(toM));c.ids.forEach((id,k)=>{v1.copy(c.pts[k+1]).sub(c.pts[k]).normalize().applyQuaternion(Rr);v2.copy(mp[k+1]).sub(mp[k]).normalize();q1.setFromUnitVectors(v1,v2).multiply(Rr);const p=PAR[id];LQ[id].copy(MQ[p]).invert().multiply(q1);MQ[id].copy(q1);MP[id].copy(mp[k])})}};
+const LEGS=['Left','Right'].map(s=>[bi(s+'UpLeg'),bi(s+'Leg'),bi(s+'Foot')]),CS={k:1,tr:0,vy:0},cd=V(0,0,0),Rc=new T.Quaternion(),Rs=new T.Quaternion();
+const clear=(p,r)=>{for(const L of LEGS){pushOut(p,MP[L[0]],MP[L[1]],r);pushOut(p,MP[L[1]],MP[L[2]],r-1.5)}};
+const cloth=(dt,tr)=>{const S=AS,A=CH[0].anchor,ez=(k,t,r)=>CS[k]+=(t-CS[k])*(1-Math.exp(-dt*r)),v=S.v*(P.gr||P.airT<2?1:0),run=ss(.6,4.6,v)*(1-S.gl),fast=ss(4.8,9,v)*(1-S.gl);
+ ez('k',S.act||P.edge||P.swim||P.gl?1:.3,8);ez('tr',max(-.45,min(.45,-tr*.05))*(1-S.gl),5);ez('vy',P.gr||P.gl||P.act?0:P.vy,7);
+ Rs.copy(MQ[A]).multiply(q2.copy(BQ[A]).invert());Rc.identity().slerp(Rs,CS.k);const lift=ss(1,12,-CS.vy)*.55,w=S.st==='hang'||P.swim?8:mix(11,8.5,run),E=Math.exp(-w*dt),t=calm?0:ST.time;
+ CH.forEach((c,ci)=>{const side=c.pts[0].x>0?1:-1,front=ci===0||ci===2;c.x??=c.pts.map(()=>V(0,0,0));c.v??=c.pts.map(()=>V(0,0,0));const root=v1.copy(c.pts[0]).sub(BP[A]).applyQuaternion(Rs).add(MP[A]);c.x[0].copy(root);let px=c.x[0].x,py=c.x[0].y,pz=c.x[0].z;
+  for(let k=1;k<c.pts.length;k++){const L=c.len[k-1],x=c.x[k],u=c.v[k],back=(run*.40+fast*.24+S.acc*1.2)*(k===1?.85:1.2)+(run*.018+fast*.022)*sin(t*6.5-k*1.3+ci*1.7);
+   cd.copy(c.pts[k]).sub(c.pts[k-1]).divideScalar(L);if(front)cd.applyAxisAngle(v3.set(0,1,0),side*run*.5);cd.applyAxisAngle(v3.set(1,0,0),back);cd.applyAxisAngle(v3.set(0,1,0),CS.tr*k*.8);cd.x+=side*lift*.7;cd.z-=lift*.45;cd.y+=lift*.5;cd.normalize().applyQuaternion(Rc);
+   v4.set(px,py,pz).addScaledVector(cd,L);clear(v4,13.5);
+   if(!c.on)x.copy(v4);else{/* critically damped: it can never swing past its place */v5.copy(x).sub(v4);v6.copy(u).addScaledVector(v5,w);x.copy(v5).addScaledVector(v6,dt).multiplyScalar(E).add(v4);u.addScaledVector(v6,-w*dt).multiplyScalar(E)}
+   clear(x,10.5);v6.copy(x).sub(c.x[k-1]);x.copy(c.x[k-1]).addScaledVector(v6,L/max(1e-3,v6.length()));px=v4.x;py=v4.y;pz=v4.z}
+  c.on=1;
+  c.ids.forEach((id,k)=>{v1.copy(c.pts[k+1]).sub(c.pts[k]).normalize().applyQuaternion(Rs);v2.copy(c.x[k+1]).sub(c.x[k]).normalize();q1.setFromUnitVectors(v1,v2).multiply(Rs);const p=PAR[id];LQ[id].copy(MQ[p]).invert().multiply(q1);MQ[id].copy(q1);MP[id].copy(c.x[k])})})};
 
 export {MP,HEADI,v1,v2,animate,AS};
