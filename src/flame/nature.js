@@ -43,8 +43,18 @@ void main(){float f=abs(dot(normalize(n),v));float k=f*1.02-h*.72-.1+.07*sin(h*1
  gl_FragColor=vec4(mix(c,fog,smoothstep(near,far,d)*.8),1.);\n#include <colorspace_fragment>\n}`;
 const fu={t:{value:0},near:{value:1},far:{value:2},fog:{value:now.low},ink:{value:new T.Color('#4a0f08')},res:{value:new T.Vector2(1,1)}};
 export const fireM=new T.ShaderMaterial({uniforms:{...fu,ow:{value:0}},vertexShader:FV,fragmentShader:FF}),fireI=new T.ShaderMaterial({uniforms:{...fu,ow:{value:3}},vertexShader:FV,fragmentShader:FF,side:T.BackSide});
-const flameG=()=>{const q=[[0,-.04],[.3,.02],[.46,.16],[.47,.32],[.38,.5],[.25,.68],[.12,.85],[0,1]],P=new T.SplineCurve(q.map(a=>new T.Vector2(...a))).getPoints(11);P[0].x=P[11].x=0;const G=new T.LatheGeometry(P,12),L=[G];for(let i=0;i<3;i++){const a=i*2.1+.5;L.push(new T.LatheGeometry(P,8).applyMatrix4(M4(Math.sin(a)*.24,.04,Math.cos(a)*.24,[.52,.62-i*.07,.52],[Math.cos(a)*.34,0,-Math.sin(a)*.34])))}return mergeGeometries(L)};
+const flameG=lo=>{const q=[[0,-.04],[.3,.02],[.46,.16],[.47,.32],[.38,.5],[.25,.68],[.12,.85],[0,1]],P=new T.SplineCurve(q.map(a=>new T.Vector2(...a))).getPoints(lo?6:11);P[0].x=P.at(-1).x=0;const G=new T.LatheGeometry(P,lo?7:12),L=[G];if(!lo)for(let i=0;i<3;i++){const a=i*2.1+.5;L.push(new T.LatheGeometry(P,8).applyMatrix4(M4(Math.sin(a)*.24,.04,Math.cos(a)*.24,[.52,.62-i*.07,.52],[Math.cos(a)*.34,0,-Math.sin(a)*.34])))}return mergeGeometries(L)};
 export const fires=(list,holder=S)=>{const g=flameG(),n=list.length,ph=new Float32Array(n);list.forEach((_,i)=>ph[i]=(i*2.399)%6.28);g.setAttribute('ph',new T.InstancedBufferAttribute(ph,1));const a=new T.InstancedMesh(g,fireM,n),b=new T.InstancedMesh(g,fireI,n);list.forEach((f,i)=>a.setMatrixAt(i,M4(f.x,f.y,f.z,[f.s,f.h,f.s])));b.instanceMatrix=a.instanceMatrix;a.frustumCulled=b.frustumCulled=false;holder.add(a,b);return a};
+
+/* the hundreds of fires of the city: the few near you are drawn in full, the rest with a tenth of the work */
+let lit=null;export const cityFires=()=>{const n=FL.length,NEAR=min(70,n),mk=(lo,n)=>{const a=fires(Array.from({length:n},()=>({x:0,y:0,z:0,s:1,h:1})),S),b=S.children.at(-1);if(lo){const g=flameG(true);g.setAttribute('ph',a.geometry.getAttribute('ph'));a.geometry.dispose();a.geometry=b.geometry=g}return{a,b,ph:a.geometry.getAttribute('ph')}};
+ lit={near:mk(false,NEAR),far:mk(true,n),NEAR,k:0,M:FL.map(f=>M4(f.x,f.y,f.z,[f.s,f.h,f.s]).clone()),L:FL.map((f,i)=>({f,i,d:0}))};sortFires({x:0,y:0,z:0})};
+const sortFires=cp=>{const{near:N,far:R,L,M,NEAR}=lit;for(const o of L)o.d=hypot(o.f.x-cp.x,o.f.y-cp.y,o.f.z-cp.z)/o.f.s;L.sort((a,b)=>a.d-b.d);let a=0,b=0;for(const o of L){const q=a<NEAR&&o.d<34?N:R,n=q===N?a++:b++;q.a.setMatrixAt(n,M[o.i]);q.ph.array[n]=(o.i*2.399)%6.28}N.a.count=N.b.count=a;R.a.count=R.b.count=b;for(const q of[N,R]){q.a.instanceMatrix.needsUpdate=q.ph.needsUpdate=true}};
+
+/* place one flame at o so that it burns in direction d. s: width, h: length */
+const ax=V(),ay=V(),az=V();export const along=(o,d,s,h,m=new T.Matrix4)=>{ay.copy(d).normalize();ax.set(-ay.z,0,ay.x);if(ax.lengthSq()<1e-4)ax.set(1,0,0);ax.normalize();az.crossVectors(ax,ay);return m.makeBasis(ax.multiplyScalar(s),ay.multiplyScalar(h),az.multiplyScalar(s)).setPosition(o)};
+/* a steady jet of fire from a to b that widens on its way */
+export const jet=(a,b,n,s0,s1)=>{const d=b.clone().sub(a),L=d.length(),F=fires(Array.from({length:n},()=>({x:0,y:0,z:0,s:1,h:1})));for(let i=0;i<n;i++)F.setMatrixAt(i,along(a.clone().addScaledVector(d,i/n*.78),d,mix(s0,s1,i/(n-1)),L*mix(.42,.34,i/(n-1))));return F};
 
 /* ---- smoke from the volcano and the forges ---- */
 const PUFFS=[];export const smoke=(x,y,z,s,h,n,c)=>PUFFS.push({x,y,z,s,h,n,c:new T.Color(c)});let PI1;
@@ -57,7 +67,7 @@ let EM;const N=130,ES=[];
 export const drawEmbers=()=>{EM=new T.InstancedMesh(new T.OctahedronGeometry(.055),new T.MeshBasicMaterial({color:'#ff9a1e'}),N);EM.frustumCulled=false;S.add(EM);for(let i=0;i<N;i++)ES.push([rnd()*60,rnd()*26,rnd()*60,rr(.5,1.4),rnd()*6])};
 const wrap=(v,c,w)=>((v-c+w/2)%w+w)%w+c-w/2;
 const moveEmbers=c=>{const t=calm?0:ST.time;for(let i=0;i<N;i++){const e=ES[i],s=1+.5*sin(t*5+e[4]);p1.set(wrap(e[0]+sin(t*.5+e[4])*3+t*.9,c.x,60),wrap(e[1]+t*e[3],c.y,26),wrap(e[2]+cos(t*.4+e[4])*3,c.z,60));EM.setMatrixAt(i,mm.compose(p1,qq,s1.set(s,s*1.5,s)))}EM.instanceMatrix.needsUpdate=true};
-export const moveNature=(dt,c)=>{fu.t.value=calm?1:ST.time;fu.near.value=now.near;fu.far.value=now.far;fu.res.value.set(innerWidth*ST.pr,innerHeight*ST.pr);fireI.uniforms.ow.value=3*ST.pr;if(ST.frame%2===0){moveSmoke();moveEmbers(c)}};
+export const moveNature=(dt,c)=>{fu.t.value=calm?1:ST.time;fu.near.value=now.near;fu.far.value=now.far;fu.res.value.set(innerWidth*ST.pr,innerHeight*ST.pr);fireI.uniforms.ow.value=3*ST.pr;if(lit&&++lit.k%14===1)sortFires(c);if(ST.frame%2===0){moveSmoke();moveEmbers(c)}};
 
 /* ---- trees ---- */
 export const initTrees=()=>{const V1=[];

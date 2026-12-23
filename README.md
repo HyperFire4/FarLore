@@ -65,4 +65,4 @@ Optional: for faster direct links on strict networks, add TURN details as enviro
 
 ## Credits
 
-The human bodies of the statues start from the MakeHuman base body (CC0). See `tools/statues`.
+The human bodies of the statues start from the MakeHuman base body (CC0). See `tools/statues`. The dragons, birds and the lava giant are sculpted in `tools/works`.

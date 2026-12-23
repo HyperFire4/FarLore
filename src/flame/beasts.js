@@ -1,39 +1,62 @@
-/* Beasts of fire in the sky: great phoenixes, a lava dragon, flocks of firebirds. Also balloons and sky lanterns */
+/* Beasts of fire in the sky: two dancing dragons, the giant phoenix, hawks of fire. Also balloons and sky lanterns */
 import * as T from 'three';
 import {ST} from '../world/state.js';
-import {PI,sin,cos,abs,min,max,hypot,atan2,mix,calm,rnd,rr,pick,V} from '../world/palette.js';
-import {S,mat,inkM} from '../world/ink.js';
+import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,calm,rnd,rr,pick,V} from '../world/palette.js';
+import {S,cam,mat,inkM} from '../world/ink.js';
 import {M4,put,box,cyl,lathe,tube} from '../world/kit.js';
 import {buildGeo} from '../world/instancing.js';
-import {TAU,GOLD,GOLD2,RED,DARK,body,surf,feather,wing} from './kit.js';
-import {fires,fireM} from './nature.js';
+import {TAU,GOLD,DARK} from './kit.js';
+import {fires,along} from './nature.js';
+import {TEMPLE,SPIRE} from './land.js';
+import {creature} from './works.js';
+import {dragonMesh,birdMesh,NS,DLEN} from './living.js';
+import {SPIRE_H} from './colossal.js';
 
 const mesh=f=>{const[g,h]=buildGeo(f),m=new T.Mesh(g,mat);m.add(new T.Mesh(h,inkM));return m};
-const oval=(x,z,a,b,y,sp,ph,bob)=>t=>{const q=t*sp+ph;return V(x+cos(q)*a,y+sin(q*2.3+ph)*bob,z+sin(q)*b)};
+const oval=(x,z,a,b,y,sp,ph,bob)=>{const f=t=>{const q=t*sp+ph;return V(x+cos(q)*a,y+sin(q*2.3+ph)*bob,z+sin(q)*b)};f.turn=-Math.sign(sp);return f};
 const MOVE=[];const p=V(),q=V(),o=V();
-/* a flying bird: body faces +z, wings are two hinged parts */
-const PC=[['#ff6a14','#ffc22e','#ffe36a','#e8321c'],['#e8321c','#ff8a1c','#ffd23a','#b81f1a'],['#ffb21e','#ffe36a','#ff7a14','#ff5a14']];
-const bird=(c,far)=>{const[a,b,d,e]=PC[c];
- const bo=mesh(()=>{surf(12,16,(u,v)=>{const t=v*2-1,r=1.05*Math.sqrt(max(0,1-t*t))*(1-.35*t*(t>0?1:.3)),A=-u*TAU;return[cos(A)*r,sin(A)*r*.92+t*t*.25,t*3.3]},a,0);surf(10,10,(u,v)=>{const r=mix(.72,.42,v),A=-u*TAU;return[cos(A)*r,sin(A)*r+.25+1.6*v*v,2.3+v*2]},a,0);put(new T.SphereGeometry(.68,10,8),a,0,M4(0,2,4.5,[1,1,1.2]));put(new T.ConeGeometry(.3,1.2,6).rotateX(PI/2),GOLD,10,M4(0,1.9,5.7,[1,1,1],[.15,0,0]));for(const s of[-1,1])put(new T.SphereGeometry(.13,6,5),'#fff6c8',0,M4(s*.55,2.15,4.9));for(let i=0;i<5;i++)feather(V((i-2)*.14,2.4,4.2),V((i-2)*.3,.9,-1),V(0,1,.8),2-abs(i-2)*.3,.42,i%2?d:b,0,.4);
-  for(let i=0;i<7;i++){const t=(i-3)/3;feather(V(t*.4,.1,-2.8),V(t*.42,-.12-.05*abs(t),-1),V(0,1,0),8.6-abs(t)*3,.95,[b,d,a,b][i%4],0,.16)}for(let i=0;i<10;i++)feather(V(sin(i)*.5,-.62,1.8-i*.4),V(0,-.3,-1),V(0,-1,0),1.2,.6,i%2?b:d,0,.3)});
- const g=new T.Group(),W=[];g.add(bo);for(const s of[-1,1]){const w=mesh(()=>{/* flat wing lying in x,z: inner and outer feathers */for(let r=0;r<3;r++){const n=[13,11,9][r];for(let i=0;i<n;i++){const t=.04+.96*i/(n-1),an=mix(-1.6,-.12,Math.pow(t,1.7)),L=[5.2,3.2,1.8][r]*(.7+.5*sin(t*PI*.75));feather(V(s*t*8.4,.12*r+(i%2)*.04,1.3-t*t*1.6+t*.8),V(s*cos(an),0,sin(an)),V(0,1,0),L,[.95,.85,.75][r],[e,a,b][r],0,.12)}}tube(a,0,[V(0,.2,1.5),V(s*3,.25,2.1),V(s*6,.2,1.6),V(s*8.6,.1,.2)],.42,.14,10,6)});w.position.set(s*.75,.35,.4);g.add(w);W.push([w,s])}
- g.traverse(m=>{m.frustumCulled=false});const fl=fires([0,1,2,3,4].map(i=>({x:(i%2?-1:1)*i*.12,y:0,z:0,s:.5,h:1.4})),g);g.fl=fl;g.W=W;return g};
-const phoenixes=()=>{for(const[c,sc,path,fr]of[[0,1.9,oval(0,-250,150,120,92,.075,0,9),1.7],[1,1.5,oval(-60,-330,210,170,128,-.06,2,12),2],[2,1.3,oval(90,-140,120,85,70,.09,4,7),2.3],[0,2.4,oval(0,-600,190,130,190,-.05,1,14),1.4],[1,1.1,oval(-120,-90,80,60,52,-.12,3,5),2.6]]){const g=bird(c);g.scale.setScalar(sc);S.add(g);MOVE.push((t,cp)=>{p.copy(path(t));q.copy(path(t+.3));g.position.copy(p);g.rotation.set(-atan2(q.y-p.y,hypot(q.x-p.x,q.z-p.z)),atan2(q.x-p.x,q.z-p.z),0,'YXZ');const glide=sin(t*.4+sc*7)>.35?.22:1,f=sin(t*fr*2.2)*.62*glide+.12;for(const[w,s]of g.W)w.rotation.z=s*f;
-  for(let i=0;i<5;i++)g.fl.setMatrixAt(i,FM(0,.1+i*.03,-4.2-i*1.35,.95-i*.13,2.5-i*.2));g.fl.instanceMatrix.needsUpdate=true})}};
-const FM=(x,y,z,s,h)=>M4(x,y,z,[s,h,s],[-PI/2,0,0]);
-/* flocks of small firebirds: one shape, wings flap in the shader-free way by swapping scale */
-const flock=()=>{const n=42,[g,h]=buildGeo(()=>{put(lathe([[0,-1.2],[.24,-.5],[.28,.2],[.16,.8],[0,1.1]],6).rotateX(PI/2),'#ff7a14',0);for(const s of[-1,1])feather(V(0,.05,.2),V(s,.35,-.25),V(0,1,0),2.3,.8,'#ffc22e',0,.15);feather(V(0,0,-.9),V(0,0,-1),V(0,1,0),1.5,.5,'#e8321c',0,.2)}),a=new T.InstancedMesh(g,mat,n),b=new T.InstancedMesh(h,inkM,n);b.instanceMatrix=a.instanceMatrix;a.frustumCulled=b.frustumCulled=false;S.add(a,b);const C=[[oval(-60,-240,130,90,58,.13,0,5)],[oval(80,-390,110,70,96,-.11,2,6)],[oval(0,-60,150,60,46,.12,4,4)]];
- MOVE.push(t=>{for(let i=0;i<n;i++){const f=C[i%3][0],k=(i/3|0),d=k*.12,s=((k%2)*2-1);p.copy(f(t-d*2.6));q.copy(f(t-d*2.6+.3));const y=atan2(q.x-p.x,q.z-p.z);p.x+=cos(y)*s*k*.75;p.z-=sin(y)*s*k*.75;p.y+=sin(t*1.3+i)*.7;a.setMatrixAt(i,M4(p.x,p.y,p.z,[1.1,1.15+.95*sin(t*9+i*1.7),1.1],[0,y,0]))}a.instanceMatrix.needsUpdate=true})};
-/* the lava dragon: a long body of linked plates that swims through the air round the volcano */
-const dragon=()=>{const N=64,path=t=>{const q=t*.052,r=1+.22*sin(q*3+1);return V(cos(q)*250*r,205+46*sin(q*2)+16*sin(q*7),-690+sin(q)*215*r)};
- const[g,h]=buildGeo(()=>{put(lathe([[0,-1.5],[.75,-1.2],[1.02,-.2],[.95,.7],[.7,1.25],[0,1.4]],10,1).rotateX(PI/2),'#d8301c',0);put(new T.SphereGeometry(1,9,7),'#ffb83a',0,M4(0,-.32,0,[.72,.8,1.25]));put(new T.ConeGeometry(.3,1.5,5).rotateX(-.6),'#ffd23a',10,M4(0,1.3,-.2,[.6,1,1.5]))});
- const a=new T.InstancedMesh(g,mat,N),b=new T.InstancedMesh(h,inkM,N);b.instanceMatrix=a.instanceMatrix;a.frustumCulled=b.frustumCulled=false;S.add(a,b);
- const head=mesh(()=>{surf(14,12,(u,v)=>{const A=-u*TAU,r=[.2,1.1,1.35,1.2,.95,.8,.72,.6,.1],j=v*8,i=min(7,j|0),w=mix(r[i],r[i+1],j-i);return[cos(A)*w,sin(A)*w*.72+(v<.5?.25:0),v*5.4-1.6]},'#d8301c',0);surf(10,8,(u,v)=>{const A=-u*TAU,w=[.3,.8,.72,.6,.1],j=v*4,i=min(3,j|0),z=mix(w[i],w[i+1],j-i);return[cos(A)*z,sin(A)*z*.32-1-.9*v,v*3.7-.1]},'#ffb83a',0);for(const s of[-1,1]){put(new T.SphereGeometry(.34,8,6),'#fff27a',5,M4(s*.98,.72,1.1));put(new T.ConeGeometry(.4,.8,5),DARK,0,M4(s*.95,1.05,.95,[1,.6,1.6],[0,0,s*.6]));tube('#ffd23a',10,[V(s*.8,.7,-.4),V(s*1.7,2,-1.8),V(s*1.5,3.2,-3.8),V(s*2.2,4,-5.4)],.42,.06,12,6);tube('#ffd23a',10,[V(s*1.3,1.2,-1),V(s*2.5,1.6,-2),V(s*2.9,2.4,-3)],.26,.05,6,5);tube('#ffb21e',0,[V(s*.6,-.1,3.5),V(s*2.4,.4,4.6),V(s*3.6,-.6,3),V(s*4.6,-.2,.6)],.14,.03,14,4);for(let i=0;i<5;i++)put(new T.ConeGeometry(.13,.5,4),'#fff6df',0,M4(s*(.62-i*.05),-.5,1.3+i*.52,[1,1,1],[PI,0,0]))}for(let i=0;i<9;i++){const A=i/9*TAU;feather(V(cos(A)*1.05,sin(A)*.8+.1,-1),V(cos(A)*.8,sin(A)*.8+.2,-1),V(-sin(A),cos(A),0),3,.9,i%2?'#ffb21e':'#ff6a14',0,.3)}});
- head.scale.setScalar(5.4);head.traverse(m=>m.frustumCulled=false);S.add(head);const F=fires(Array.from({length:16},()=>({x:0,y:0,z:0,s:1,h:1})));
- const mm=new T.Matrix4,X=V(),Y=V(),Z=V(),U=V(0,1,0);MOVE.push(t=>{for(let i=0;i<N;i++){const k=t-(i+1.2)*.44;p.copy(path(k));q.copy(path(k+.2));Z.subVectors(q,p).normalize();X.crossVectors(U,Z).normalize();Y.crossVectors(Z,X);const s=5*(i<4?.82+.045*i:Math.pow(1-(i-3)/(N-2),.62))+.5;mm.makeBasis(X.multiplyScalar(s),Y.multiplyScalar(s),Z.multiplyScalar(s*.92)).setPosition(p);a.setMatrixAt(i,mm);if(i%4===2){F.setMatrixAt(i>>2,M4(p.x,p.y+s*.8,p.z,[s*.62,s*2.1,s*.62]))}}a.instanceMatrix.needsUpdate=F.instanceMatrix.needsUpdate=true;p.copy(path(t));q.copy(path(t+.25));head.position.copy(p);head.lookAt(q)})};
+/* what the camera sees, so that a creature behind you costs nothing */
+const VF=new T.Frustum,vm=new T.Matrix4,ball=new T.Sphere;const looks=()=>{cam.updateMatrixWorld();VF.setFromProjectionMatrix(vm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))},seen=(x,y,z,r)=>{ball.center.set(x,y,z);ball.radius=r;return VF.intersectsSphere(ball)};
+const mm=new T.Matrix4,X=V(),Y=V(),Z=V(),UP=V(0,1,0),sc=V();
+/* stand something at p, facing along Z with a roll, scaled by s */
+const pose=(p,yaw,pitch,roll,s)=>mm.compose(p,qt.setFromEuler(eu.set(-pitch,yaw,roll,'YXZ')),sc.set(s,s,s)),qt=new T.Quaternion,eu=new T.Euler;
+
+/* ---- the two dragons ----
+   They dance in a ring over their temple, winding round each other like the strands of a rope: whatever their timing, the strands never touch.
+   At times they fly side by side, at times they part and chase each other round the whole ring */
+export const DANCE={x:TEMPLE.x,y:TEMPLE.y+76,z:TEMPLE.z};
+const RING=74,TWINE=17,TURNS=3,DK=4.3;
+const strand=(u,side,t,o)=>{const f=u*TURNS+side*PI,r=RING+TWINE*cos(f),x=cos(u)*r,z=sin(u)*r,y=TWINE*sin(f),k=.20*sin(t*.045),c=cos(t*.03),s=sin(t*.03);/* the whole ring tips slowly */
+ const X1=x*c-z*s,Z1=x*s+z*c;return o.set(DANCE.x+X1,DANCE.y+y+X1*k+7*sin(t*.11),DANCE.z+Z1)};
+const dragons=()=>{const near=creature('dragon'),lo=creature('dragon~'),gold={'#d42a1c':'#f08a18','#c4241a':'#e07412','#c8261a':'#ea8216','#b81f1a':'#c8481a','#e9ae34':'#fff0c0','#f0c050':'#fff0c0'},near2=creature('dragon',gold),lo2=creature('dragon~',gold);
+ for(const side of[0,1]){const D=dragonMesh(side?near2:near,side?lo2:lo,DK,side*2.1);S.add(D.G);const FG=new T.Group;D.G.add(FG);const F=fires(Array.from({length:6},()=>({x:0,y:0,z:0,s:1,h:1})),FG);const pts=D.u.uC.value,ups=D.u.uN.value,a=V(),b=V(),seg=DLEN/(NS-3)*DK;
+  MOVE.push((t,cp)=>{const u0=t*.155+side*(PI*.5*(1-cos(t*.05+.6))),T0=t;
+   /* walk back along the path and set a point at every equal step of length */
+   strand(u0,side,T0,a);b.copy(strand(u0+.02,side,T0,p)).sub(a).setLength(seg);pts[0].copy(a).add(b);pts[1].copy(a);let n=2,u=u0,left=seg;q.copy(a);
+   while(n<NS){u-=.012;strand(u,side,T0,p);let d=p.distanceTo(q);while(d>=left&&n<NS){q.lerp(p,left/d);pts[n++].copy(q);d=p.distanceTo(q);left=seg}left-=d;q.copy(p)}
+   for(let i=0;i<NS;i++){X.set(DANCE.x-pts[i].x,0,DANCE.z-pts[i].z).normalize();ups[i].set(X.x*.35,1,X.z*.35)}
+   const d=min(cp.distanceTo(pts[1]),cp.distanceTo(pts[16]),cp.distanceTo(pts[32])),vis=seen(DANCE.x,DANCE.y,DANCE.z,RING+TWINE+34),fa=d>210;D.G.visible=vis;if(!vis)return;for(const m of D.near)m.visible=!fa;for(const m of D.far)m.visible=fa;
+   /* breath of fire, taking turns */
+   const br=(t+side*9)%18,f=br<3.4?sin(br/3.4*PI)**.5:0;D.u.uJaw.value=f*.22+.05*sin(t*1.3+side);FG.visible=f>.02;if(f>.02){Z.subVectors(pts[0],pts[2]).normalize();Y.copy(Z).addScaledVector(UP,-.32).normalize();for(let i=0;i<6;i++){const g=min(1,max(0,f*7-i));o.copy(pts[1]).addScaledVector(Z,DK*3.7).addScaledVector(Y,DK*i*1.5);F.setMatrixAt(i,along(o,Y,DK*(.55+i*.30)*g+.01,DK*(2.6+i*.55)*g+.01))}F.instanceMatrix.needsUpdate=true}})}};
+
+/* ---- the giant phoenix: circles its spire, then comes down on the burning nest and spreads its wings ---- */
+const PK=1.25,NEST=V(SPIRE.x,SPIRE.y+SPIRE_H+9.6*PK,SPIRE.z),LAP=96;
+const phoenix=()=>{const B=birdMesh(creature('phoenix'),1,[1.9,14,1.4,1.7]),w=B.wg.array;S.add(B.A,B.B);const pt=(t,v)=>{const c=t%LAP,k=ss(56,70,c)*(1-ss(88,96,c)),a=t*.125,r=mix(104,74,.5+.5*sin(t*.05));v.set(SPIRE.x+cos(a)*r,NEST.y+20+13*sin(t*.21),SPIRE.z+sin(a)*r);v.lerp(NEST,k);v.y+=10*k*(1-k);return k};
+ MOVE.push(t=>{const k=pt(t,p),k2=pt(t+.25,q),v=p.distanceTo(q)*4,go=ss(1,7,v);if(!(B.A.visible=B.B.visible=seen(p.x,p.y,p.z,62)))return;const h=atan2(q.x-p.x,q.z-p.z),rest=-PI/2,yaw=rest+atan2(sin(h-rest),cos(h-rest))*go,up=max(-.5,min(.5,atan2(q.y-p.y,hypot(q.x-p.x,q.z-p.z))))*go,air=ss(.02,.5,k)*(1-ss(.93,1,k)),perch=ss(.93,1,k);
+  const glide=sin(t*.35)>.45?.25:1,f=t*mix(1.9,4.2,air),b=sin(t*2.1),bb=sin(t*4.2);w[0]=mix(mix(.10+.46*glide*b,.35+.62*bb,air),.70+.05*sin(t*1.1),perch);w[1]=mix(mix(-.05+.34*glide*sin(t*2.1-1),.05+.42*sin(t*4.2-1),air),.42+.04*sin(t*1.1-1),perch);B.wg.needsUpdate=true;
+  B.A.setMatrixAt(0,pose(p,yaw,up*.8+.30*air+.10*perch,-.26*go*(1-k),PK));B.A.instanceMatrix.needsUpdate=true})};
+
+/* ---- hawks of fire: single hunters and flocks. All share two drawings, a fine one for the few that are close ---- */
+const hawks=()=>{const L=[];
+ for(const[sc,path,fr]of[[2.5,oval(0,-250,150,120,84,.075,0,9),2.6],[2.1,oval(-60,-330,210,170,118,-.06,2,12),3],[1.8,oval(90,-140,120,85,62,.09,4,7),3.4],[3,oval(0,-600,190,130,180,-.05,1,14),2.3],[1.6,oval(-120,-90,80,60,46,-.12,3,5),3.8]])L.push({sc,path,fr,lag:0,sx:0,i:L.length});
+ const C=[oval(-60,-240,130,90,58,.13,0,5),oval(80,-390,110,70,96,-.11,2,6),oval(0,-60,150,60,46,.12,4,4)];for(let i=0;i<42;i++){const k=i/3|0;L.push({sc:.62+.10*((i*7)%5)/4,path:C[i%3],fr:6.4,lag:k*.34,sx:(k%2*2-1)*k*.85,i:i+5})}
+ const HI=6,W=[.42,2.4,.24,5],A=birdMesh(creature('hawk'),HI,W),B=birdMesh(creature('hawk~'),L.length,W);S.add(A.A,A.B,B.A,B.B);
+ MOVE.push((t,cp)=>{let a=0,b=0;for(const h of L){p.copy(h.path(t-h.lag));q.copy(h.path(t-h.lag+.4));const y=atan2(q.x-p.x,q.z-p.z);p.x+=cos(y)*h.sx;p.z-=sin(y)*h.sx;p.y+=sin(t*1.1+h.i)*.7;if(!seen(p.x,p.y,p.z,h.sc*8))continue;
+   const hi=a<HI&&p.distanceTo(cp)<h.sc*62,M=hi?A:B,n=hi?a++:b++,g=.18+.82*ss(-.35,.25,sin(t*.42+h.i*1.9)),f=t*h.fr+h.i*1.7;M.wg.array.set([.14+.62*g*sin(f),.02+.5*g*sin(f-1.05),h.i],n*3);M.A.setMatrixAt(n,pose(p,y,atan2(q.y-p.y,hypot(q.x-p.x,q.z-p.z))*.8,h.path.turn*.32,h.sc))}
+  for(const[M,n]of[[A,a],[B,b]]){M.A.count=M.B.count=n;M.A.visible=M.B.visible=n>0;M.A.instanceMatrix.needsUpdate=M.wg.needsUpdate=true}})};
 /* balloons and paper lanterns */
 const balloons=()=>{const bal=(c,c2)=>mesh(()=>{const P=[];for(let i=0;i<=14;i++){const t=i/14;P.push([5*Math.pow(max(0,sin(min(1,t*1.04)*PI*.94+.08)),.8)*(t<.35?mix(.32,1,t/.35):1),t*12])}P[14][0]=0;const n=16;for(let k=0;k<n;k++)put(new T.LatheGeometry(P.map(a=>new T.Vector2(...a)),1,k/n*TAU,TAU/n),k%2?c:c2,0);put(new T.TorusGeometry(4.95,.22,6,24).rotateX(PI/2),GOLD,10,M4(0,6.4,0));put(lathe([[0,0],[1,.1],[1.3,1.5],[1.1,1.5],[0,.5]],9),'#a0562c',3,M4(0,-4,0));for(let i=0;i<4;i++){const a=i*PI/2+.7;tube(DARK,0,[V(sin(a)*1.1,-2.5,cos(a)*1.1),V(sin(a)*1.6,.5,cos(a)*1.6)],.05,.05,1,4)}});
  for(const[c,c2,x,z,y,r,s]of[['#e8321c','#ffd98a',-120,-180,96,40,1.5],['#ff9d1e','#fff1d2',140,-120,78,34,1.3],['#dc2419','#ffbe2e',210,-330,120,46,1.7],['#ffbe2e','#e8641c',-230,-420,140,40,1.6],['#fff1d2','#ff7a1c',112,-430,150,60,1.4],['#ff7a1c','#ffd98a',-60,-40,64,26,1.1]]){const m=bal(c,c2);m.scale.setScalar(s);m.traverse(e=>e.frustumCulled=true);S.add(m);const pa=oval(x,z,r,r*.7,y,.02,x,4);MOVE.push(t=>{m.position.copy(pa(t));m.rotation.y=t*.05})}
  const n=150,[g,h]=buildGeo(()=>{put(lathe([[.26,0],[.4,.12],[.5,.55],[.36,.95],[0,1.02]],8),'#ffb544',5);put(new T.CylinderGeometry(.27,.27,.08,8),'#b8441a',0)}),a=new T.InstancedMesh(g,mat,n),b=new T.InstancedMesh(h,inkM,n);b.instanceMatrix=a.instanceMatrix;a.frustumCulled=b.frustumCulled=false;S.add(a,b);const D=Array.from({length:n},()=>[rr(-250,250),rr(-520,20),rnd()*110,rr(.5,1.1),rnd()*6]);MOVE.push(t=>{if(ST.frame%2)return;for(let i=0;i<n;i++){const d=D[i],y=22+(d[2]+t*d[3])%118;a.setMatrixAt(i,M4(d[0]+sin(t*.2+d[4])*4,y+(d[1]<-345?22:0),d[1]+cos(t*.16+d[4])*4,[1.5,1.5,1.5]))}a.instanceMatrix.needsUpdate=true})};
-export const makeBeasts=()=>{phoenixes();flock();dragon();balloons()};
-export const moveBeasts=c=>{const t=calm?20:ST.time;for(const f of MOVE)f(t,c)};
+export const makeBeasts=()=>{MOVE.length=0;dragons();phoenix();hawks();balloons()};
+export const moveBeasts=c=>{const t=calm?20:ST.time;looks();for(const f of MOVE)f(t,c)};

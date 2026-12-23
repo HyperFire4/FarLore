@@ -17,9 +17,9 @@ let BAL,BRZ,LMP,BAN,G,TR,HOMES;
 export const PORTAL={x:0,z:50,y:0,ry:PI};
 /* railing from one point to another, sloping if the ends differ */
 export const rails=(x0,y0,z0,x1,y1,z1)=>{const L=hypot(x1-x0,z1-z0),n=max(1,Math.round(L/4)),ux=(x1-x0)/L,uz=(z1-z0)/L,k=L/n/4;for(let i=0;i<n;i++){const t=(i+.5)/n,x=mix(x0,x1,t),y=mix(y0,y1,t),z=mix(z0,z1,t),m=new T.Matrix4().makeBasis(V(ux*k,(y1-y0)/L*k,uz*k),V(0,1,0),V(-uz,0,ux)).setPosition(x,y,z);BAL.list.push({x,y,z,s:1,m})}};
-const fireBowl=(x,z,s=1,y=H(x,z))=>{place(BRZ,x,y,z,0,s);flame(x,y+1.62*s,z,1.15*s);solid.push({x,z,r:1.1*s,top:y+3,bot:-99,hard:0})};
-const lamp=(x,z,y=H(x,z))=>{place(LMP,x,y,z,rnd()*6,1);lamps.push(V(x,y+4.4,z));solid.push({x,z,r:.35,top:y+5,bot:-99,hard:0})};
-const flag=(x,z,ry=0,y=H(x,z))=>{place(BAN,x,y,z,ry,1);solid.push({x,z,r:.3,top:y+7,bot:-99,hard:0})};
+export const fireBowl=(x,z,s=1,y=H(x,z))=>{place(BRZ,x,y,z,0,s);flame(x,y+1.62*s,z,1.15*s);solid.push({x,z,r:1.1*s,top:y+3,bot:-99,hard:0})};
+export const lamp=(x,z,y=H(x,z))=>{place(LMP,x,y,z,rnd()*6,1);lamps.push(V(x,y+4.4,z));solid.push({x,z,r:.35,top:y+5,bot:-99,hard:0})};
+export const flag=(x,z,ry=0,y=H(x,z))=>{place(BAN,x,y,z,ry,1);solid.push({x,z,r:.3,top:y+7,bot:-99,hard:0})};
 
 export const designs=()=>{
  BAL=mkVar(()=>rail(0,0,0,3.7,0,1),()=>{box(ST2,0,0,.1,0,4,.2,.34);box(ST1,0,0,1,0,4,.2,.38);for(let i=-1;i<=1;i++)box(ST1,0,i*1.4,.55,0,.25,.8,.25)},55,620);
@@ -31,7 +31,7 @@ export const designs=()=>{
 export const south=()=>{
  /* portal terrace, looking over the sea */
  PORTAL.y=H(0,50);chunk(()=>at(0,PORTAL.y,50,PI,()=>portalShape(ST1,ST3,GOLD,'#ff5a1f',10)),600);portalDisc(0,PORTAL.y,50,PI,'#0f7a8a','#2fc4b8','#e8fff0');obbs.push({x:0,z:50,c:1,s:0,hx:8,hz:5,top:20,bot:-99,R:10,hard:0});
- const N=26,R=27;for(let i=0;i<N;i++){const a=i/N*TAU,b=(i+1)/N*TAU,z=34+cos((a+b)/2)*R;if(z<14)continue;rails(sin(a)*R,H(sin(a)*R,34+cos(a)*R),34+cos(a)*R,sin(b)*R,H(sin(b)*R,34+cos(b)*R),34+cos(b)*R)}
+ const N=26,R=27;for(let i=0;i<N;i++){const a=i/N*TAU,b=(i+1)/N*TAU,z=34+cos((a+b)/2)*R;if(z<14||z>50&&abs(abs(sin((a+b)/2)*R)-15)<3.6)continue;rails(sin(a)*R,H(sin(a)*R,34+cos(a)*R),34+cos(a)*R,sin(b)*R,H(sin(b)*R,34+cos(b)*R),34+cos(b)*R)}
  for(const s of[-1,1]){fireBowl(s*8.6,46,1.5);fireBowl(s*20,20,1.3);chunk(()=>M.beacon(s*23,H(s*23,44)-.2,44,1.3,15,3.6),700)}
  /* triumphal arch over the avenue */
  chunk(()=>at(0,H(0,-14)-.1,-14,0,M.triumph),1400);wall(0,-14,0,24,6);

@@ -8,9 +8,13 @@ export const RZ=x=>-162+8*sin(x*.013),RW=17,RY=1.5;        /* the great lava riv
 const clamp=(v,a,b)=>min(b,max(a,v));
 
 /* red rock pillars around the city: x, z, radius, height */
-export const MESAS=[[-385,-60,62,74],[-440,-190,56,110],[-372,-300,44,64],[-395,-430,66,128],[-355,-585,60,96],[392,-40,64,88],[438,-175,54,120],[378,-290,42,58],[402,-420,64,112],[362,-575,62,104],[-300,58,34,34],[312,66,36,40],[-250,-760,60,70],[262,-752,58,84]];
+export const MESAS=[[-385,-60,62,74],[-440,-190,56,110],[-404,-316,66,96],[-395,-430,66,128],[-355,-585,60,96],[438,-175,54,120],[402,-420,64,112],[362,-575,62,104],[-300,58,34,34],[-250,-760,60,70],[262,-752,58,84]];
+/* the works built on their own rocks. GATE: the crags of the harbour dragons. TEMPLE: hill with a stair cut into its west side. SPIRE and GIANT: where they stand */
+export const GATE={x:60,z:120,top:36},TEMPLE={x:356,z:-62,y:78,x0:250,y0:27.6,x1:331},SPIRE={x:354,z:-306,y:22},GIANT={x:-343,z:-316,y:-4.5,s:9.2};
+/* land that reaches out past the round shore: x, z, radius */
+const CAPES=[[GATE.x,GATE.z,37],[-GATE.x,GATE.z,37],[GATE.x+6,92,42],[-GATE.x-6,92,42],[TEMPLE.x,TEMPLE.z,78],[300,-62,60],[356,-306,74],[-404,-316,92]];
 /* level places under the great buildings: x, z, radius, soft edge, height */
-const PADS=[[-150,-258,42,10,L1],[150,-264,46,10,L1],[0,-256,60,10,L1],[-172,-431,30,5,38],[172,-424,44,9,L2],[0,34,40,16,L0]];
+const PADS=[[-150,-258,42,10,L1],[150,-264,46,10,L1],[0,-256,60,10,L1],[-172,-431,30,5,38],[172,-424,44,9,L2],[0,34,40,16,L0],[SPIRE.x,SPIRE.z,32,12,SPIRE.y],[-250,-306,13,5,15.4]];
 
 const n2=(x,z)=>sin(x*.031+1.3)*cos(z*.027+.4)+.5*sin(x*.071+z*.049)+.3*sin(z*.11-x*.06);
 /* height before rivers are cut */
@@ -23,10 +27,12 @@ export function base(x,z){const ax=abs(x),n=n2(x,z);
  for(const m of MESAS){const dx=x-m[0],dz=z-m[1],q=hypot(dx,dz);if(q>m[2]*1.5)continue;const a=atan2(dz,dx),e=q*(1+.11*sin(a*5+m[0])+.06*sin(a*11+m[1]));h+=m[3]*(.42*(1-ss(m[2]*.86,m[2]*1.02,e))+.33*(1-ss(m[2]*.6,m[2]*.72,e))+.25*(1-ss(m[2]*.34,m[2]*.44,e)))}
  const vr=hypot(x-VOL.x,z-VOL.z);
  if(vr<VOL.r){const a=atan2(z-VOL.z,x-VOL.x),t=1-max(vr,VOL.rim)/VOL.r,rg=1+.09*sin(a*9+2*sin(vr*.02))*ss(0,.25,t)*(1-ss(.7,.88,t));let v=L3-14+(VOL.top+36-L3)*Math.pow(t,1.75)*rg*1.18;v=min(v,VOL.top+5*sin(a*5)+3*sin(a*11));if(vr<VOL.rim)v=mix(VOL.lake-8,v,ss(VOL.rim*.62,VOL.rim,vr));h=max(h,v)}
+ if(z>60&&ax>10){const dx=ax-GATE.x,dz=z-GATE.z,a=atan2(dz,dx),e=hypot(dx,dz)*(1+.07*sin(a*5+1)+.04*sin(a*11));h=max(h,mix(7,GATE.top,.45*(1-ss(23,26,e))+.55*(1-ss(18,21.5,e))))}
+ if(x>236&&z>-150&&z<30){const T=TEMPLE,dx=x-T.x,dz=z-T.z,a=atan2(dz,dx),e=hypot(dx,dz)*(1+.08*sin(a*5+.4)+.05*sin(a*11+2)),c=ss(8.6,11.5,abs(dz));let v=28+(T.y-28)*(.4*(1-ss(58,65,e))+.34*(1-ss(44,49,e))+.26*(1-ss(30,33.5,e)));if(hypot(dx,dz)<27)v=T.y;v=max(min(h,29),v);const t=clamp((x-T.x0)/(T.x1-T.x0),0,1);h=x<T.x1?mix(T.y0+(T.y-T.y0)*t-.5,v,c):v}
  for(const[px,pz,r,e,y]of PADS){const q=hypot(x-px,z-pz);if(q<r+e)h=mix(y,h,ss(r,r+e,q))}
  return h}
 /* the shore: 1 inside, over 1 out at sea */
-const shore=(x,z)=>{const a=atan2(z+560,x),e=1+.035*sin(a*7+.6)+.022*sin(a*13+2);return hypot(x/470,(z+560)/655)*e};
+const shore=(x,z)=>{const a=atan2(z+560,x),e=1+.035*sin(a*7+.6)+.022*sin(a*13+2);let v=hypot(x/470,(z+560)/655)*e;if(v>.8)for(const c of CAPES){const d=hypot(x-c[0],z-c[1])/c[2];if(d<1.3){const b=atan2(z-c[1],x-c[0]);v=min(v,d*(1+.05*sin(b*5+c[0])+.03*sin(b*9)))}}return v};
 
 /* ---- lava rivers: they follow the ground down from the crater. Points: x, z, half width, optional fixed height ---- */
 const side=s=>[[s*16,-884,6,VOL.lake],[s*34,-868,6,VOL.lake-2],[s*84,-792,7],[s*160,-706,9],[s*226,-622,10],[s*276,-540,10],[s*294,-460,10],[s*288,-390,10],[s*292,-345,10],[s*288,-300,11],[s*282,-230,11],[s*272,-190,12,RY+1],[s*262,RZ(s*262),12,RY]];
@@ -46,15 +52,16 @@ function raw(x,z){let h=base(x,z);const[d,y]=river(x,z);
  if(d<9){h=max(h,y+1.1);h=mix(y-3.5,h,ss(-.6,1.6,d))}
  const e=shore(x,z);if(e>.94)h=mix(min(h,-12),h,1-ss(.955,1,e));return h}
 /* the grid that is both drawn and walked on */
-export const GR={x:-560,z:-1250,s:2.5,nx:449,nz:561};GR.h=new Float32Array(GR.nx*GR.nz);
+export const GR={x:-560,z:-1250,s:2.5,nx:449,nz:593};GR.h=new Float32Array(GR.nx*GR.nz);
 export const fillLand=(j0,j1)=>{for(let j=j0;j<j1;j++)for(let i=0;i<GR.nx;i++)GR.h[j*GR.nx+i]=raw(GR.x+i*GR.s,GR.z+j*GR.s)};
 export const H=(x,z)=>{const u=(x-GR.x)/GR.s,v=(z-GR.z)/GR.s,i=Math.floor(u),j=Math.floor(v);if(!(i>=0&&j>=0&&i<GR.nx-1&&j<GR.nz-1))return -12;const a=u-i,b=v-j,k=j*GR.nx+i,h=GR.h,p=h[k],q=h[k+1],r=h[k+GR.nx];return a+b<1?p+(q-p)*a+(r-p)*b:h[k+GR.nx+1]+(r-h[k+GR.nx+1])*(1-a)+(q-h[k+GR.nx+1])*(1-b)};
 
 /* streets: x0,z0,x1,z1,half width. discs: x,z,r */
 export const STREETS=[[0,34,0,-138,9],[-240,-62,240,-62,5],[-230,-112,230,-112,4],[-118,-20,-118,-136,4],[118,-20,118,-136,4],[-190,-30,-190,-128,3.4],[190,-30,190,-128,3.4],
  [0,-188,0,-344,13],[-230,-212,230,-212,5],[-226,-306,226,-306,5],[-100,-258,-46,-258,9],[46,-258,106,-258,9],[-118,-190,-118,-212,4.5],[118,-190,118,-212,4.5],[-208,-212,-208,-306,4],[212,-212,212,-306,4],
- [0,-352,0,-484,12],[-236,-388,236,-388,5.5],[-80,-362,-80,-462,4],[80,-362,80,-462,4],[-232,-362,-232,-462,4],[232,-362,232,-462,4],[-230,-460,-62,-460,4],[62,-460,230,-460,4],[-96,-516,96,-516,20],[-172,-362,-172,-390,11],[172,-362,172,-382,8]];
-export const DISCS=[[0,34,24],[0,-256,47],[-150,-258,32],[150,-264,44],[-172,-431,29],[0,-516,30]];
+ [0,-352,0,-484,12],[-236,-388,236,-388,5.5],[-80,-362,-80,-462,4],[80,-362,80,-462,4],[-232,-362,-232,-462,4],[232,-362,232,-462,4],[-230,-460,-62,-460,4],[62,-460,230,-460,4],[-96,-516,96,-516,20],[-172,-362,-172,-390,11],[172,-362,172,-382,8],
+ [240,-62,251,-62,7],[-226,-306,-250,-306,5],[226,-306,268,-306,4.5],[315,-306,332,-306,5],[-15,58,-15,84,3.4],[15,58,15,84,3.4],[-24,84,24,84,4.6]];
+export const DISCS=[[0,34,24],[0,-256,47],[-150,-258,32],[150,-264,44],[-172,-431,29],[0,-516,30],[TEMPLE.x,TEMPLE.z,25],[SPIRE.x,SPIRE.z,25],[-250,-306,12]];
 const segD=(x,z,a)=>{const vx=a[2]-a[0],vz=a[3]-a[1],q=clamp(((x-a[0])*vx+(z-a[1])*vz)/(vx*vx+vz*vz||1),0,1);return hypot(x-a[0]-vx*q,z-a[1]-vz*q)-a[4]};
 export const paved=(x,z)=>{let m=99;for(const s of STREETS)m=min(m,segD(x,z,s));for(const c of DISCS)m=min(m,hypot(x-c[0],z-c[1])-c[2]);if(m<6){const d=river(x,z)[0];m=max(m,3-d)}return m};
 export const WATER=(x,z)=>shore(x,z)>.96?0:-999;
