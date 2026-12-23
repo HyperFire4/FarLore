@@ -27,7 +27,9 @@ export const begin=land=>{if(A)park(A);A=null;Object.assign(LAND,land);for(const
 const park=r=>{r.lists={};for(const k in LISTS)r.lists[k]=LISTS[k].slice();r.world=useWorld(null);if(r.group){S.remove(r.group);r.group.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose()})}};
 /* end: collect what was built. spec: id, title, land, times, look, ground, name, bound, update, spots, shots, lava... */
 export const finish=spec=>{buildTwins(chunks);const g=new T.Group();for(const o of [...S.children])if(!KEEP.has(o))g.add(o);S.add(g);spec.group=g;REG[spec.id]=spec;activate(spec);return spec};
-const activate=r=>{A=r;Object.assign(LAND,r.land);fill(TIMES,r.times);for(const k in r.look)U[k].value.set(r.look[k])};
+const activate=r=>{A=r;Object.assign(LAND,r.land);fill(TIMES,r.times);for(const k in r.look)U[k].value.set(r.look[k]);U.mistK.value.set(...(r.mistK??[7,105,1,.10]));reach(r.reach??62)};
+/* how far round the player shadows are drawn, in metres. A place with giant buildings needs more */
+const reach=n=>{const c=sun.shadow.camera;Object.assign(c,{left:-n,right:n,top:n,bottom:-n,far:n>62?1100:320});c.updateProjectionMatrix();sun.shadow.normalBias=n>62?.22:.1};
 export const has=id=>!!REG[id];
 export const swap=id=>{const r=REG[id];if(!r||r===A)return;if(A)park(A);for(const k in LISTS)fill(LISTS[k],r.lists[k]);useWorld(r.world);S.add(r.group);activate(r)};
 /* a new place failed to build: clear what is there and go back to one that works */

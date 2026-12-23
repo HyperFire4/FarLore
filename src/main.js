@@ -41,7 +41,7 @@ addEventListener('keydown',e=>{if(!G||(ST.mode==='play'&&!ST.open)||e.target.typ
   if(e.code==='Tab'&&ST.open){const l=items(),i=l.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===l.length-1){e.preventDefault();l[e.shiftKey?l.length-1:0].focus()}}});
 
 /* every place, sorted by where it is. The menu and the phone show the same list */
-const groups=()=>['town','wild','flame'].map(id=>({title:id==='wild'?'Spirit Forest and Great Lake':REGIONS[id].title,list:G.SPOT.map((s,i)=>i).filter(i=>(G.SPOT[i][7]??G.SPOT[i][5])===id)}));
+const groups=()=>['town','wild','flame','giants'].map(id=>({title:id==='wild'?'Spirit Forest and Great Lake':REGIONS[id].title,list:G.SPOT.map((s,i)=>i).filter(i=>(G.SPOT[i][7]??G.SPOT[i][5])===id)}));
 
 initInput();
 initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],groups:()=>G?groups():[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)}});

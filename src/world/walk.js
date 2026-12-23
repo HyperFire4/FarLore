@@ -22,7 +22,7 @@ import {GLOBE,arenaY,SAILS,HY} from './library.js';
 import {petalM} from './rootbridges.js';
 import {moveShips,moveSmoke,skyM,sky,PL} from './ships.js';
 import {A,finish} from './region.js';
-import {TP} from './townportal.js';
+import {TP,GP} from './townportal.js';
 import {inPortal} from './portal.js';
 import {hero,GL,HS,headM} from './hero.js';
 import {MP,HEADI,v1,v2,animate} from './animation.js';
@@ -54,7 +54,7 @@ const wildName=()=>{const n=(o,r)=>hypot(P.x-o.x,P.z-o.z)<r;if(n(SPIRIT,120))ret
 
 /* the first town as a region */
 finish({id:'town',title:'Town of the great trees',land:TOWNLAND,times:TIMES.slice(),look:TOWNLOOK,trees:1,spots:SPOT,ground:townGround,
- portals:[TP],arrive:['',TP.x+sin(TP.ry)*11,TP.z+cos(TP.ry)*11,TP.ry+PI],bound:p=>{p.x=min(560,max(-860,p.x));p.z=min(545,max(-920,p.z))},
+ portals:[TP,GP],arrive:['',TP.x+sin(TP.ry)*11,TP.z+cos(TP.ry)*11,TP.ry+PI],/* coming from another place, you step out of its own portal */from:{giants:['',GP.x+sin(GP.ry)*11,GP.z+cos(GP.ry)*11,GP.ry+PI]},bound:p=>{p.x=min(560,max(-860,p.x));p.z=min(545,max(-920,p.z))},
  mood:p=>deep(p.x,p.z)*.92,
  aurora:1,
  name:()=>{if(boxD(P.x,P.z)>0)return wildName();const tn=TR(P.x,P.z,58);return onBridge?'Root bridge':tn&&P.y>tn.y+83?tn.name+', upper terrace':tn&&P.y>tn.y+43&&P.y<tn.y+47?tn.name+', lower terrace':tn&&P.y>tn.y+6?'The winding climb':TR(P.x,P.z,104)?.name??(hypot(P.x,P.z-PZ)<20?'Market square':P.z>-14?'Forest gate':hypot(P.x-HB.x-10,P.z-HB.z)<48?'Sky harbour':abs(P.x-CAN.x)<48&&abs(P.z-CAN.z)<52?'Canal quarter':hypot(P.x-TH[0],P.z-TH[1])<25?'Open-air theatre':abs(P.z+250)<14&&abs(P.x)>84?'Night market':P.x>122&&P.z>-215?"Craftsmen's row":P.x>10&&P.x<74&&abs(P.z-LB.z)<28?'Grand library':P.z<-212?'Upper town':P.z<-94?'Market quarter':'Lantern street')},
@@ -87,9 +87,9 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl;GL.rotation.set(-.1,0,-ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;{let d=ST.FPV&&!P.gl&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);moveDust(dt);
  /* time of day */
  if(ST.auto&&(ST.clock+=dt)>35){ST.clock=0;ST.tod=(ST.tod+1)%3;ST.onTime?.()}const w=TIMES[ST.tod],b=1-Math.exp(-dt*(ST.auto?.35:3)),md=A.mood?.(P)??0,wd=WOODS[ST.tod];for(const c of COL){tmp.set(w[c]);if(md)tmp.lerp(tmp2.set(wd[c]),md);now[c].lerp(tmp,b)}for(const n of NUM)now[n]+=(mix(w[n],wd[n],md)-now[n])*b;
- U.spi.value+=((A.aurora?SPI[ST.tod]:1)-U.spi.value)*b;U.mist.value=A.aurora?U.spi.value**2*min(1,md*1.15):0;U.mistY.value+=(H(P.x,P.z)-U.mistY.value)*min(1,dt*1.5);U.mistC.value.copy(now.low).lerp(MISTC,.16);
+ U.spi.value+=((A.aurora||A.mist?SPI[ST.tod]:1)-U.spi.value)*b;if(A.mist){/* mist that fills the whole valley from a fixed height */U.mist.value+=(A.mist[ST.tod]-U.mist.value)*b;U.mistY.value=A.mistY;U.mistC.value.copy(now.low)}else{U.mist.value=A.aurora?U.spi.value**2*min(1,md*1.15):0;U.mistY.value+=(H(P.x,P.z)-U.mistY.value)*min(1,dt*1.5);U.mistC.value.copy(now.low).lerp(MISTC,.16)}
  sun.color.copy(now.sun);sun.intensity=now.sunI;amb.color.copy(now.sky);amb.groundColor.copy(now.ground);amb.intensity=now.ambI;S.fog.color.copy(now.low);S.fog.near=now.near;S.fog.far=now.far;U.hatch.value=now.hatch;U.glow.value=now.glow;U.gold.value=now.gold;U.sun.value=max(.05,now.sunI/PI*(now.sun.r+now.sun.g+now.sun.b)/3);skyM.uniforms.night.value=now.night;skyM.uniforms.mys.value=A.aurora??0;
- const fx=P.x-sin(ST.yaw)*26,fz=P.z-cos(ST.yaw)*26,qz=124/2048*4,cx=Math.round(fx/qz)*qz,cz=Math.round(fz/qz)*qz;sun.target.position.set(cx,P.y,cz);sun.position.set(cx-60,P.y+now.sunY*3.7,cz+56);
+ const sr=A.reach??62,far=sr>62?4:1,fx=P.x-sin(ST.yaw)*sr*.42,fz=P.z-cos(ST.yaw)*sr*.42,qz=sr*2/2048*4,cx=Math.round(fx/qz)*qz,cz=Math.round(fz/qz)*qz;sun.target.position.set(cx,P.y,cz);sun.position.set(cx-60*far,P.y+now.sunY*3.7*far,cz+56*far);
  PL.forEach((p,i)=>{const n=nr[i];p.intensity=n?(A.lampI??9)*now.night*(1-ss(16,26,n[0])):0;if(n){p.position.copy(n[1]);p.color.set(n[1].c??'#ffb045')}});
  A.update(dt,cam.position);
  /* camera */
@@ -103,7 +103,7 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17;eyeY+=(q.y-eyeY)*min(1,dt*9);cam.position.set(P.x+q.x*.8-sin(ST.yaw)*k,P.y+eyeY+.09,P.z+q.z*.8-cos(ST.yaw)*k);cam.lookAt(cam.position.x-sin(ST.yaw)*cos(ST.pitch),cam.position.y-sin(ST.pitch),cam.position.z-cos(ST.yaw)*cos(ST.pitch))}if(ST.cine)ST.cine(cam,dt);sky.position.copy(cam.position);
  const nm=P.ride?'Riding the wind':P.gl?'Gliding':A.name();if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
  if(ST.frame%5===2)prepare(P.x,P.z);/* what to draw is chosen every fifth frame, and at once when the view swings round or moves on quickly */
- cam.getWorldDirection(v1);ST.frame++;if(ST.frame%5===1||ST.frame-chose.f>1&&(v1.dot(chose.d)<.993||cam.position.distanceToSquared(chose.p)>9)){chose.f=ST.frame;chose.d.copy(v1);chose.p.copy(cam.position);cam.updateMatrixWorld();sortLeaves();sortVars();sortFlocks();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius,F=c.far;if(c.twin&&useTwin(c,d)){c.i.visible=c.m.visible=false;continue}(c.i||c.g).visible=d<F;if(c.spi){/* pure light: no outline, no shadow, and nothing at all by day */c.i.visible=c.m.castShadow=false;c.m.visible=d<F&&U.spi.value>.02;continue}if(c.m){c.m.castShadow=d<70;c.m.visible=c.far>=300||d<F*1.5}if(c.lo){const f=d>c.swap;c.lo.m.visible=c.lo.i.visible=f;c.lo.m.castShadow=false;if(f)c.m.visible=c.i.visible=false}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
+ cam.getWorldDirection(v1);ST.frame++;if(ST.frame%5===1||ST.frame-chose.f>1&&(v1.dot(chose.d)<.993||cam.position.distanceToSquared(chose.p)>9)){chose.f=ST.frame;chose.d.copy(v1);chose.p.copy(cam.position);cam.updateMatrixWorld();sortLeaves();sortVars();sortFlocks();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius,F=c.far;if(c.twin&&useTwin(c,d)){c.i.visible=c.m.visible=false;continue}(c.i||c.g).visible=d<F;if(c.spi){/* pure light: no outline, no shadow, and nothing at all by day */c.i.visible=c.m.castShadow=false;c.m.visible=d<F&&U.spi.value>.02;continue}if(c.m){c.m.castShadow=d<(A.cast??70);c.m.visible=c.far>=300||d<F*1.5}if(c.lo){const f=d>c.swap;c.lo.m.visible=c.lo.i.visible=f;c.lo.m.castShadow=false;if(f)c.m.visible=c.i.visible=false}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
 /* how much of the spirit world shows by day, at dusk and at night */
 const SPI=[0,.5,1],MISTC=tmp.clone().set('#8fd0e4');
 const lp={x:0,z:0},chose={f:-9,d:V(0,0,0),p:V(0,0,0)};let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;

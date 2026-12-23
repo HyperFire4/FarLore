@@ -1,8 +1,14 @@
 """MakeHuman body (CC0): shape it from targets, pose it with its own skeleton"""
 import json,numpy as np
 from scipy.spatial.transform import Rotation as Ro
-D='/home/claude/mh/src/makehuman/data/'
+import os
+D=os.environ.get('MAKEHUMAN','/tmp/mh/src/makehuman-1.1.1/makehuman/data/')
+# release 1.1.1 packs shapes and targets in npz files, the source tree keeps them as text. Either will do
+PACK=np.load(D+'targets.npz') if os.path.exists(D+'targets.npz') else None
 def load():
+    if os.path.exists(D+'3dobjs/base.npz'):
+        q=np.load(D+'3dobjs/base.npz');t=q['fgstr'].tobytes().decode();ix=list(q['fgidx'])+[len(t)];nm=[t[a:b] for a,b in zip(ix,ix[1:])]
+        return q['coord'].astype(float),[list(dict.fromkeys(int(x) for x in f)) for f in q['fvert']],np.array([nm[g] for g in q['group']])
     V=[];F=[];G=[];g=''
     for l in open(D+'3dobjs/base.obj'):
         if l.startswith('v '):V.append([float(x) for x in l.split()[1:4]])
@@ -13,6 +19,8 @@ def load():
 BASE,FACES,GROUP=load()
 def tgt(p):
     o=np.zeros_like(BASE)
+    if PACK is not None:
+        o[PACK[f'targets/{p}.index']]=PACK[f'targets/{p}.vector']*1e-3;return o
     for l in open(D+'targets/'+p+'.target'):
         if l[0]=='#' or not l.strip():continue
         a=l.split();o[int(a[0])]=[float(x) for x in a[1:4]]
@@ -22,7 +30,7 @@ def shape(t):
     for k,w in t.items():v+=tgt(k)*w
     return v
 R=json.load(open(D+'rigs/default.mhskel'));W=json.load(open(D+'rigs/default_weights.mhw'))['weights']
-B=R['bones'];ORDER=[]
+W={b:w for b,w in W.items() if len(w)};B=R['bones'];ORDER=[]
 def _o(b):
     if b in ORDER:return
     if B[b]['parent']:_o(B[b]['parent'])

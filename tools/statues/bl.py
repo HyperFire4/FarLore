@@ -1,5 +1,5 @@
 """small Blender helpers. Everything is kept y-up here and turned z-up only for Blender"""
-import bpy,numpy as np,math
+import bpy,os,numpy as np,math
 from mathutils import Vector
 def reset():bpy.ops.wm.read_factory_settings(use_empty=True)
 z=lambda v:np.stack([v[:,0],-v[:,2],v[:,1]],1)
@@ -34,7 +34,7 @@ def shot(path,views,w=480,h=720,s=20):
     from PIL import Image;ims=[];cam=sc.camera;cam.data.clip_end=5000
     for i,(t,d,ya,pi,le) in enumerate(views):
         a,p=math.radians(ya),math.radians(pi);T=Vector((t[0],-t[2],t[1]));dv=Vector((math.sin(a)*math.cos(p),-math.cos(a)*math.cos(p),math.sin(p)));cam.location=T+dv*d;cam.rotation_euler=(-dv).to_track_quat('-Z','Y').to_euler();cam.data.lens=le
-        sc.render.filepath=f'/tmp/_s{i}.png';bpy.ops.render.render(write_still=True);ims.append(Image.open(sc.render.filepath).convert('RGB'))
+        sc.render.filepath=f'/tmp/_s{os.getpid()}_{i}.png';bpy.ops.render.render(write_still=True);ims.append(Image.open(sc.render.filepath).convert('RGB'))
     W=Image.new('RGB',(w*len(ims),h))
     for i,m in enumerate(ims):W.paste(m,(i*w,0))
     W.save(path)
