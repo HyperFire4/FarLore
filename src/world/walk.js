@@ -8,6 +8,7 @@ import {lamps} from './solids.js';
 import {push,cast,crosses,floorAt,prepare,finishBodies,finishLeaves} from './collide.js';
 import {chunks} from './blocks.js';
 import {sortVars} from './instancing.js';
+import {useTwin} from './far.js';
 import {sortFlocks} from '../forest/flock.js';
 import {moveBoats} from '../forest/lake.js';
 import {moveSpirits} from '../forest/spirits.js';
@@ -55,8 +56,7 @@ const wildName=()=>{const n=(o,r)=>hypot(P.x-o.x,P.z-o.z)<r;if(n(SPIRIT,120))ret
 finish({id:'town',title:'Town of the great trees',land:TOWNLAND,times:TIMES.slice(),look:TOWNLOOK,trees:1,spots:SPOT,ground:townGround,
  portals:[TP],arrive:['',TP.x+sin(TP.ry)*11,TP.z+cos(TP.ry)*11,TP.ry+PI],bound:p=>{p.x=min(560,max(-860,p.x));p.z=min(545,max(-920,p.z))},
  mood:p=>deep(p.x,p.z)*.92,
- /* seen from the forest, small things in the town are not drawn so far, and the other way round */
- thin:c=>boxD(c.x,c.z)>4,aurora:1,
+ aurora:1,
  name:()=>{if(boxD(P.x,P.z)>0)return wildName();const tn=TR(P.x,P.z,58);return onBridge?'Root bridge':tn&&P.y>tn.y+83?tn.name+', upper terrace':tn&&P.y>tn.y+43&&P.y<tn.y+47?tn.name+', lower terrace':tn&&P.y>tn.y+6?'The winding climb':TR(P.x,P.z,104)?.name??(hypot(P.x,P.z-PZ)<20?'Market square':P.z>-14?'Forest gate':hypot(P.x-HB.x-10,P.z-HB.z)<48?'Sky harbour':abs(P.x-CAN.x)<48&&abs(P.z-CAN.z)<52?'Canal quarter':hypot(P.x-TH[0],P.z-TH[1])<25?'Open-air theatre':abs(P.z+250)<14&&abs(P.x)>84?'Night market':P.x>122&&P.z>-215?"Craftsmen's row":P.x>10&&P.x<74&&abs(P.z-LB.z)<28?'Grand library':P.z<-212?'Upper town':P.z<-94?'Market quarter':'Lantern street')},
  update:(dt,c)=>{moveShips(dt,c);if(!(ST.frame%2))moveSmoke();GLOBE.rotation.y=calm?0:ST.time*.25;SAILS.forEach((g,i)=>{if(!calm)g.rotation.z=ST.time*.5+i});petalM.uniforms.n.value=now.night;moveBoats(ST.time);moveSpirits(dt,c);moveMagic(dt,c);moveWhale(dt,c);moveGuardian(dt,c);moveRuins(dt,c)}});
 
@@ -102,10 +102,11 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17;eyeY+=(q.y-eyeY)*min(1,dt*9);cam.position.set(P.x+q.x*.8-sin(ST.yaw)*k,P.y+eyeY+.09,P.z+q.z*.8-cos(ST.yaw)*k);cam.lookAt(cam.position.x-sin(ST.yaw)*cos(ST.pitch),cam.position.y-sin(ST.pitch),cam.position.z-cos(ST.yaw)*cos(ST.pitch))}if(ST.cine)ST.cine(cam,dt);sky.position.copy(cam.position);
  const nm=P.ride?'Riding the wind':P.gl?'Gliding':A.name();if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
- if(ST.frame%5===2)prepare(P.x,P.z);if(ST.frame++%5===0){cam.updateMatrixWorld();sortLeaves();sortVars();sortFlocks();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];const cut=A.thin,out=cut?.(cam.position);for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius,fk=cut&&c.far<800&&(c.out??=cut(c.c.center))!==out?.55:1,F=c.far*fk;(c.i||c.g).visible=d<F;if(c.spi){/* pure light: no outline, no shadow, and nothing at all by day */c.i.visible=c.m.castShadow=false;c.m.visible=d<F&&U.spi.value>.02;continue}if(c.m){c.m.castShadow=d<70;c.m.visible=c.far>=300&&(fk===1||c.far>=800||d<c.far*1.2)||d<F*1.5}if(c.lo){const f=d>c.swap;c.lo.m.visible=c.lo.i.visible=f;c.lo.m.castShadow=false;if(f)c.m.visible=c.i.visible=false}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
+ if(ST.frame%5===2)prepare(P.x,P.z);/* what to draw is chosen every fifth frame, and at once when the view swings round or moves on quickly */
+ cam.getWorldDirection(v1);ST.frame++;if(ST.frame%5===1||ST.frame-chose.f>1&&(v1.dot(chose.d)<.993||cam.position.distanceToSquared(chose.p)>9)){chose.f=ST.frame;chose.d.copy(v1);chose.p.copy(cam.position);cam.updateMatrixWorld();sortLeaves();sortVars();sortFlocks();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius,F=c.far;if(c.twin&&useTwin(c,d)){c.i.visible=c.m.visible=false;continue}(c.i||c.g).visible=d<F;if(c.spi){/* pure light: no outline, no shadow, and nothing at all by day */c.i.visible=c.m.castShadow=false;c.m.visible=d<F&&U.spi.value>.02;continue}if(c.m){c.m.castShadow=d<70;c.m.visible=c.far>=300||d<F*1.5}if(c.lo){const f=d>c.swap;c.lo.m.visible=c.lo.i.visible=f;c.lo.m.castShadow=false;if(f)c.m.visible=c.i.visible=false}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
 /* how much of the spirit world shows by day, at dusk and at night */
 const SPI=[0,.5,1],MISTC=tmp.clone().set('#8fd0e4');
-const lp={x:0,z:0};let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;
+const lp={x:0,z:0},chose={f:-9,d:V(0,0,0),p:V(0,0,0)};let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;
 /* the last safe place to stand. Touching lava puts you back there */
 let safe=[0,0,5],safeT=0;const burn=dt=>{if(!A.lava||ST.mode!=='play')return;const l=A.lava(P.x,P.z);if(l!==null&&P.y<l+.25){warp(safe[0],safe[2],ST.yaw,safe[1]+.05);ST.onBurn?.();return}if((safeT+=dt)>.4&&P.gr&&!P.swim){safeT=0;for(let i=0;i<8;i++)if(A.lava(P.x+cos(i*.785)*2.5,P.z+sin(i*.785)*2.5)!==null&&P.y<l+3)return;safe=[P.x,P.y,P.z]}};
 const size=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(ST.pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=(w<h?72:56)+(ST.FPV?16:0);cam.updateProjectionMatrix();U.res.value.set(w*ST.pr,h*ST.pr);U.px.value=ST.pr;U.w.value=3*ST.pr*min(1,max(.6,w/900));U.wh.value=U.w.value*.58};addEventListener('resize',size);
