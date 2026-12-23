@@ -61,3 +61,7 @@ Optional: for faster direct links on strict networks, add TURN details as enviro
 | `src/world/hero.js`, `animation.js` | The main character |
 | `src/world/walk.js` | Walking, swimming, gliding and the camera |
 | `public/hero-anim.json` | Idle, walk and run motion, converted from Mixamo |
+
+## Credits
+
+The human bodies of the statues start from the MakeHuman base body (CC0). See `tools/statues`.

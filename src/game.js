@@ -52,7 +52,7 @@ const BUILD={flame:()=>import('./flame/index.js')};
 export const travel=async(id,spot)=>{if(busy||id===A.id)return;busy=true;const from=A.id,was=ST.mode,tod=ST.mode==='play'?ST.tod:saved()?.tod??0,info=REGIONS[id];ST.onTravel?.({on:true,id,title:info.title,tint:info.tint,text:'Stepping through',p:0});stopShots();ST.mode='travel';ST.place='Travelling to '+info.title;
   try{await new Promise(r=>setTimeout(r,window.HOLD?0:420));await paint();
     if(has(id)){for(const[i,t]of(info.lines??['Lighting the fires','Warming the lava','Opening the gates']).entries()){ST.onTravel?.({text:t,p:(i+1)/4});await paint();if(!i)swap(id)}}
-    else{const m=await BUILD[id]();for(const[i,[t,f]]of m.STEPS.entries()){ST.onTravel?.({text:t,p:i/m.STEPS.length});await paint();const t0=performance.now();f();if(import.meta.env.DEV||window.HOLD)(window.STEPMS??=[]).push([t,Math.round(performance.now()-t0)])}}
+    else{const m=await BUILD[id]();for(const[i,[t,f]]of m.STEPS.entries()){ST.onTravel?.({text:t,p:i/m.STEPS.length});await paint();const t0=performance.now();await f();if(import.meta.env.DEV||window.HOLD)(window.STEPMS??=[]).push([t,Math.round(performance.now()-t0)])}}
   }catch(e){console.error(e);abort(from);ST.onTravel?.({on:false,failed:true});ST.mode=was;busy=false;if(was!=='play')goHome();return}
   const t=spot??spec(id).arrive;warp(t[1],t[2],t[3],t[4]);ST.pitch=.02;setTime(tod==='auto'?0:tod);const w=TIMES[ST.tod];for(const c of COL)now[c].set(w[c]);for(const n of NUM)now[n]=w[n];
   ST.onTravel?.({text:'Opening the gates',p:1});await paint();busy=false;ST.mode='play';frame(16);frame(16);settleQuality();ST.onTravel?.({on:false})};

@@ -48,7 +48,7 @@ export const south=()=>{
 };
 export const plaza=()=>{const y=L1;
  chunk(()=>at(0,y,-256,0,()=>{for(let i=0;i<3;i++)put(new T.CylinderGeometry(13.6-i*.7,13.6-i*.7,1.4,40),i%2?ST2:ST1,2,M4(0,-.5+i*.34,0));put(lathe([[11.4,0],[11.4,1.6],[10.9,1.9],[10.3,1.8],[10.3,.6],[0,.6]],40),ST1,2,M4(0,.4,0));soft(()=>put(new T.CylinderGeometry(10.35,10.35,.05,40),'#7fdcf0',14,M4(0,1.6,0)));put(lathe([[5,0],[5,2],[4.2,2.4],[3.9,5.6],[4.6,6],[4.6,6.6],[0,6.6]],10,1),ST1,2,M4(0,.4,0));for(let i=0;i<5;i++)M.panel(sin((i+.5)/5*TAU)*3.85,3.2,cos((i+.5)/5*TAU)*3.85,2.4,2.6,(i+.5)/5*TAU);for(let i=0;i<10;i++){const a=i/10*TAU,h=2.8;soft(()=>{const g=new T.PlaneGeometry(.9,1,2,10),p=g.attributes.position;for(let j=0;j<p.count;j++){const t=.5-p.getY(j);p.setXYZ(j,p.getX(j),h+2.2*t-5.8*t*t+.3,4.6+t*4.4)}g.computeVertexNormals();put(g,'#bff0ff',6,M4(0,0,0,[1,1,1],[0,a,0]))})}
-  put(lathe([[2.7,0],[2.7,.5],[2.3,.7],[0,.7]],12,1),GOLD,10,M4(0,7,0));at(0,7.6,0,0,M.king)}),1000);solid.push({x:0,z:-256,r:14,top:40,bot:-99,hard:0});
+  put(lathe([[4.3,-.4],[4.3,.45],[4,.6],[0,.6]],16,1),GOLD,10,M4(0,7,0));}),1000);M.king(0,y+7.6,-256,1);solid.push({x:0,z:-256,r:14,top:40,bot:-99,hard:0});
  for(const s of[-1,1]){chunk(()=>M.fountain(s*30,y-.1,-228,1.15,3),700);chunk(()=>M.fountain(s*30,y-.1,-284,1.15,3),700);for(const z of[-228,-284])solid.push({x:s*30,z,r:6,top:20,bot:-99,hard:0});for(const z of[-206,-300])chunk(()=>M.beacon(s*22,y,z,1.7,24,5),1400);for(const z of[-206,-300])solid.push({x:s*22,z,r:3.4,top:40,bot:-99,hard:0});
   for(const z of[-240,-272])fireBowl(s*19,z,1.2)}
  /* cathedral in the west, arena in the east */
@@ -65,7 +65,7 @@ export const cliff=()=>{const y=L1;
  chunk(()=>at(0,L2-.1,-362,0,()=>{M.openWall(ST1,0,0,0,92,20,13,[[-38,8,13],[-25,8,13],[0,14,17.4],[25,8,13],[38,8,13]]);box(ST3,0,0,20.2,0,93.6,1.1,14.6);M.openWall(ST1,0,0,0,30,27,16,[[0,14,17.4]]);box(ST3,0,0,27.3,0,32,1.3,18);for(const e of[-1,1]){crest(0,17.2,e*8.4,13,9,e>0?0:PI,GOLD,9);for(const s of[-1,1]){M.panel(s*31.5,2.6,e*6.6,3.4,13,e>0?0:PI);M.panel(s*18,2.6,e*6.6,3.4,13,e>0?0:PI);M.panel(s*11.8,4,e*8.1,3.2,17,e>0?0:PI)}}
   for(const s of[-1,1]){rail(s*31,20.8,6.6,29,0,1.2);rail(s*31,20.8,-6.6,29,0,1.2);for(const x of[18,45]){put(lathe([[1.4,0],[1.1,1],[2.2,2.2],[2.6,3.2],[2.2,3.1],[0,2.4]],12),BR,10,M4(s*x,20.7,0));flame(s*x,23.2,0,3.4)}}
   put(lathe([[12,0],[12,2],[10.6,2.6],[10.6,5],[11.4,5.6],[11.4,6.4],[0,6.4]],8,1),ST2,2,M4(0,27.8,0))}),1500);
- chunk(()=>at(0,L2+34.2,-362,0,M.goddess,1.12),2600);obbs.push({x:0,z:-362,c:1,s:0,hx:48,hz:11,top:120,bot:-99,R:50,hard:0});
+ M.goddess(0,L2+34.1,-362,1.12);obbs.push({x:0,z:-362,c:1,s:0,hx:48,hz:11,top:120,bot:-99,R:50,hard:0});
  /* cliff wall of blind arches on both sides, then aqueducts pouring lava */
  for(const s of[-1,1]){chunk(()=>{box(ST2,2,s*56,y+8,-346.6,76,20.4,4);arcade(ST1,s*56,y-2,-343.6,76,20.6,8,2.4,{w:.72,h:15,pt:1});for(let i=0;i<8;i++)i%2&&M.panel(s*56-33.25+i*9.5,y+1.5,-344.4,3.6,9)},900);rails(s*19,L2+.1,-344,s*94,L2+.1,-344);
   chunk(()=>at(s*180,y,-338.6,0,()=>M.aqueduct(172,[-66,-44,-22,0,22,44,66],27)),1500);obbs.push({x:s*180,z:-338,c:1,s:0,hx:88,hz:12,top:60,bot:-99,R:90,hard:0});
@@ -78,7 +78,7 @@ export const upper=()=>{const y=L2;
  /* phoenix terrace in the west */
  {const cx=-172,cz=-431,t=38;chunk(()=>{put(lathe([[31.6,0],[31.6,1.6],[30.6,2],[30.6,t-y+1.6],[31.8,t-y+2],[31.8,t-y+2.8],[0,t-y+2.8]],48),ST1,2,M4(cx,y-3,cz));put(new T.CylinderGeometry(31.6,31.6,.1,48),ST2,11,M4(cx,t-.14,cz));for(let i=0;i<26;i++){const a=(i+.5)/26*TAU;if(abs(a>PI?a-TAU:a)<.3)continue;awin(cx+sin(a)*30.4,y,cz+cos(a)*30.4,3.6,6,a,i%2?12:5);column(cx+sin(i/26*TAU)*31.2,y-2,cz+cos(i/26*TAU)*31.2,.5,t-y+1.4,ST2,8)}steps(cx,y-.1,-386.9,18,27,{rise:.3,run:.46,deep:2})},1200);
   chunk(()=>{for(let i=0;i<=16;i++){const a=mix(PI*.5,PI*1.5,i/16);column(cx+sin(a)*28,t-.2,cz+cos(a)*28,.72,15,ST1,10);if(i<16){const b=mix(PI*.5,PI*1.5,(i+.5)/16),L=28*PI/16;box(ST3,0,cx+sin(b)*28,t+15.4,cz+cos(b)*28,L+.9,1.5,2,b);rail(cx+sin(b)*28,t+16.1,cz+cos(b)*28,L,b);if(i%3===1)hanging(cx+sin(b)*27.05,t+14.9,cz+cos(b)*27.05,2.2,8,b+PI)}}},1200);
-  chunk(()=>at(cx,t,cz-11,0,()=>{put(lathe([[11,-1],[11,1],[9.6,1.4],[8.6,5],[7.4,7.6],[5.6,8.6],[0,8.6]],9,1),ST2,2);crest(0,.6,8.9,9,6,0)}),900);chunk(()=>at(cx,t+8.4,cz-11,0,M.phoenix,1.12),2400);chunk(()=>at(cx,t,cz+9,0,M.armillary,.92),900);
+  chunk(()=>at(cx,t,cz-7,0,()=>{put(lathe([[11,-1],[11,1],[9.6,1.4],[8.6,5],[7.4,7.6],[5.6,8.6],[0,8.6]],9,1),ST2,2);crest(0,.6,8.9,9,6,0)}),900);M.phoenix(cx,t+8.6,cz-7,1.12);chunk(()=>at(cx,t,cz+13.4,0,M.armillary,.92),900);
   for(const s of[-1,1])for(const a of[.62,1.5]){chunk(()=>M.beacon(cx+s*sin(a)*28,t-.2,cz+cos(a)*28,1.5,20,4.6),1200)}
   for(let i=0;i<24;i++){const a=i/24*TAU,b=(i+1)/24*TAU,m=(a+b)/2,q=m>PI?m-TAU:m;if(abs(q)<.4)continue;rails(cx+sin(a)*30.6,t,cz+cos(a)*30.6,cx+sin(b)*30.6,t,cz+cos(b)*30.6)}
   for(const s of[-1,1]){const a=s*.75;chunk(()=>{lavaFall(cx+sin(a)*31.4,t-1.5,cz+cos(a)*31.4,3.4,7.4,a,9,1.6);tongue(cx+sin(a)*31.7,t-1.4,cz+cos(a)*31.7,3,3.2,.3,GOLD,10,a);put(lathe([[4,-1],[4,.6],[3.6,.8],[3.3,.7],[3.2,.2],[0,.2]],16),ST1,2,M4(cx+sin(a)*34,y,cz+cos(a)*34));pool(cx+sin(a)*34,y+.5,cz+cos(a)*34,3.25)},700)}

@@ -12,6 +12,8 @@ import * as N from './nature.js';
 import * as C from './city.js';
 import {FLAME} from '../places.js';
 import {makeBeasts,moveBeasts} from './beasts.js';
+import {loadStatues,freeStatues} from './statues.js';
+const ready=loadStatues();ready.catch(()=>{});
 
 /* golden days, burning dusks, nights lit by lava */
 const TIMES=[
@@ -27,7 +29,7 @@ const name=()=>near(0,38,30)?'Portal terrace':abs(P.x)<14&&P.z<-134&&P.z>-194?'G
 export const STEPS=[
  ['Raising the island',()=>{reseed(77);begin({H:L.H,paved:L.paved,WATER:L.WATER});L.fillLand(0,190)}],['Raising the island',()=>L.fillLand(190,380)],['Waking the volcano',()=>L.fillLand(380,L.GR.nz)],
  ['Waking the volcano',()=>{N.drawGround();N.drawSea();N.drawLava()}],
- ['Cutting the stone',C.designs],['Paving the avenue',C.south],['Lighting the plaza',C.plaza],['Raising the goddess',C.cliff],['Gilding the palace',C.upper],
+ ['Carving the statues',()=>ready.catch(loadStatues)],['Cutting the stone',C.designs],['Paving the avenue',C.south],['Lighting the plaza',C.plaza],['Raising the goddess',C.cliff],['Gilding the palace',()=>{C.upper();freeStatues()}],
  ['Opening the houses',C.city],['Planting the gardens',C.green],['Calling the phoenixes',()=>{makeBeasts();N.fires(N.FL);N.drawSmoke();N.drawEmbers();finishVars()}],
  ['Opening the gates',()=>{finishBodies();finishLeaves();
   const ground=(x,z)=>L.H(x,z);

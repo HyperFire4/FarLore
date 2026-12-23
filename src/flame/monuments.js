@@ -9,6 +9,7 @@ import {lamps,wall,block} from '../world/solids.js';
 import {TAU,ST1,ST2,ST3,GOLD,GOLD2,COP,RED,DARK,LEAF,CLAY,archP,archG,arcade,column,awin,door,gdome,drum,minaret,hip,awning,bush,surf,body,feather,wing,tongue,crest,steps,banner,hanging,flameSh} from './kit.js';
 import {rail} from './homes.js';
 import {flame,lavaFall,pool} from './nature.js';
+import {stand} from './statues.js';
 
 export const BRONZE='#f3ab35',BR2='#e08a22',BR3='#ffc84a';
 /* a wall with openings of different sizes: ops = [x, width, height] from left to right */
@@ -25,32 +26,12 @@ export const brazier=()=>{put(lathe([[.62,-1],[.62,.12],[.3,.24],[.2,.5],[.18,1.
 export const fountain=(x,y,z,s=1,tiers=3)=>at(x,y,z,0,()=>{put(lathe([[4.7,-1],[4.7,.8],[4.4,.95],[4,.95],[3.95,.35],[0,.35]],22),ST1,2);soft(()=>put(new T.CylinderGeometry(3.95,3.95,.05,22),'#7fdcf0',14,M4(0,.7,0)));put(lathe([[1.1,.2],[.8,.6],[.42,1.1],[.5,2.4],[.3,2.6],[.3,5]],10),ST2,0);for(let i=0;i<tiers;i++){const r=2.5-i*.72,Y=1.9+i*1.25;put(lathe([[.3,Y-.35],[r*.8,Y-.1],[r,Y+.18],[r*.93,Y+.16],[.3,Y]],16),ST1,0);const g=new T.CylinderGeometry(r*.98,r*1.16+.1,i?1.2:1.4,18,3,true);soft(()=>put(g,'#bff0ff',6,M4(0,Y-(i?.45:.55),0)))}tongue(0,1.9+tiers*1.25-.85,-.1,1,1.5,.2,GOLD)},s);
 
 /* ---- statues ---- */
-/* the torch goddess: 48 high with her torch, wings 60 across */
-export const goddess=()=>{const B=BRONZE;
- body([[-.6,8.9,7.2,0,.06],[3,7.9,6.4,.1,.08],[9,6.1,5,.5,.09],[15,4.8,4.1,.6,.06],[19,4.2,3.4,.2,.03],[21.6,3,2.3,0,0],[24,3.5,2.6,.2,0],[26.6,4,3,.5,0],[28.8,4.5,2.4,.1,0],[30.2,4.1,1.8,0,0],[31.2,2.2,1.5,0,0],[32,1.15,1.1,.1,0],[33.8,1.15,1.15,.2,0]],B,10,undefined,40,44,14);
- put(new T.SphereGeometry(1,18,14),B,10,M4(0,35.9,.35,[1.95,2.55,2.05]));put(new T.ConeGeometry(.3,.9,5),B,10,M4(0,35.7,2.5,[1,1,1],[-.35,0,0]));for(const s of[-1,1]){put(new T.SphereGeometry(.26,7,5),DARK,0,M4(s*.72,36.05,2.14,[1.3,.5,.5]));tube(BR2,10,[V(s*.25,36.5,2.32),V(s*.8,36.75,2.15),V(s*1.35,36.45,1.75)],.1,.06,5,4);
-  /* hair falling over the shoulders */
-  tube(BR2,10,[V(s*1.2,37.6,.4),V(s*2.1,36,.2),V(s*2,33.6,.2),V(s*2.7,31.4,1),V(s*2.5,28,2.4)],.72,.24,14,7,.1)}put(new T.SphereGeometry(.42,8,5),'#c4621a',0,M4(0,34.75,2.08,[1.1,.4,.5]));
- put(new T.SphereGeometry(1,16,12),BR2,10,M4(0,36.5,-.35,[2.25,2.55,2.2]));put(new T.SphereGeometry(1.2,10,8),BR2,10,M4(0,37,-2.6));put(new T.TorusGeometry(2.12,.3,7,24).rotateX(PI/2-.12),GOLD,10,M4(0,37.6,.1));for(let i=0;i<9;i++){const a=(i/8-.5)*2.5,L=i%2?2.3:3.3;put(new T.ConeGeometry(.36,L,5).translate(0,L/2,0),BR3,10,M4(sin(a)*2.05,37.7,cos(a)*1.9,[1,1,1],[.18*cos(a),0,-sin(a)*.62]))}
- tube(B,10,[V(-3.7,29.4,0),V(-6,31.6,.3),V(-7.1,35,.8),V(-6.6,39,1.4),V(-6.3,42,1.6)],1.15,.72,16,9);tube(B,10,[V(3.7,29.3,0),V(6,26.6,.4),V(7.4,23.6,1.8),V(9.2,21,4.2)],1.15,.6,14,9);put(new T.SphereGeometry(.95,9,7),B,10,M4(-6.3,42.7,1.6));put(new T.SphereGeometry(.8,9,7),B,10,M4(9.6,20.6,4.7,[1,.6,1.3]));for(let i=0;i<4;i++)tube(B,10,[V(9.2+i*.32,20.5,5),V(9.5+i*.34,20,6.2)],.2,.12,3,5);
- /* cloak, belt and bracelets */
- for(const s of[-1,1])surf(8,12,(u,v)=>{const y=mix(30,3,v),w=mix(2.6,6.4,v),a=mix(-.9,1.1,u);return[s*(mix(3.2,5.6,v)+sin(a)*w*.55+.25*sin(u*20)*v),y+.4*sin(u*12)*v,-1.8-mix(.6,4.6,v)*cos(a*.8)-.3*sin(u*20)*v]},BR2,10);
- put(new T.TorusGeometry(1,.17,7,28).rotateX(PI/2),GOLD,10,M4(0,21.7,0,[3.15,2.6,2.45]));tongue(0,19.4,2.6,2.2,3,.3,BR3);tube(BR3,10,[V(-3.6,29.6,1.9),V(-1,26,3.5),V(2.2,22.6,2.6),V(4.4,17,3),V(5.2,9,4.4)],.5,.5,18,6);for(const[p,q]of[[-6.4,40.4],[-7,36]])put(new T.TorusGeometry(1.02,.22,6,14).rotateX(PI/2),GOLD,10,M4(p,q,1.3));
- put(lathe([[.4,-3.6],[.62,-3.2],[.5,-1],[.8,0],[1,.8],[2.1,2],[2.5,3],[2.2,2.9],[0,2]],12),GOLD,10,M4(-6.3,44.2,1.6));for(let i=0;i<6;i++){const a=i/6*TAU;tongue(-6.3+sin(a)*2,45.8,1.6+cos(a)*2,1.3,2.2,.16,BR3,10,a)}flame(-6.3,46.3,1.6,6.2,{h:1.7});
- for(const s of[-1,1])wing(V(s*1.8,27.5,-2.6),s,31,.5,[B,BR2,BR3],10,13,.12)};
-/* the phoenix: about 40 high, wings 70 across. Stands on y 0 */
-export const phoenix=()=>{const B=BRONZE;body([[6.2,.5,.6,-1.6],[8.6,3.3,3.6,-1],[12.5,4.9,5.4,0],[17.5,4.7,5.2,1.1],[22,2.9,3.2,1.5],[26,1.75,1.95,1.2],[29.5,1.6,1.8,1.4],[32,2,2.5,2.2],[33.8,1.7,2.1,2.3],[35,.15,.2,1.9]].map(r=>[...r,0]),B,10,undefined,20,34);
- for(let j=0;j<7;j++)for(let i=0;i<8;i++){const a=(i+(j%2)*.5)/8*PI*1.3-PI*.65,y=23.5-j*2.4,r=[2.5,3.4,4.4,5,5.2,5,4.2][j];feather(V(sin(a)*r*.9,y,cos(a)*r*.97+[1.6,1.5,1.2,.7,.2,-.1,-.4][j]),V(sin(a)*.28,-1,cos(a)*.28),V(sin(a),.2,cos(a)),3.4,1.7,j%2?BR3:BR2,10,.3)}
- put(new T.ConeGeometry(.85,3.4,7).rotateX(PI/2),GOLD,10,M4(0,32.9,5.7,[1,.8,1],[-.35,0,0]));put(new T.ConeGeometry(.6,2.3,7).rotateX(PI/2),GOLD2,10,M4(0,31.4,5,[1,.6,1],[.25,0,0]));for(const s of[-1,1]){put(new T.SphereGeometry(.42,8,6),RED,0,M4(s*1.65,32.8,3.2));tube(BR3,10,[V(s*1.2,33.7,4.2),V(s*1.8,33.7,3.2),V(s*1.7,33.2,1.8)],.2,.1,5,4)}
- for(let i=0;i<7;i++){const t=i/6*2-1;feather(V(t*1,34,1.2-abs(t)*.4),V(t*.6,1,-1.1),V(0,1,1),5.6-abs(t)*2,1.1,i%2?BR3:GOLD2,10,.3)}
- for(const s of[-1,1]){wing(V(s*3.4,17.5,-.6),s,35,.78,[B,BR2,BR3],10,14,.16);tube(BR2,10,[V(s*2,8.6,-.4),V(s*2.3,5,.6),V(s*2.2,2.6,0),V(s*2.2,.5,.4)],1.5,.5,10,7);for(let i=-1;i<=1;i++){tube(GOLD2,10,[V(s*2.2,.7,.2),V(s*2.2+i*.9,.7,1.6),V(s*2.2+i*1.3,.05,2.8)],.42,.12,6,5)}tube(GOLD2,10,[V(s*2.2,.7,0),V(s*2.2,.6,-1.2),V(s*2.2,0,-1.9)],.4,.12,5,5)}
- for(let i=0;i<9;i++){const t=i/8*2-1;feather(V(t*1.6,8.6,-2.6),V(t*.75,-.62,-1),V(0,1,-.6),19-abs(t)*5,2,i%2?B:BR3,10,.2)}};
-/* the first king, a flame in his open hand. 15 high */
-export const king=()=>{const B='#d98a2c',C2='#b8641e',G=GOLD;for(const s of[-1,1]){tube(B,10,[V(s*.95,7.6,0),V(s*1.1,4.4,.25),V(s*1.15,.5,.1)],1,.62,8,8);put(new T.SphereGeometry(1,9,6),C2,10,M4(s*1.2,.3,.6,[.75,.5,1.25]))}
- body([[5.4,2.5,1.9,0,.05],[7.2,1.95,1.4,0,.03],[8.2,1.75,1.25,0,0],[10,2.15,1.5,.1,0],[11.4,2.35,1.35,0,0],[12.2,1.3,.9,0,0],[12.7,.62,.62,0,0],[13.2,.6,.62,.05,0]],B,10,undefined,22,18,10);put(new T.TorusGeometry(1.8,.2,6,20).rotateX(PI/2),G,10,M4(0,8.1,0,[1,1,.72]));tongue(0,8.9,1.45,1.5,2.2,.14,G);
- put(new T.SphereGeometry(1,14,10),B,10,M4(0,14.2,.1,[.98,1.22,1.05]));put(new T.SphereGeometry(1,10,8),C2,10,M4(0,13.5,.45,[.85,1,.85]));put(new T.ConeGeometry(.16,.5,5),B,10,M4(0,14.2,1.2,[1,1,1],[-.3,0,0]));for(const s of[-1,1])put(new T.SphereGeometry(.12,6,4),DARK,0,M4(s*.36,14.4,1.02));put(new T.CylinderGeometry(1.04,1,.4,14,1,true),G,10,M4(0,15,0));for(let i=0;i<8;i++){const a=i/8*TAU;tongue(sin(a)*1,15.1,cos(a)*1,.62,1.3,.08,G,10,a)}
- surf(12,10,(u,v)=>{const a=mix(.9,TAU-.9,u),r=mix(1.5,3.6,v);return[sin(a)*r*(1+.05*sin(u*40)),mix(12.2,.7,v),cos(a)*r*.75-mix(.1,.8,v)]},'#c4521f',10);for(const s of[-1,1])put(new T.SphereGeometry(1,10,7),G,10,M4(s*2.35,11.5,0,[1,.75,1]));
- tube(B,10,[V(2.3,11.4,0),V(3.6,9.6,.8),V(4.4,11.2,2.2)],.62,.4,9,7);put(new T.SphereGeometry(.5,8,6),B,10,M4(4.5,11.5,2.4,[1.2,.6,1.2]));flame(4.5,11.7,2.4,1.7);tube(B,10,[V(-2.3,11.4,0),V(-3.4,9,.7),V(-2.7,7,1.9)],.62,.4,9,7);cyl(G,10,-2.7,4,2,.16,.2,8,7);put(new T.SphereGeometry(.42,8,6),G,10,M4(-2.7,8.2,2))};
+/* the torch goddess: 46 high with her torch, wings 60 across */
+export const goddess=(x,y,z,s)=>{stand('goddess',x,y,z,s,130);chunk(()=>at(x,y,z,0,()=>flame(-3.15,44.9,4.13,5.2,{h:1.7}),s),2600)};
+/* the phoenix: head at 37, wings 70 across and 54 high */
+export const phoenix=(x,y,z,s)=>stand('phoenix',x,y,z,s,130);
+/* the first king, a flame in his open hand. 16 high */
+export const king=(x,y,z,s)=>{stand('king',x,y,z,s,60);chunk(()=>at(x,y,z,0,()=>flame(4.85,13.05,1.5,1.5),s),1000)};
 
 /* ---- buildings ---- */
 export const triumph=()=>{openWall(ST1,0,0,0,46,20,8,[[-16,6,10],[0,13,16.5],[16,6,10]],{pt:0});openWall(ST1,0,0,0,22,25,9.4,[[0,13,16.5]],{pt:0});for(const s of[-1,1]){for(const x of[9.3,22.2])for(const e of[-1,1])column(s*x,0,e*5.4,.85,17.5,ST1,12);for(const e of[-1,1]){panel(s*16,12.2,e*4.1,3.6,6,e>0?0:PI);panel(s*9.3,18.4,e*4.9,2,5,e>0?0:PI)}}
