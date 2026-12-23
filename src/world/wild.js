@@ -17,6 +17,7 @@ export const SPIRIT={x:-600,z:-640,y:46};            /* the Great Spirit Tree */
 export const LAKE={x:0,z:335,rx:290,rz:172,y:-16},ISLE={x:0,z:330,r:40,y:-9};
 export const LEDGE={x:-424,z:6,y:70};                /* Spirit Overlook */
 export const HOLLOW={x:436,z:-300,y:38},SHRINE={x:150,z:-770,y:40},RUIN={x:-470,z:-330,y:35},VILLAGE={x:150,z:148};
+export const GUARD={x:0,z:-708,y:42},MEADOW={x:404,z:-62,y:42,r:40},MOONGATE={x:-185,z:-661},CIRCLE={x:462,z:-424,y:41},TEMPLE={x:-396,z:128,y:34},STAIR={x:284,z:-672,y:44};
 /* x, z, water level, half width. The level drops at two falls */
 export const RIVER=line([[-583,-540,34,8],[-560,-498,33,12],[-610,-430,32,13],[-590,-360,31,14],[-520,-310,31,14],[-500,-240,30,14],[-560,-180,30,15],[-560,-120,29,15],[-515,-72,29,14],[-498,-52,28.6,13],[-495,-46,10,13],[-492,0,10,17],[-486,60,9.4,14],[-440,130,9,13],[-370,205,8.6,13],[-306,262,8,12],[-292,274,8,11]]);
 export const FALLS=[{x:-496.5,z:-49,y0:28.6,y1:10,w:13,ry:0},{x:-278,z:287,y0:8,y1:LAKE.y,w:11,ry:.82}];
@@ -39,7 +40,7 @@ const TR=[
 export const TRAILS=TR.map(p=>line(p,2));const nearT=table(TRAILS.flat(),13);
 export const trail=(x,z)=>{const n=nearT(x,z);return n?n[0]-2.7:99};
 /* level ground: x, z, radius, height, softness */
-export const PADS=[[LEDGE.x+4,LEDGE.z,15,LEDGE.y,36],[RUIN.x,RUIN.z,20,RUIN.y,16],[-566,-262,13,34,14],[SHRINE.x,SHRINE.z,26,SHRINE.y,26],[HOLLOW.x,HOLLOW.z,38,HOLLOW.y,30],[404,18,14,40,22],[-300,-690,16,42,20],[VILLAGE.x,VILLAGE.z,16,-11.2,20],[VILLAGE.x+46,VILLAGE.z+6,14,-11,18],[VILLAGE.x-44,VILLAGE.z-4,12,-10.6,18]];
+export const PADS=[[LEDGE.x+4,LEDGE.z,15,LEDGE.y,36],[RUIN.x,RUIN.z,20,RUIN.y,16],[-566,-262,13,34,14],[SHRINE.x,SHRINE.z,26,SHRINE.y,26],[HOLLOW.x,HOLLOW.z,38,HOLLOW.y,30],[404,18,14,40,22],[-300,-690,16,42,20],[GUARD.x,GUARD.z,27,GUARD.y,26],[MEADOW.x,MEADOW.z,30,MEADOW.y,34],[CIRCLE.x,CIRCLE.z,15,CIRCLE.y,20],[TEMPLE.x,TEMPLE.z,18,TEMPLE.y,22],[STAIR.x,STAIR.z,13,STAIR.y,20],[VILLAGE.x,VILLAGE.z,16,-11.2,20],[VILLAGE.x+46,VILLAGE.z+6,14,-11,18],[VILLAGE.x-44,VILLAGE.z-4,12,-10.6,18]];
 
 /* =============== HEIGHT =============== */
 const wob=(x,z)=>sin(x*.021+1)*cos(z*.018+.6)*8+sin(x*.05+z*.037)*2.6+sin(z*.071-x*.02)*1.5;
@@ -63,7 +64,7 @@ export function wild(x,z,town){const n=wob(x,z);let h=40+n;
 /* the level of the water here, or -999 */
 export const wildWater=(x,z)=>{if(boxD(x,z)<0)return-999;const[d]=lakeD(x,z);if(d<4)return LAKE.y;const r=near(x,z);return r&&r[0]<r[1][3]+1?r[1][2]:-999};
 /* 0 in the town and by the lake, 1 deep among the trees */
-export const deep=(x,z)=>ss(26,150,boxD(x,z))*ss(70,190,lakeD(x,z)[0]);
+export const deep=(x,z)=>ss(20,100,boxD(x,z))*ss(70,190,lakeD(x,z)[0]);
 
 /* =============== THE GRID =============== */
 export const OG={x:-960,z:-1000,s:4,nx:401,nz:401};OG.h=new Float32Array(OG.nx*OG.nz);

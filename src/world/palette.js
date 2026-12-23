@@ -12,9 +12,9 @@ const TIMES=[
  {sun:'#fffbe8',sunI:2.9,sky:'#dcecff',ground:'#b4c890',ambI:1.75,hatch:.5,ink:'#0b0b14',top:'#0f7fe6',low:'#b5ecff',near:170,far:1250,sunY:27,disc:'#fff3a0',night:0,gold:0,glow:.2,ca:'#ffffff',cb:'#9cc8f2'},
  {sun:'#fff0c8',sunI:2.7,sky:'#e8c08a',ground:'#8a5a3a',ambI:1.35,hatch:.85,ink:'#0d0a0a',top:'#e07a30',low:'#ffe09a',near:130,far:1000,sunY:14,disc:'#fff0b8',night:.4,gold:.5,glow:1,ca:'#fff0cf',cb:'#e39a5c'},
  {sun:'#c6d4ff',sunI:1.6,sky:'#9aa6ff',ground:'#4a4f98',ambI:1.45,hatch:.6,ink:'#05071a',top:'#0c1550',low:'#3c62c4',near:120,far:950,sunY:24,disc:'#f3f6ff',night:1,gold:0,glow:1.1,ca:'#7f9cf0',cb:'#3a54b0'}];
-/* the light under the trees of the Spirit Forest: always a little like dusk, and at night full of blue and green */
+/* the light under the trees of the Spirit Forest: an ordinary green forest by day, and at night full of blue and green */
 const WOODS=[
- {sun:'#e6fff0',sunI:2.1,sky:'#a8e4e0',ground:'#4f8f86',ambI:1.45,hatch:.55,ink:'#07131a',top:'#1f6f9a',low:'#8fdcd6',near:110,far:1150,sunY:27,disc:'#f4ffd8',night:.25,gold:0,glow:.75,ca:'#d8fff6',cb:'#7cc4cc'},
+ {sun:'#fff6dc',sunI:2.75,sky:'#d2ecdf',ground:'#a2bc80',ambI:1.65,hatch:.5,ink:'#0b0b14',top:'#1480dc',low:'#b6e8f0',near:150,far:1250,sunY:27,disc:'#fff3a0',night:0,gold:0,glow:.2,ca:'#ffffff',cb:'#9cc8f2'},
  {sun:'#ffc8d8',sunI:1.7,sky:'#a890d8',ground:'#3f6a80',ambI:1.35,hatch:.6,ink:'#0a0a1c',top:'#3a2f80',low:'#d08ab8',near:100,far:1100,sunY:14,disc:'#ffe0d0',night:.62,gold:.0,glow:1.05,ca:'#f0b8d8',cb:'#7a5aa8'},
  {sun:'#a8dcff',sunI:1.15,sky:'#6fb8d8',ground:'#2f5f78',ambI:1.2,hatch:.5,ink:'#030912',top:'#070d33',low:'#195874',near:80,far:1050,sunY:24,disc:'#f3f6ff',night:1,gold:0,glow:1.25,ca:'#5f8fd0',cb:'#2a4a90'}];
 const COL=['sun','sky','ground','ink','top','low','disc','ca','cb'],NUM=['sunI','ambI','hatch','near','far','sunY','night','gold','glow'];
