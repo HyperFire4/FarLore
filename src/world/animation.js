@@ -8,13 +8,20 @@ import {hero,GL,AN,HS,BN,bi,BP,BQ,PAR,NM,CH,BONES,FT,faceM} from './hero.js';
    Clips give the target pose. When the state changes, the difference between the old and the new pose, and its speed, fades out on a spring,
    so nothing ever snaps. On top of that: stride length follows speed, feet follow the ground, hands follow ledges. Angles in radians, lengths in centimetres. */
 const q2_=new T.Quaternion(),MV=AN.moving,NV=MV.length,TQ=BN.map(()=>new T.Quaternion()),IDENT=new T.Quaternion();
-const CLIP={};for(const k in AN.clips){const c=AN.clips[k],s=atob(c.q),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);CLIP[k]={...c,d:c.n/c.fps,q:new Int16Array(u.buffer)}}
+const CLIP={},read=o=>{for(const k in o){const c=o[k],s=atob(c.q),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);CLIP[k]={...c,d:c.n/c.fps,q:new Int16Array(u.buffer)}}};read(AN.clips);
 /* left and right swapped, for the clips that start on one foot */
 {const pair=BN.map((n,i)=>i<NM?bi(n.startsWith('Left')?'Right'+n.slice(4):n.startsWith('Right')?'Left'+n.slice(5):n):i),W=[],R=[],q=new T.Quaternion();
- for(const k of['jump','stop','start']){const c=CLIP[k],o=CLIP[k+'M']={...c,q:new Int16Array(c.q.length),h:c.h.map((v,i)=>i%3?v:-v)};for(let f=0;f<c.n;f++){
+ for(const k of['leap','hurdle','stop','start','brake','turn']){const c=CLIP[k],o=CLIP[k+'M']={...c,q:new Int16Array(c.q.length),h:c.h.map((v,i)=>i%3?v:-v),yaw:c.yaw?.map(v=>-v)};for(let f=0;f<c.n;f++){
   for(let i=0;i<NM;i++){const m=MV.indexOf(i),l=W[i]??=new T.Quaternion();if(m<0)l.copy(BONES[i].quaternion);else{const a=(f*NV+m)*4;l.set(c.q[a],c.q[a+1],c.q[a+2],c.q[a+3]).normalize()}if(PAR[i]>=0)l.premultiply(W[PAR[i]])}
   for(let i=0;i<NM;i++){const j=pair[i],r=R[i]??=new T.Quaternion();r.copy(W[j]).multiply(q.copy(BQ[j]).invert());r.set(r.x,-r.y,-r.z,r.w).multiply(BQ[i])}
   MV.forEach((i,m)=>{const a=(f*NV+m)*4;q.copy(R[i]);if(PAR[i]>=0)q.premultiply(q2_.copy(R[PAR[i]]).invert());o.q[a]=q.x*32767;o.q[a+1]=q.y*32767;o.q[a+2]=q.z*32767;o.q[a+3]=q.w*32767})}}}
+/* little habits for when he is left standing */
+const HAB=['look','shrug','stretch'];setTimeout(()=>fetch(import.meta.env.BASE_URL+'hero-habits.json').then(r=>r.json()).then(o=>read(o.clips)).catch(()=>{}),3000);
+/* where the hips are in a clip, in centimetres. Moves that carry the body along use this */
+export const clipLen=k=>CLIP[k].n;
+export const hips=(k,f)=>{const c=CLIP[k];f=max(0,min(c.n-1.001,f));const a=floor(f),t=f-a,h=c.h;return[0,1,2].map(j=>mix(h[a*3+j],h[a*3+3+j],t))};
+export const clipYaw=(k,f)=>{const y=CLIP[k].yaw;f=max(0,min(y.length-1.001,f));const a=floor(f);return mix(y[a],y[a+1],f-a)};
+export const hipHeight=()=>hO.y;
 BONES[bi('Head')].scale.setScalar(1.1);
 const LQ=BN.map(()=>new T.Quaternion()),MQ=BN.map(()=>new T.Quaternion()),MP=BN.map(()=>V(0,0,0)),LP=BONES.map(b=>b.position.clone()),HI=bi('Hips'),HEADI=bi('Head');BONES.forEach((b,i)=>{LQ[i].copy(b.quaternion);TQ[i].copy(b.quaternion)});
 /* read a clip at frame f with a smooth curve through four frames, and add it with weight w */
@@ -22,15 +29,15 @@ const acc=new Float64Array(NV*4),hp=[0,0,0],vq=[0,0,0,0];
 const sample=(c,f,w,loop)=>{if(w<=.001)return;const n=c.n,at=i=>loop?((i%n)+n)%n:max(0,min(n-1,i));if(!loop)f=max(0,min(n-1,f));const a=floor(f),k=f-a,I=[at(a-1),at(a),at(a+1),at(a+2)],k2=k*k,k3=k2*k,B=[(-k3+2*k2-k)/2,(3*k3-5*k2+2)/2,(-3*k3+4*k2+k)/2,(k3-k2)/2],q=c.q,M=NV*4,A1=I[1]*M;
  for(let i=0;i<M;i+=4){vq[0]=vq[1]=vq[2]=vq[3]=0;for(let m=0;m<4;m++){const A=I[m]*M+i;let s=0;if(m!==1)for(let j=0;j<4;j++)s+=q[A1+i+j]*q[A+j];const b=s<0?-B[m]:B[m];for(let j=0;j<4;j++)vq[j]+=q[A+j]*b}let r=0;for(let j=0;j<4;j++)r+=vq[j]*acc[i+j];const g=(r<0?-w:w)/32767;for(let j=0;j<4;j++)acc[i+j]+=vq[j]*g}
  for(let j=0;j<3;j++){let v=0;for(let m=0;m<4;m++)v+=c.h[I[m]*3+j]*B[m];hp[j]+=v*w}};
+/* jumps: takeoff, highest point, touchdown and end, in frames; then the step they start from and end in */
+const JUMP={leap:[1.5,10,18.5,22,.9,.47],hurdle:[12,21,32,36,.4,.55],hop:[23,31,39.5,56,0,.3]};
+const hipY=(c,f)=>{f=max(0,min(c.n-1.001,f));const a=floor(f);return mix(c.h[a*3+1],c.h[a*3+4],f-a)};
 const hipZ=(c,f)=>{f=max(0,min(c.n-1.001,f));const a=floor(f);return mix(c.h[a*3+2],c.h[a*3+5],f-a)};
 const FKI=i=>{const p=PAR[i];if(p<0){MQ[i].copy(LQ[i]);MP[i].copy(LP[i])}else{MQ[i].copy(MQ[p]).multiply(LQ[i]);MP[i].copy(LP[i]).applyQuaternion(MQ[p]).add(MP[p])}};
 const q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),q4=new T.Quaternion(),v1=V(0,0,0),v2=V(0,0,0),v3=V(0,0,0),v4=V(0,0,0),v5=V(0,0,0),v6=V(0,0,0),eu=new T.Euler();
 const under=BN.map((_,i)=>{const o=[i];for(let k=i+1;k<NM;k++)if(o.includes(PAR[k]))o.push(k);return o}),refresh=i=>{for(const k of under[i])FKI(k)};
 /* turn a bone by q, given in model space */
 const twist=(n,q)=>{const i=bi(n),p=PAR[i];if(p<0)LQ[i].premultiply(q);else{q4.copy(MQ[p]).invert().multiply(q).multiply(MQ[p]);LQ[i].premultiply(q4)}refresh(i)};
-/* point a bone along a direction (model space), blended by w; only the glide still needs this */
-const aim=(n,ch,d,w)=>{const i=bi(n);FKI(i);if(w<.01)return;v1.copy(BP[bi(ch)]).sub(BP[i]).normalize();q1.setFromUnitVectors(v1,v2.set(...d).normalize()).multiply(BQ[i]);q2.copy(MQ[PAR[i]]).invert().multiply(q1);LQ[i].slerp(q2,w);FKI(i)};
-const pose=(o,w)=>{if(w<.01)return;for(const s of['Left','Right']){const e=s==='Left'?1:-1,m=d=>[d[0]*e,d[1],d[2]],L=o[s]||o;FKI(bi(s+'Shoulder'));aim(s+'UpLeg',s+'Leg',m(L.ul),w);aim(s+'Leg',s+'Foot',m(L.ll),w);aim(s+'Foot',s+'ToeBase',m(L.ft),w);aim(s+'Arm',s+'ForeArm',m(L.ua),w);aim(s+'ForeArm',s+'Hand',m(L.fa),w);refresh(bi(s+'Hand'))}for(let i=0;i<NM;i++)FKI(i)};
 /* bend a leg or an arm so that its end reaches a point. The end keeps its own direction */
 const reach=(A,B,E,t)=>{const a=MP[A],b=MP[B],e=MP[E],l1=v1.copy(b).sub(a).length(),l2=v2.copy(e).sub(b).length();v3.copy(t).sub(a);const top=l1+l2,s0=.03*top,d0=v3.length(),d=max(Math.abs(l1-l2)+.5,d0<top-s0?d0:top-s0*Math.exp(-(d0-top+s0)/s0));v3.normalize();v1.copy(a).sub(b).divideScalar(l1);v2.copy(e).sub(b).divideScalar(l2);const now=Math.acos(max(-1,min(1,v1.dot(v2)))),want=Math.acos(max(-1,min(1,(l1*l1+l2*l2-d*d)/(2*l1*l2))));v4.crossVectors(v1,v2);if(v4.lengthSq()<1e-6)v4.set(1,0,0);v4.normalize();
  q1.setFromAxisAngle(v4,want-now);v2.multiplyScalar(l2).applyQuaternion(q1).add(b).sub(a).normalize();q2.setFromUnitVectors(v2,v3);q3.copy(MQ[E]);const ua=q2.clone().multiply(MQ[A]),ub=q2.multiply(q1).multiply(MQ[B]);LQ[A].copy(MQ[PAR[A]]).invert().multiply(ua);LQ[B].copy(ua).invert().multiply(ub);FKI(A);FKI(B);LQ[E].copy(MQ[B]).invert().multiply(q3);refresh(E)};
@@ -50,65 +57,75 @@ const blend=dt=>{const S=AS,y=1.386/S.hl,h=max(dt,1e-3);hT.set(...hp);
  v1.copy(hO);hO.copy(hT).add(hOff);if(dt>1e-4)hVo.copy(hO).sub(v1).divideScalar(h);hP.copy(hT);LP[HI].copy(hO)};
 
 /* ---- what he is doing ---- */
-const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,fy:[0,0],tilt:[0,0],pel:0,str:1,dir:0,hand:0,mw:0,rw:0,mwv:0,rwv:0,lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
+const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,fy:[0,0],tilt:[0,0],pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
 const go=(st,f=0,hl=.1,o)=>{Object.assign(AS,{st,f,hl,jolt:1},o)};
-const WS=CLIP.walk.speed*HS,RS=CLIP.run.speed*HS,SS=CLIP.swim.speed*HS,wrap=a=>atan2(sin(a),cos(a));
+const WS=CLIP.walk.speed*HS,RS=CLIP.run.speed*HS,QS=CLIP.sprint.speed*HS,SS=CLIP.swim.speed*HS,wrap=a=>atan2(sin(a),cos(a));
 /* c: move is how fast he wants to go, air is the time until he touches down, floor(x,z) is the height of the ground */
 const animate=(dt,sp,c)=>{const S=AS,e=(k,t,r)=>S[k]+=(t-S[k])*(1-Math.exp(-dt*r));let f=S.f;S.pv=S.v;e('v',sp,22);const v=S.v;e('gl',P.gl?1:0,7);
- const air=!P.gr&&!P.sit&&!P.edge&&!P.climb,fr=dt*30;
+ const air=!P.gr&&!P.act&&!P.edge,fr=dt*30;
  /* changes of state */
- if(P.sit){if(S.st!=='sit')go('sit',0,.24)}
- else if(P.climb){if(P.climb.u>.36&&S.st!=='land')go('land',19,.13,{heavy:1});else if(S.st!=='edge'&&S.st!=='land')go('edge',30,.12)}
+ const l=((S.ph%1)+1)%1,act=P.act;
+ if(S.st!=='move'||v>.05||c.move>.05||ST.open||ST.FPV)S.rest=0;else S.rest+=dt;
+ if(act){if(S.st!==act.n||S.act!==act)go(act.n,act.f,act.hl||.12,{act,m:act.m||0})}
+ else if(S.act){const a=S.act;S.act=null;a.n==='climb'?go('land',22,.15,{heavy:1}):a.n==='turn'?go('move',0,.1,{ph:.8+(a.m?.5:0)}):go('move',0,a.n==='roll'&&sp>1?.13:.22,{ph:.2})}
  else if(P.edge){if(S.st!=='edge')go('edge',4,.16)}
  else if(P.swim&&P.gr){if(S.st!=='swim')go('swim',0,.2,{sm:ss(.3,1.4,sp)})}
- else if(P.gl){if(S.st!=='fall')go('fall',0,.2)}
- else if(air){const up=P.vy>4&&S.st!=='jump'&&S.st!=='hop',fast=max(sp,c.move)>2.2;
-  if(up||(P.airT>.07&&S.st!=='jump'&&S.st!=='hop'&&S.st!=='fall')){if(fast){const l=((S.ph%1)+1)%1,m=cos((l-.3)*PI*2)<0;go('jump',up?1:11,up?.07:.13,{m,j0:max(9,P.vy)})}else go('hop',up?13:2,up?.09:.14,{j0:max(9,P.vy)})}
-  else if((S.st==='jump'||S.st==='hop')&&P.vy<0&&c.air>.55)go('fall',0,.17);
-  else if(S.st==='fall'&&c.air<.3&&P.airT>.12)fast?go('jump',14,.12,{m:sin(ST.time*7)>0}):go('hop',3,.11)}
- else if(S.st==='jump'||S.st==='hop'||S.st==='fall'){const I=P.imp||0;
-  if(sp>2.2||c.move>2.2){go('move',0,.115,{ph:(S.m?.5:0)+4/26});S.dv-=min(5,I*.27)}else go('land',12,.1,{heavy:I>15?1:0,skip:0})}
+ else if(P.gl){if(S.st!=='hang')go('hang',0,.2)}
+ else if(P.wind>0){if(S.st!=='hop')go('hop',16,.07,{j0:9})}
+ else if(air){const jump=S.st==='leap'||S.st==='hurdle'||S.st==='hop',up=P.vy>4&&(!jump||S.dn),fast=max(sp,c.move)>2.2;
+  if(up||(P.airT>.07&&!jump&&S.st!=='fall')){if(fast){const n=sp>3.3&&(up||c.air<.6)?'leap':'hurdle',J=JUMP[n];go(n,up?J[0]:J[1],up?.075:.14,{m:cos((l-J[4])*PI*2)<0?1:0,j0:max(9,P.vy)})}else go('hop',up?JUMP.hop[0]:JUMP.hop[1],up?.08:.15,{j0:max(9,P.vy)});S.dn=0}
+  else if(jump&&P.vy<0&&c.air>.55)go('fall',0,.17);
+  else if(S.st==='fall'&&c.air<.3&&P.airT>.12){const n=fast?'hurdle':'hop';go(n,JUMP[n][2]-c.air*30,.11,{m:sin(ST.time*7)>0?1:0,dn:0})}}
+ else if(JUMP[S.st]&&!S.dn){const I=P.imp||0;S.dn=1;if(sp>2.2||c.move>2.2){if(S.st==='hop')go('move',0,.12,{ph:.3});S.dv-=min(4.5,I*.24)}else if(I>13||S.st!=='hop')go('land',12,.09,{heavy:I>13?1:0,skip:0})}
+ else if(S.st==='fall')sp>2.2||c.move>2.2?go('move',0,.12,{ph:.3}):go('land',12,.09,{heavy:1});
+ else if(JUMP[S.st]){const J=JUMP[S.st];if(S.st==='hop'?f>=55||(f>43&&sp>.6):f>=J[3]||sp<1.5)go('move',0,S.st==='hop'?.16:.1,{ph:J[5]+(S.m?.5:0)})}
  else if(S.st==='land'){if(S.heavy?(f>25&&sp>.7):(f>14&&sp>.5))go('move',0,.13,{ph:.3});else if(f>=CLIP.land.n-1)go('move',0,.2)}
- else if(S.st==='sit'||S.st==='edge'||S.st==='swim')go('move',0,S.st==='sit'?.2:.16,{ph:.3});
+ else if(S.st==='edge'||S.st==='swim'||S.st==='hang')go('move',0,.16,{ph:.3});
  else if(S.st==='start'){if(c.move<.05)go('move',0,.16);else if(c.move>2.4)go('move',0,.12,{ph:CLIP.start.to+(S.m?.5:0)});else if(f>=CLIP.start.n-1.05)go('move',0,.06,{ph:CLIP.start.to+(S.m?.5:0)})}
- else if(S.st==='stop'){if(c.move>.05)go('move',0,.11,{ph:S.m?.45:.95});else if(f>=CLIP.stop.n-1.05)go('move',0,.26)}
- else if(c.move<.05&&sp>.55&&!c.back&&!c.side){const l=((S.ph%1)+1)%1;go('stop',0,sp>2.4?.11:.08,{m:l>.58||l<.1?1:0,z0:c.left})}
+ else if(S.st==='stop'||S.st==='brake'){if(c.move>.05)go('move',0,.11,{ph:S.m?.45:.95});else if(f>=CLIP[S.st].n-1.05)go('move',0,.26)}
+ else if(HAB.includes(S.st)){if(c.move>.05||v>.05||f>=CLIP[S.st].n-1.05)go('move',0,c.move>.05?.13:.3)}
+ else if(c.move<.05&&sp>.55&&!c.back&&!c.side)sp>3.2?go('brake',1,.09,{m:cos((l-.78)*PI*2)<0?1:0,z0:c.left}):go('stop',0,sp>2.4?.11:.08,{m:l>.58||l<.1?1:0,z0:c.left});
  else if(c.move>.05&&c.move<2.4&&sp<.5&&S.mvd<.12&&!c.back&&!c.side)go('start',0,.1,{z0:0,m:0});
+ else if(S.rest>S.next){const h=HAB.filter(n=>CLIP[n]&&n!==S.last);S.rest=0;S.next=rr(9,17);if(h.length&&!calm){const n=h[floor(rr(0,h.length-.001))];S.last=n;go(n,0,.3)}}
  /* the target pose */
- acc.fill(0);hp[0]=hp[1]=hp[2]=0;f=S.f;let stride=1,leg=1,st=S.st;S.mvd=ss(.05,.8,v);if(st!=='move'||S.jolt===1){S.mw=S.mvd;S.rw=ss(1.9,3.3,v);S.mwv=S.rwv=0}else for(const[k,t]of[['mw',S.mvd],['rw',ss(1.9,3.3,v)]]){const y=17,a=S[k]-t,b=S[k+'v']+a*y,x=Math.exp(-y*dt);S[k]=t+(a+b*dt)*x;S[k+'v']=(S[k+'v']-b*y*dt)*x}const mv=max(0,min(1,S.mw)),rn=max(0,min(1,S.rw));
- if(st==='move'){const xw=max(.3,v/WS),xr=max(.3,v/RS),sw=max(.8,min(1.25,xw**.45)),sr=max(.72,min(1.24,xr**.5));stride=mix(mix(1,sw,mv),sr,rn);S.ph+=dt*mix(xw/sw/CLIP.walk.d,xr/sr/CLIP.run.d,rn)*(c.back?-1:1);S.it+=dt*CLIP.idle.fps;const C=CLIP;sample(C.idle,S.it,1-mv,1);sample(C.walk,S.ph*C.walk.n,mv*(1-rn),1);sample(C.run,S.ph*C.run.n,mv*rn,1);leg=mix(1,.55,rn)}
- else if(st==='start'){S.z0+=sp*dt/HS;const C=S.m?CLIP.startM:CLIP.start;let g=f;while(g<C.n-1&&hipZ(C,g)-C.h[2]<S.z0*.92)g+=.25;S.f=max(f+fr*.7,min(g,f+fr*2.4));sample(C,S.f,1);hp[2]=0}
- else if(st==='stop'){const C=S.m?CLIP.stopM:CLIP.stop,t=1-min(1,c.left/max(.02,S.z0)),Z=C.h[(C.n-1)*3+2];let g=f;while(g<C.n-1&&hipZ(C,g)<Z*t)g+=.25;S.f=max(f+fr*.85,min(g,f+fr*2.2));sample(C,S.f,1);hp[2]=0}
- else if(st==='jump'){const g=P.vy>0?mix(12,2,min(1,P.vy/S.j0)):max(12,22-c.air*30);S.f=max(f,min(g,f+fr*2.2));sample(S.m?CLIP.jumpM:CLIP.jump,S.f,1);hp[1]=98;leg=0}
- else if(st==='hop'){const g=P.vy>0?mix(2,13,min(1,P.vy/S.j0)):max(1,12-c.air*30);S.f+=max(-fr*2.6,min(fr*2.6,g-f));sample(CLIP.land,S.f,1);hp[1]=mix(98,CLIP.land.h[12*3+1],ss(8,13,S.f));leg=0}
+ acc.fill(0);hp[0]=hp[1]=hp[2]=0;f=S.f;let stride=1,leg=1;const st=S.st,C=CLIP[st+(S.m?'M':'')]||CLIP[st];S.mvd=ss(.05,.8,v);{const T3=[['mw',S.mvd],['rw',ss(1.9,3.3,v)],['qw',ss(4.8,8.4,v)]];if(st!=='move'||S.jolt===1)for(const[k,t]of T3){S[k]=t;S[k+'v']=0}else for(const[k,t]of T3){const y=17,a=S[k]-t,b=S[k+'v']+a*y,x=Math.exp(-y*dt);S[k]=t+(a+b*dt)*x;S[k+'v']=(S[k+'v']-b*y*dt)*x}}const mv=max(0,min(1,S.mw)),rn=max(0,min(1,S.rw)),qn=max(0,min(1,S.qw));
+ if(act){S.f=act.f;sample(C,S.f,1,act.loop);hp[0]-=act.x||0;hp[2]-=act.z||0;hp[1]-=act.y||0;leg=act.leg??1}
+ else if(st==='move'){/* one step length for the mix of walk, run and sprint, then as many steps as the speed needs */
+  const W=CLIP.walk,Q=CLIP.run,Z=CLIP.sprint,L=mix(WS*W.d,mix(RS*Q.d,QS*Z.d,qn),rn),n=mix(1/W.d,mix(1/Q.d,1/Z.d,qn),rn),x=max(.3,v/(L*n));stride=mix(1,max(.75,min(1.24,x**.5)),mv);S.ph+=dt*max(v,.3*L*n)/(L*stride)*(c.back?-1:1);S.it+=dt*CLIP.idle.fps;sample(CLIP.idle,S.it,1-mv,1);sample(W,S.ph*W.n,mv*(1-rn),1);sample(Q,S.ph*Q.n,mv*rn*(1-qn),1);sample(Z,S.ph*Z.n,mv*rn*qn,1);leg=mix(1,.55,rn)}
+ else if(st==='start'){S.z0+=sp*dt/HS;let g=f;while(g<C.n-1&&hipZ(C,g)-C.h[2]<S.z0*.92)g+=.25;S.f=max(f+fr*.7,min(g,f+fr*2.4));sample(C,S.f,1);hp[2]=0}
+ else if(st==='stop'||st==='brake'){const t=1-min(1,c.left/max(.02,S.z0)),e=st==='brake'?21:C.n-1,a=st==='brake'?hipZ(C,1):0,Z=mix(a,hipZ(C,e),t);let g=f;while(g<e&&hipZ(C,g)<Z)g+=.25;S.f=max(f+fr*(st==='brake'?.7:.85),min(g,f+fr*2.2));sample(C,S.f,1);hp[2]=0}
+ else if(JUMP[st]){const J=JUMP[st];if(P.wind>0)S.f=max(f,mix(22.5,16,min(1,P.wind/.14)));
+  else if(air){const g=P.vy>0?mix(J[1],J[0],min(1,P.vy/S.j0)):max(J[1],J[2]-c.air*30);S.f=max(f-fr,min(max(g,P.vy>0?J[0]:0),f+fr*2.4))}else S.f=f+fr*(st==='hop'?1.25:1.35);
+  sample(C,S.f,1);/* the game lifts him, so take the height of the jump out of the clip */
+  if(S.f>J[0]&&S.f<J[2]){const a=hipY(C,J[0]),b=hipY(C,J[2]);hp[1]=mix(a,b,(S.f-J[0])/(J[2]-J[0]))}hp[2]=0;leg=air?0:st==='hop'?1:.6}
  else if(st==='fall'){S.f+=dt*CLIP.fall.fps;sample(CLIP.fall,S.f,1,1);hp[1]=98;leg=0}
- else if(st==='land'){if(!S.heavy&&!S.skip&&f>14.6){S.f=29;S.skip=1;S.hl=.15;S.jolt=1}S.f+=fr*(S.heavy?1.15:1.05);sample(CLIP.land,S.f,1);if(P.climb)leg=0}
+ else if(st==='hang'){S.f+=dt*C.fps;sample(C,S.f,1,1);hp[1]=101;hp[2]=0;leg=0}
+ else if(st==='land'){if(!S.heavy&&!S.skip&&f>14.6){S.f=29;S.skip=1;S.hl=.15;S.jolt=1}S.f+=fr*(S.heavy?1.15:1.05);sample(CLIP.land,S.f,1)}
  else if(st==='swim'){e('sm',ss(.3,1.4,sp),4);S.tp+=dt*CLIP.tread.fps*(1+.25*S.sm);S.sp+=dt*CLIP.swim.fps*max(.9,min(2.1,(v/SS)**.5));const h=hp;sample(CLIP.tread,S.tp,1-S.sm,1);sample(CLIP.swim,S.sp,S.sm,1);h[1]+=mix(-12,27,S.sm);h[2]=mix(-4,0,S.sm);leg=0}
- else if(st==='edge'){S.f+=dt*CLIP.edge.fps;const C=CLIP.edge;if(S.f>C.n-1)S.f-=C.n-1-C.loop;sample(C,S.f,1);hp[1]+=100-155;hp[2]=mix(C.h[2]-60,0,ss(0,20,S.f));if(!P.climb)hp[2]*=.5;leg=0}
- else if(st==='sit'){sample(CLIP.sit,0,1);const b=calm?0:sin(ST.time*1.7);hp[1]+=b*.12;S.br=b;leg=.999}
+ else if(st==='edge'){S.f+=dt*CLIP.edge.fps;if(S.f>C.n-1)S.f-=C.n-1-C.loop;sample(C,S.f,1);hp[1]+=100-155;hp[2]=mix(C.h[2]-60,0,ss(0,20,S.f))*.5;leg=0}
+ else if(HAB.includes(st)){S.f+=dt*C.fps;sample(C,S.f,1);hp[0]*=.8}
  for(let m=0;m<NV;m++)TQ[MV[m]].set(acc[m*4],acc[m*4+1],acc[m*4+2],acc[m*4+3]).normalize();
  blend(dt);
  /* the whole body: lean into turns, with speeding up and with braking, and into the glide */
- const tr=wrap(P.a-S.la)/max(dt,.001);S.la=P.a;const gnd=P.gr&&!P.swim&&!P.sit?1:0;e('lean',max(-.2,min(.2,-tr*.04))*rn*gnd,7);e('look',max(-.5,min(.5,tr*.09))*gnd,6);e('acc',max(-.17,min(.15,(v-S.pv)/max(dt,.001)*.0075))*gnd,9);
+ const tr=wrap(P.a-S.la)/max(dt,.001);S.la=P.a;const gnd=P.gr&&!P.swim&&!act?1:0;e('lean',max(-.2,min(.2,-tr*.04))*rn*gnd,7);e('look',max(-.5,min(.5,tr*.09))*gnd,6);e('acc',max(-.17,min(.15,(v-S.pv)/max(dt,.001)*.0075))*gnd,9);
  S.dv+=(-S.dip*170-S.dv*22)*min(dt,.03);S.dip+=S.dv*min(dt,.03);
- const pit=S.gl*.95+S.acc;q1.setFromEuler(eu.set(pit,0,S.lean-S.gl*ST.turnV*.4));LQ[HI].premultiply(q1);LP[HI].y+=mix(0,101-LP[HI].y,S.gl);LP[HI].x+=(S.lean*-60);
+ e('gp',ss(9,21,v),3);const pit=S.gl*(.22+.62*S.gp)+S.acc;q1.setFromEuler(eu.set(pit,0,S.lean-S.gl*ST.turnV*.4));LQ[HI].premultiply(q1);LP[HI].y+=mix(0,101-LP[HI].y,S.gl);LP[HI].x+=(S.lean*-60);
  /* legs that go another way than the body faces */
  e('dir',c.side||0,9);if(Math.abs(S.dir)>.02)LQ[HI].premultiply(q1.setFromAxisAngle(v1.set(0,1,0),S.dir));
  for(let i=0;i<NM;i++)FKI(i);
  if(Math.abs(S.dir)>.02)twist('Spine',q1.setFromAxisAngle(v1.set(0,1,0),-S.dir));
- if(S.gl>.01){const k=calm?0:sin(ST.time*2.1)*.07;pose({ul:[.1,-.5,-.86+k],ll:[.02,-.32,-.95],ft:[0,-.5,-.86],ua:[.14,1,.16],fa:[-.12,1,.02]},S.gl)}
- if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-S.gl*.4,0,0)));
+ if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-pit*.36,0,0)));
  if(Math.abs(S.look)>.01)for(const n of['Neck','Head'])twist(n,q1.setFromAxisAngle(v1.set(0,1,0),S.look*.5));
  /* feet: longer steps at speed, and each foot on its own bit of ground */
- e('str',stride,10);e('ik',P.climb?0:leg,leg?12:18);const sa=sin(P.a),ca=cos(P.a),w=S.ik,ds=sin(S.dir),dc=cos(S.dir);let lo=0;const T_=[];
- LEG.forEach((L,s)=>{const a=MP[L[2]],t=MP[L[3]],H=(p,k)=>{const x=p.x*HS,z=p.z*HS,h=c.floor(P.x+x*ca+z*sa,P.z-x*sa+z*ca)-P.y;return h<-.55||h>.5?k:h};let h0=0,h1=0;if(w>.02&&(gnd||P.sit)){h0=H(a,0);h1=H(t,h0)}const h=max(h0,h1-.04),k=1-Math.exp(-dt*(mv>.5?16:11));S.fy[s]+=(h-S.fy[s])*k;const sl=Math.abs(h1-h0)<.12?atan2(h1-h0,.12):0;S.tilt[s]+=(max(-.5,min(.5,sl))-S.tilt[s])*k;T_.push(v6.clone().copy(a));lo=min(lo,S.fy[s]);
+ e('str',stride,10);e('ik',leg,leg?12:18);const sa=sin(P.a),ca=cos(P.a),w=S.ik,ds=sin(S.dir),dc=cos(S.dir);let lo=0;const T_=[];
+ LEG.forEach((L,s)=>{const a=MP[L[2]],t=MP[L[3]],H=(p,k)=>{const x=p.x*HS,z=p.z*HS,h=c.floor(P.x+x*ca+z*sa,P.z-x*sa+z*ca)-P.y;return h<-.55||h>.5?k:h};let h0=0,h1=0;if(w>.02&&(gnd||act&&leg)){h0=H(a,0);h1=H(t,h0)}const h=max(h0,h1-.04),k=1-Math.exp(-dt*(mv>.5?16:11));S.fy[s]+=(h-S.fy[s])*k;const sl=Math.abs(h1-h0)<.12?atan2(h1-h0,.12):0;S.tilt[s]+=(max(-.5,min(.5,sl))-S.tilt[s])*k;T_.push(v6.clone().copy(a));lo=min(lo,S.fy[s]);
   /* a foot that is down stays where it is, until it is lifted */
-  const K=S.lk[s],wx=P.x+(a.x*ca+a.z*sa)*HS,wz=P.z+(a.z*ca-a.x*sa)*HS;if(gnd&&w>.3&&t.y<4.5&&(st==='stop'||st==='start'||st==='land'||mv<.4)){if(!K.on){K.on=1;K.x=wx+K.ox;K.z=wz+K.oz}K.ox=K.x-wx;K.oz=K.z-wz;const l=Math.hypot(K.ox,K.oz),m=st==='move'?.13:.2;if(l>1.5)K.ox=K.oz=K.on=0;else if(l>m){K.ox*=m/l;K.oz*=m/l;K.x=wx+K.ox;K.z=wz+K.oz}}else{K.on=0;const q=Math.exp(-dt*9);K.ox*=q;K.oz*=q}});
- if(!P.sit)S.pel+=(max(lo,min(...S.fy))-S.pel)*(1-Math.exp(-dt*12));else S.pel*=1-min(1,dt*8);
+  const K=S.lk[s],wx=P.x+(a.x*ca+a.z*sa)*HS,wz=P.z+(a.z*ca-a.x*sa)*HS;if(gnd&&w>.3&&t.y<4.5&&(st==='stop'||st==='brake'||st==='start'||st==='land'||st==='hop'||st==='move'&&mv<.4||HAB.includes(st))){if(!K.on){K.on=1;K.x=wx+K.ox;K.z=wz+K.oz}K.ox=K.x-wx;K.oz=K.z-wz;const l=Math.hypot(K.ox,K.oz),m=st==='move'?.13:.2;if(l>1.5)K.ox=K.oz=K.on=0;else if(l>m){K.ox*=m/l;K.oz*=m/l;K.x=wx+K.ox;K.z=wz+K.oz}}else{K.on=0;const q=Math.exp(-dt*9);K.ox*=q;K.oz*=q}});
+ if(!act)S.pel+=(max(lo,min(...S.fy))-S.pel)*(1-Math.exp(-dt*12));else S.pel*=1-min(1,dt*8);
  const hx=MP[HI].x,hz=MP[HI].z,push=S.str-1,dn=(S.pel*w+S.dip)/HS;if(w>.02||Math.abs(S.dip)>.002){LP[HI].y+=dn-Math.abs(push)*3*w;for(let i=0;i<NM;i++)FKI(i);
-  LEG.forEach((L,s)=>{const t=T_[s],al=(t.x-hx)*ds+(t.z-hz)*dc;t.x+=al*push*ds;t.z+=al*push*dc;{const K=S.lk[s];t.x+=(K.ox*ca-K.oz*sa)*w/HS;t.z+=(K.ox*sa+K.oz*ca)*w/HS}t.y+=S.fy[s]*w/HS;if(P.sit)t.y=max(t.y,9);reach(L[0],L[1],L[2],t);const g=S.tilt[s]*w*(1-ss(12,26,t.y-S.fy[s]/HS));if(Math.abs(g)>.01)twist(BN[L[2]],q1.setFromAxisAngle(v1.set(1,0,0),-g))})}
+  LEG.forEach((L,s)=>{const t=T_[s],al=(t.x-hx)*ds+(t.z-hz)*dc;t.x+=al*push*ds;t.z+=al*push*dc;{const K=S.lk[s];t.x+=(K.ox*ca-K.oz*sa)*w/HS;t.z+=(K.ox*sa+K.oz*ca)*w/HS}t.y+=S.fy[s]*w/HS;reach(L[0],L[1],L[2],t);const g=S.tilt[s]*w*(1-ss(12,26,t.y-S.fy[s]/HS));if(Math.abs(g)>.01)twist(BN[L[2]],q1.setFromAxisAngle(v1.set(1,0,0),-g))})}
  /* hands on the ledge */
- const E=P.climb||P.edge;e('hand',E&&(!P.climb||P.climb.u<.55)&&(S.st==='edge'?S.f>9:1)?1:0,P.edge?9:12);if(E)S.E=E;if(S.hand>.02&&S.E){const E2=S.E;ARM.forEach((A,s)=>{const x=(s?-.2:.2),wx=E2.x+E2.nx*.07+E2.nz*x-P.x,wz=E2.z+E2.nz*.07-E2.nx*x-P.z;v6.set((wx*ca-wz*sa)/HS,(E2.top+.045-P.y)/HS,(wx*sa+wz*ca)/HS);v6.lerp(MP[A[2]],1-S.hand);reach(...A,v6)})}
+ const E=P.edge;e('hand',E&&S.f>9?1:0,E?9:16);if(E)S.E=E;if(S.hand>.02&&S.E){const E2=S.E;ARM.forEach((A,s)=>{const x=(s?-.2:.2),wx=E2.x+E2.nx*.07+E2.nz*x-P.x,wz=E2.z+E2.nz*.07-E2.nx*x-P.z;v6.set((wx*ca-wz*sa)/HS,(E2.top+.045-P.y)/HS,(wx*sa+wz*ca)/HS);v6.lerp(MP[A[2]],1-S.hand);reach(...A,v6)})}
  cloth(dt);
  for(let i=0;i<BONES.length;i++){BONES[i].quaternion.copy(LQ[i])}BONES[HI].position.copy(LP[HI]);
  if(S.gl>.05){const l=MP[bi('LeftHandMiddle1')],r=MP[bi('RightHandMiddle1')];GL.position.set((l.x+r.x)/2*HS,(l.y+r.y)/2*HS+.02,(l.z+r.z)/2*HS)}
