@@ -38,7 +38,7 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
   else if(up<.72){c=mix(mix(uR1,uR2,step(.5,fract(wp.y*.28+wob*.2))),uAsh*(.75+.25*step(.5,fract(wp.y*.17+wob*.2))),vU.y);}
   else{float b=sin(wp.x*.09+2.*sin(wp.z*.05))*sin(wp.z*.08+1.5*sin(wp.x*.06));if(b>.35)c*=vec3(1.18,1.1,.8);vec2 g=wp.xz*1.3,i=floor(g),o=fract(g)-h2(i)*.7-.15;mark=step(abs(o.x-o.y*.3),.05)*step(abs(o.y),.17)*step(.6,h2(i+7.).x);}}
  if(K==8.){vec3 g=wp*1.15,i=floor(g);vec3 o=fract(g)-.5;float r=h3(i);c*=r>.82?1.14:1.;mark=step(.7,r)*step(abs(length(o.xy+vec2(0.,.12))-.3),.05)*step(0.,o.y);}
- if(K==6.){float a=sin(vU.x*37.+sin(vU.y*9.+uT*3.)*1.2)+sin(vU.x*83.+vU.y*3.);float d=fract(vU.y*2.2+uT*.55+sin(vU.x*21.)*.3);c=a>.55||d>.86?vec3(1.):a>-.6?vec3(.55,.84,.98):vec3(.2,.6,.9);}
+ if(K==6.){float a=sin(vU.x*37.+sin(vU.y*9.+uT*3.)*1.2)+sin(vU.x*83.+vU.y*3.);float d=fract(vU.y*2.2+uT*.55+sin(vU.x*21.)*.3);bool au=c.r>c.b*1.5;c=a>.55||d>.86?(au?vec3(1.,.70,.20):vec3(1.)):a>-.6?(au?vec3(.98,.40,.035):vec3(.55,.84,.98)):(au?vec3(.66,.20,.012):vec3(.2,.6,.9));}
  if(K==7.){/* crust plates drift on the lava, their cracks breathe, and brighter streams run between them */
   vec2 m=vec2(vU.x,vU.y-uT*1.9);m.x+=sin(m.y*.13+uT*.3)*1.6+.5*sin(m.y*.37-uT*.8);m.y=m.y*.62+.45*sin(vU.x*.45+uT*.5);
   vec3 v=vor(m*.2);float lk=near*.65+.35,r=v.y,b=.5+.5*sin(uT*1.3+v.z*6.28);

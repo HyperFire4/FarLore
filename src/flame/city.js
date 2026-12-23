@@ -36,12 +36,13 @@ export const south=()=>{
  /* triumphal arch over the avenue */
  chunk(()=>at(0,H(0,-14)-.1,-14,0,M.triumph),1400);wall(0,-14,0,24,6);
  /* bridges over the lava river. The middle one carries four great beacons and rows of banners */
- let Yb;chunk(()=>{Yb=M.bridge(0,-136,L0+.12,-199,L1+.12,22,{arch:1.6,n:3})},1600);for(const s of[-1,1]){const x=s*10.6;for(let i=0;i<6;i++)rails(x,Yb(i/6),-136-63*i/6,x,Yb((i+1)/6),-136-63*(i+1)/6);
-  for(const t of[1/3,2/3]){const z=-136-63*t;chunk(()=>{box(ST1,2,s*13.6,Yb(t)-3,z,6,7,6.4);box(ST3,0,s*13.6,Yb(t)+.55,z,6.6,.5,7);M.beacon(s*13.7,Yb(t)+.7,z,1.4,17,4.4)},1300)}for(const t of[.1,.21,.44,.56,.79,.9])flag(s*9.7,-136-63*t,0,Yb(t)-.1)}
- for(const s of[-1,1]){let y;chunk(()=>{y=M.bridge(s*118,-138,H(s*118,-137)+.1,-199,L1+.1,9,{arch:2,n:2})},900);for(const e of[-1,1])for(let i=0;i<5;i++)rails(s*118+e*4.2,y(i/5),-138-61*i/5,s*118+e*4.2,y((i+1)/5),-138-61*(i+1)/5)}
+ const BB=[];let Yb;chunk(()=>{Yb=M.bridge(0,-136,L0+.12,-199,L1+.12,22,{arch:1.6,n:3})},1600);for(const s of[-1,1]){const x=s*10.6;for(let i=0;i<6;i++)rails(x,Yb(i*.148),-136-9.32*i,x,Yb((i+1)*.148),-136-9.32*(i+1));
+  for(const t of[1/3,2/3]){const z=-136-63*t;BB.push(()=>{box(ST1,2,s*13.6,Yb(t)-3,z,6,7,6.4);box(ST3,0,s*13.6,Yb(t)+.55,z,6.6,.5,7);M.beacon(s*13.7,Yb(t)+.7,z,1.4,17,4.4)})}for(const t of[.1,.21,.44,.56,.79])flag(s*9.7,-136-63*t,0,Yb(t)-.1)}
+ chunk(()=>BB.forEach(f=>f()),1300);
+ for(const s of[-1,1]){let y;const z0=RZ(s*118)+24,L=199+z0;chunk(()=>{y=M.bridge(s*118,z0,H(s*118,z0+1)+.1,-199,L1+.1,9,{arch:2,n:2})},900);for(const e of[-1,1])for(let i=0;i<5;i++)rails(s*118+e*4.2,y(i*.19),z0-L*.19*i,s*118+e*4.2,y((i+1)*.19),z0-L*.19*(i+1))}
  for(const s of[-1,1])obbs.push({x:s*118,z:-168,c:1,s:0,hx:6,hz:34,top:20,bot:-99,R:31,hard:0});obbs.push({x:0,z:-168,c:1,s:0,hx:18,hz:35,top:20,bot:-99,R:37,hard:0});
  /* embankment along the river, with railings */
- for(const e of[-1,1])for(let x=-226;x<226;x+=8){const X=x+4;if(abs(X)<20||abs(abs(X)-118)<9)continue;const z0=RZ(x)+e*20.6,z1=RZ(x+8)+e*20.6;rails(x,H(x,z0)-.05,z0,x+8,H(x+8,z1)-.05,z1);if(((x+226)/8|0)%4===1)lamp(X,RZ(X)+e*22.6)}
+ for(const e of[-1,1])for(let x=-226;x<226;x+=8){const X=x+4;if(abs(X)<20||e<0&&abs(X)<42||abs(abs(X)-118)<9)continue;const z0=RZ(x)+e*20.6,z1=RZ(x+8)+e*20.6;rails(x,H(x,z0)-.05,z0,x+8,H(x+8,z1)-.05,z1);if(((x+226)/8|0)%4===1)lamp(X,RZ(X)+e*22.6)}
  /* small squares with fountains where the lanes cross */
  for(const s of[-1,1])for(const z of[-62]){chunk(()=>M.fountain(s*118,H(s*118,z)-.1,z,.82,3),500);solid.push({x:s*118,z,r:4.2,top:20,bot:-99,hard:0})}
  for(let z=-26;z>-128;z-=13)for(const s of[-1,1]){((z+26)/13)%2?flag(s*8,z):fireBowl(s*8,z,1)}
@@ -49,7 +50,7 @@ export const south=()=>{
 export const plaza=()=>{const y=L1;
  chunk(()=>at(0,y,-256,0,()=>{for(let i=0;i<3;i++)put(new T.CylinderGeometry(13.6-i*.7,13.6-i*.7,1.4,40),i%2?ST2:ST1,2,M4(0,-.5+i*.34,0));put(lathe([[11.4,0],[11.4,1.6],[10.9,1.9],[10.3,1.8],[10.3,.6],[0,.6]],40),ST1,2,M4(0,.4,0));soft(()=>put(new T.CylinderGeometry(10.35,10.35,.05,40),'#7fdcf0',14,M4(0,1.6,0)));put(lathe([[5,0],[5,2],[4.2,2.4],[3.9,5.6],[4.6,6],[4.6,6.6],[0,6.6]],10,1),ST1,2,M4(0,.4,0));for(let i=0;i<5;i++)M.panel(sin((i+.5)/5*TAU)*3.85,3.2,cos((i+.5)/5*TAU)*3.85,2.4,2.6,(i+.5)/5*TAU);for(let i=0;i<10;i++){const a=i/10*TAU,h=2.8;soft(()=>{const g=new T.PlaneGeometry(.9,1,2,10),p=g.attributes.position;for(let j=0;j<p.count;j++){const t=.5-p.getY(j);p.setXYZ(j,p.getX(j),h+2.2*t-5.8*t*t+.3,4.6+t*4.4)}g.computeVertexNormals();put(g,'#bff0ff',6,M4(0,0,0,[1,1,1],[0,a,0]))})}
   put(lathe([[4.3,-.4],[4.3,.45],[4,.6],[0,.6]],16,1),GOLD,10,M4(0,7,0));}),1000);M.king(0,y+7.6,-256,1);solid.push({x:0,z:-256,r:14,top:40,bot:-99,hard:0});
- for(const s of[-1,1]){chunk(()=>M.fountain(s*30,y-.1,-228,1.15,3),700);chunk(()=>M.fountain(s*30,y-.1,-284,1.15,3),700);for(const z of[-228,-284])solid.push({x:s*30,z,r:6,top:20,bot:-99,hard:0});for(const z of[-206,-300])chunk(()=>M.beacon(s*22,y,z,1.7,24,5),1400);for(const z of[-206,-300])solid.push({x:s*22,z,r:3.4,top:40,bot:-99,hard:0});
+ for(const s of[-1,1]){chunk(()=>{for(const z of[-228,-284])M.fountain(s*30,y-.1,z,1.15,3)},700);for(const z of[-228,-284])solid.push({x:s*30,z,r:6,top:20,bot:-99,hard:0});for(const z of[-300])chunk(()=>M.beacon(s*22,y,z,1.7,24,5),1400);for(const z of[-300])solid.push({x:s*22,z,r:3.4,top:40,bot:-99,hard:0});
   for(const z of[-240,-272])fireBowl(s*19,z,1.2)}
  /* cathedral in the west, arena in the east */
  at(-158,y-.05,-258,PI/2,M.cathedral);obbs.push({x:-160,z:-258,c:0,s:1,hx:32,hz:36,top:90,bot:-99,R:48,hard:0});

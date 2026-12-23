@@ -35,4 +35,4 @@ export const makeHomes=()=>{const L=[
  {w:9,d:8,f:3,front:'arcade',bay:1,top:'hip',vine:1},{w:10,d:8,f:2,front:'shop',balc:1,top:'hip',aw:'#dc2419'},{w:8,d:8,f:3,front:'door',top:'terrace',glass:1,vine:-1},{w:11,d:9,f:3,front:'arcade',balc:1,top:'hip',glass:1},
  {w:9,d:9,f:2,front:'door',bay:1,top:'dome'},{w:10,d:8,f:3,front:'shop',balc:1,top:'terrace',aw:'#1c8f95',vine:1},{w:7.6,d:7.6,f:4,front:'door',top:'hip',glass:1},{w:12,d:9,f:2,front:'arcade',balc:1,top:'terrace',vine:-1},
  {w:8.6,d:8,f:3,front:'shop',bay:1,top:'hip',aw:'#e04a22',vine:-1},{w:10,d:10,f:3,front:'arcade',top:'dome',glass:1,balc:1}];
- return L.map((o,i)=>{o.wall=WALL[i%WALL.length];o.trim=i%3===0?TEAL:i%3===1?RED:GOLD2;o.roof=CLAY[i%4];const v=mkVar(()=>mansion(o),far(o),95,1100);v.o=o;return v})};
+ return L.map((o,i)=>{o.wall=WALL[i%WALL.length];o.trim=i%3===0?TEAL:i%3===1?RED:GOLD2;o.roof=CLAY[i%4];const v=mkVar(()=>mansion(o),far(o),80,1100);v.o=o;return v})};

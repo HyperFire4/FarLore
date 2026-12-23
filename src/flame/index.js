@@ -15,6 +15,7 @@ import {makeBeasts,moveBeasts} from './beasts.js';
 import {loadStatues,freeStatues} from './statues.js';
 import {loadWorks,freeWorks} from './works.js';
 import * as W from './colossal.js';
+import {cityWall} from './walls.js';
 import {observatory,moveSun} from './observatory.js';
 const load=()=>Promise.all([loadStatues(),loadWorks()]),ready=load();ready.catch(()=>{});
 
@@ -26,14 +27,14 @@ const TIMES=[
 const c=(r,g,b)=>new T.Color().setRGB(r,g,b);
 const LOOK={pave1:c(.86,.66,.40),pave2:c(.72,.50,.28),rock1:c(.60,.23,.09),rock2:c(.46,.15,.06),ash:c(.13,.075,.09)};
 const near=(x,z,r)=>hypot(P.x-x,P.z-z)<r;
-const name=()=>near(0,38,30)?'Portal terrace':P.z>76?'Dragon harbour':near(L.TEMPLE.x-40,L.TEMPLE.z,84)&&P.x>L.TEMPLE.x0?'Dragon dance temple':P.x>264&&near(L.SPIRE.x,L.SPIRE.z,92)?'Phoenix nest spire':near(L.SUN.x,L.SUN.z,46)?'Sun observatory':near(-264,-306,30)||near(L.GIANT.x,L.GIANT.z,56)?'Lava fall colossus':abs(P.x)<14&&P.z<-134&&P.z>-194?'Grand lava bridge':near(0,-256,60)?'Royal plaza':near(-158,-258,52)?'Flame cathedral':near(156,-264,48)?'Lava arena':abs(P.x)<50&&P.z<-308&&P.z>-374?'Goddess gate':near(-172,-431,46)?'Phoenix terrace':near(172,-424,48)?'Golden springs':P.z<-486&&abs(P.x)<130&&P.z>-660?'Royal palace':near(L.VOL.x,L.VOL.z,300)?'The volcano':P.z<-344?'Upper city':P.z<-180?'Plaza quarter':abs(P.x)<34?'Avenue of fire kings':P.x<0?'Merchants quarter':'Gardens quarter';
+const name=()=>near(0,38,30)?'Portal terrace':P.z>76?'Dragon harbour':near(L.TEMPLE.x-40,L.TEMPLE.z,84)&&P.x>L.TEMPLE.x0?'Dragon dance temple':P.x>264&&near(L.SPIRE.x,L.SPIRE.z,92)?'Phoenix nest spire':near(L.SUN.x,L.SUN.z,46)?'Sun observatory':near(-264,-306,30)||near(L.GIANT.x,L.GIANT.z,56)?'Lava fall colossus':abs(P.x)<14&&P.z<-134&&P.z>-194?'Grand lava bridge':near(0,L.WALL.z,30)&&P.z<-184&&P.z>-210?'Sun gate':abs(P.z-L.WALL.z)<8&&abs(P.x)<252?'City wall':near(0,-256,60)?'Royal plaza':near(-158,-258,52)?'Flame cathedral':near(156,-264,48)?'Lava arena':abs(P.x)<50&&P.z<-308&&P.z>-374?'Goddess gate':near(-172,-431,46)?'Phoenix terrace':near(172,-424,48)?'Golden springs':P.z<-486&&abs(P.x)<130&&P.z>-660?'Royal palace':near(L.VOL.x,L.VOL.z,300)?'The volcano':P.z<-344?'Upper city':P.z<-180?'Plaza quarter':abs(P.x)<34?'Avenue of fire kings':P.x<0?'Merchants quarter':'Gardens quarter';
 
 /* each step: what to say, and the work */
 export const STEPS=[
  ['Raising the island',()=>{reseed(77);begin({H:L.H,paved:L.paved,WATER:L.WATER});L.fillLand(0,190)}],['Raising the island',()=>L.fillLand(190,380)],['Waking the volcano',()=>L.fillLand(380,L.GR.nz)],
  ['Waking the volcano',()=>{N.drawGround();N.drawSea();N.drawLava()}],
  ['Carving the statues',()=>ready.catch(load)],['Cutting the stone',C.designs],['Paving the avenue',C.south],['Lighting the plaza',C.plaza],['Raising the goddess',C.cliff],['Gilding the palace',()=>{C.upper();freeStatues()}],['Waking the stone dragons',W.harbour],['Climbing to the temple',()=>{W.temple();W.spire()}],['Carving the giant',W.giant],['Crowning the fire kings',()=>{W.kings();observatory()}],
- ['Opening the houses',C.city],['Planting the gardens',C.green],['Calling the phoenixes',()=>{makeBeasts();freeWorks();N.cityFires();N.drawSplash();N.drawSmoke();N.drawEmbers();finishVars()}],
+ ['Raising the city wall',cityWall],['Opening the houses',C.city],['Planting the gardens',C.green],['Calling the phoenixes',()=>{makeBeasts();freeWorks();N.cityFires();N.drawSplash();N.drawSmoke();N.drawEmbers();finishVars()}],
  ['Opening the gates',()=>{finishBodies();finishLeaves();
   const ground=(x,z)=>L.H(x,z);
   finish({id:'flame',title:'Flame Kingdom',land:{H:L.H,paved:L.paved,WATER:L.WATER},times:TIMES,look:LOOK,spots:FLAME,arrive:FLAME[0],ground,name,lava:L.lava,lampI:5,portals:[{...C.PORTAL,to:'town'}],

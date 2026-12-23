@@ -29,9 +29,11 @@ BONES[bi('Neck')].position.y-=1;BONES[bi('Head')].position.y-=3.1;
 const LQ=BN.map(()=>new T.Quaternion()),MQ=BN.map(()=>new T.Quaternion()),MP=BN.map(()=>V(0,0,0)),LP=BONES.map(b=>b.position.clone()),HI=bi('Hips'),HEADI=bi('Head');BONES.forEach((b,i)=>{LQ[i].copy(b.quaternion);TQ[i].copy(b.quaternion)});
 /* read a clip at frame f with a smooth curve through four frames, and add it with weight w */
 const acc=new Float64Array(NV*4),hp=[0,0,0],vq=[0,0,0,0];
-const sample=(c,f,w,loop)=>{if(w<=.001)return;const n=c.n,at=i=>loop?((i%n)+n)%n:max(0,min(n-1,i));if(!loop)f=max(0,min(n-1,f));const a=floor(f),k=f-a,I=[at(a-1),at(a),at(a+1),at(a+2)],k2=k*k,k3=k2*k,B=[(-k3+2*k2-k)/2,(3*k3-5*k2+2)/2,(-3*k3+4*k2+k)/2,(k3-k2)/2],q=c.q,M=NV*4,A1=I[1]*M;
- for(let i=0;i<M;i+=4){vq[0]=vq[1]=vq[2]=vq[3]=0;for(let m=0;m<4;m++){const A=I[m]*M+i;let s=0;if(m!==1)for(let j=0;j<4;j++)s+=q[A1+i+j]*q[A+j];const b=s<0?-B[m]:B[m];for(let j=0;j<4;j++)vq[j]+=q[A+j]*b}let r=0;for(let j=0;j<4;j++)r+=vq[j]*acc[i+j];const g=(r<0?-w:w)/32767;for(let j=0;j<4;j++)acc[i+j]+=vq[j]*g}
- for(let j=0;j<3;j++){let v=0;for(let m=0;m<4;m++)v+=c.h[I[m]*3+j]*B[m];hp[j]+=v*w}};
+/* part: 1 the back and arms only, 2 everything else */
+const ARMB=MV.map(i=>/Spine|Shoulder|Arm|Hand/.test(BN[i]));
+const sample=(c,f,w,loop,part)=>{if(w<=.001)return;const n=c.n,at=i=>loop?((i%n)+n)%n:max(0,min(n-1,i));if(!loop)f=max(0,min(n-1,f));const a=floor(f),k=f-a,I=[at(a-1),at(a),at(a+1),at(a+2)],k2=k*k,k3=k2*k,B=[(-k3+2*k2-k)/2,(3*k3-5*k2+2)/2,(-3*k3+4*k2+k)/2,(k3-k2)/2],q=c.q,M=NV*4,A1=I[1]*M;
+ for(let i=0;i<M;i+=4){if(part&&ARMB[i>>2]!==(part===1))continue;vq[0]=vq[1]=vq[2]=vq[3]=0;for(let m=0;m<4;m++){const A=I[m]*M+i;let s=0;if(m!==1)for(let j=0;j<4;j++)s+=q[A1+i+j]*q[A+j];const b=s<0?-B[m]:B[m];for(let j=0;j<4;j++)vq[j]+=q[A+j]*b}let r=0;for(let j=0;j<4;j++)r+=vq[j]*acc[i+j];const g=(r<0?-w:w)/32767;for(let j=0;j<4;j++)acc[i+j]+=vq[j]*g}
+ if(part!==1)for(let j=0;j<3;j++){let v=0;for(let m=0;m<4;m++)v+=c.h[I[m]*3+j]*B[m];hp[j]+=v*w}};
 /* jumps: takeoff, highest point, touchdown and end, in frames; then the step they start from and end in */
 const JUMP={leap:[1.5,10,18.5,22,.9,.47],hurdle:[12,21,32,36,.4,.55],hop:[23,31,39.5,56,0,.3]};
 const hipY=(c,f)=>{f=max(0,min(c.n-1.001,f));const a=floor(f);return mix(c.h[a*3+1],c.h[a*3+4],f-a)};
@@ -94,7 +96,7 @@ const animate=(dt,sp,c)=>{const S=AS,e=(k,t,r)=>S[k]+=(t-S[k])*(1-Math.exp(-dt*r
  acc.fill(0);hp[0]=hp[1]=hp[2]=0;f=S.f;let stride=1,leg=1;const st=S.st,C=CLIP[st+(S.m?'M':'')]||CLIP[st];S.mvd=ss(.05,.8,v);{const T3=[['mw',S.mvd],['rw',ss(1.9,3.3,v)],['qw',ss(4.8,8.4,v)]];if(st!=='move'||S.jolt===1)for(const[k,t]of T3){S[k]=t;S[k+'v']=0}else for(const[k,t]of T3){const y=17,a=S[k]-t,b=S[k+'v']+a*y,x=Math.exp(-y*dt);S[k]=t+(a+b*dt)*x;S[k+'v']=(S[k+'v']-b*y*dt)*x}}const mv=max(0,min(1,S.mw)),rn=max(0,min(1,S.rw)),qn=max(0,min(1,S.qw));
  if(act){S.f=act.f;sample(C,S.f,1,act.loop);hp[0]-=act.x||0;hp[2]-=act.z||0;hp[1]-=act.y||0;leg=act.leg??1}
  else if(st==='move'){/* one step length for the mix of walk, run and sprint, then as many steps as the speed needs */
-  const W=CLIP.walk,Q=CLIP.run,Z=CLIP.sprint,L=mix(WS*W.d,mix(RS*Q.d,QS*Z.d,qn),rn),n=mix(1/W.d,mix(1/Q.d,1/Z.d,qn),rn),x=max(.3,v/(L*n));stride=mix(1,max(.75,min(1.24,x**.5)),mv);S.ph+=dt*max(v,.3*L*n)/(L*stride)*(c.back?-1:1);S.it+=dt*CLIP.idle.fps;sample(CLIP.idle,S.it,1-mv,1);sample(W,S.ph*W.n,mv*(1-rn),1);sample(Q,S.ph*Q.n,mv*rn*(1-qn),1);sample(Z,S.ph*Z.n,mv*rn*qn,1);leg=mix(1,.55,rn)}
+  const W=CLIP.walk,Q=CLIP.run,Z=CLIP.sprint,L=mix(WS*W.d,mix(RS*Q.d,QS*Z.d,qn),rn),n=mix(1/W.d,mix(1/Q.d,1/Z.d,qn),rn),x=max(.3,v/(L*n));stride=mix(1,max(.75,min(1.24,x**.5)),mv);S.ph+=dt*max(v,.3*L*n)/(L*stride)*(c.back?-1:1);S.it+=dt*CLIP.idle.fps;sample(CLIP.idle,S.it,1-mv,1);sample(W,S.ph*W.n,mv*(1-rn),1);sample(Q,S.ph*Q.n,mv*rn*(1-qn),1);/* the sprint clip rolls the shoulders and folds the arms across the chest, so back and arms keep the swing of the run */sample(Z,S.ph*Z.n,mv*rn*qn,1,2);sample(Q,S.ph*Q.n,mv*rn*qn,1,1);leg=mix(1,.55,rn)}
  else if(st==='start'){S.z0+=sp*dt/HS;let g=f;while(g<C.n-1&&hipZ(C,g)-C.h[2]<S.z0*.92)g+=.25;S.f=max(f+fr*.7,min(g,f+fr*2.4));sample(C,S.f,1);hp[2]=0}
  else if(st==='stop'||st==='brake'){const t=1-min(1,c.left/max(.02,S.z0)),e=st==='brake'?21:C.n-1,a=st==='brake'?hipZ(C,1):0,Z=mix(a,hipZ(C,e),t);let g=f;while(g<e&&hipZ(C,g)<Z)g+=.25;S.f=max(f+fr*(st==='brake'?.7:.85),min(g,f+fr*2.2));sample(C,S.f,1);hp[2]=0}
  else if(JUMP[st]){const J=JUMP[st];if(P.wind>0)S.f=max(f,mix(22.5,16,min(1,P.wind/.14)));
@@ -117,7 +119,7 @@ const animate=(dt,sp,c)=>{const S=AS,e=(k,t,r)=>S[k]+=(t-S[k])*(1-Math.exp(-dt*r
  e('dir',c.side||0,9);if(Math.abs(S.dir)>.02)LQ[HI].premultiply(q1.setFromAxisAngle(v1.set(0,1,0),S.dir));
  for(let i=0;i<NM;i++)FKI(i);
  if(Math.abs(S.dir)>.02)twist('Spine',q1.setFromAxisAngle(v1.set(0,1,0),-S.dir));
- e('ap',air&&!P.gl&&P.wind<=0?(P.vy>0?-.13*min(1,P.vy/7):.17*min(1,-P.vy/8)):0,9);const curl=S.ap-max(-.2,min(.05,S.dip))*1.5;if(Math.abs(curl)>.004)for(const n of['Spine','Spine1'])twist(n,q1.setFromAxisAngle(v1.set(1,0,0),curl*.5));
+ e('ap',air&&!P.gl&&P.wind<=0?(P.vy>0?-.13*min(1,P.vy/7):.17*min(1,-P.vy/8)):0,9);const curl=S.ap-max(-.2,min(.05,S.dip))*1.5+(st==='move'?.12*qn*rn*gnd:0);if(Math.abs(curl)>.004)for(const n of['Spine','Spine1'])twist(n,q1.setFromAxisAngle(v1.set(1,0,0),curl*.5));
  /* eyes on the road: the head stays level and steady while the shoulders work */
  e('gz',(st==='move'?mv*mix(.35,.8,rn):JUMP[st]?.6:0)*(1-S.gl),8);if(S.gz>.02){v6.set(0,0,1).applyQuaternion(q2.copy(MQ[HEADI]).multiply(q3.copy(BQ[HEADI]).invert()));const a=Math.asin(max(-1,min(1,v6.y)))-(JUMP[st]&&P.vy<0?-.16:-.04),b=atan2(v6.x,v6.z);for(const[n,k]of[['Neck',.4],['Head',.6]]){twist(n,q1.setFromAxisAngle(v1.set(1,0,0),a*k*S.gz));twist(n,q1.setFromAxisAngle(v1.set(0,1,0),-b*k*S.gz))}}
  if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-pit*.36,0,0)));
