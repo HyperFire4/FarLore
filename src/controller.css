@@ -24,7 +24,8 @@ button[aria-pressed=true]{background:var(--gold)}
 #lat{opacity:.8;font-size:13px}
 #btns{position:fixed;right:calc(var(--r) + 8px);bottom:calc(var(--b) + 12px);display:flex;gap:20px;align-items:flex-end}
 #btns button{border-radius:50%;border-width:4px;padding:0;touch-action:none}
-#bView{width:76px;height:76px;background:#6fd0ff;box-shadow:0 5px 0 var(--ink);font-size:17px}
+#bView,#bSit{width:76px;height:76px;background:#6fd0ff;box-shadow:0 5px 0 var(--ink);font-size:17px}
+#bSit{background:#ffd23f}
 #bJump{width:118px;height:118px;background:var(--roof);color:#fff;font:400 23px/1 "Lemon";box-shadow:0 7px 0 var(--ink);text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #bJump.glide{background:#2fb04a}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d2eb0}
@@ -43,4 +44,4 @@ button:disabled{opacity:.6}
 :focus-visible{outline:4px solid #6fd0ff;outline-offset:2px}
 @media(orientation:portrait){#top{flex-wrap:wrap}#stat{flex:1 0 100%}#rot{display:block}#move,#look{width:50%}#ring{top:62%}#btns{flex-direction:column;align-items:flex-end;bottom:calc(var(--b) + 26px)}#move .lbl{padding:0 10px}}
 @media(max-width:720px) and (orientation:landscape){#top button{padding:0 10px}#lat{display:none}}
-@media(max-height:330px){#bJump{width:96px;height:96px;font-size:19px}#bView{width:66px;height:66px}#ring{width:116px;height:116px;margin:-58px}}
+@media(max-height:330px){#bJump{width:96px;height:96px;font-size:19px}#bView,#bSit{width:66px;height:66px}#ring{width:116px;height:116px;margin:-58px}}

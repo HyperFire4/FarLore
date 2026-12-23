@@ -2,7 +2,7 @@
 import {ST,key,touchStick,gamepad} from './world/state.js';
 const $=i=>document.getElementById(i),{min,max,hypot,abs,sign}=Math;
 /* actions are filled in by main.js once the game is ready */
-export const act={jump(){},view(){},time(){},menu(){},start(){},move(){},press(){}};
+export const act={jump(){},sit(){},view(){},time(){},menu(){},start(){},move(){},press(){}};
 export const look=(dx,dy)=>{if(ST.mode!=='play'||ST.open)return;ST.yaw-=dx*.005*ST.sens;ST.pitch=min(ST.FPV?1.4:1.2,max(ST.FPV?-1.3:-.6,ST.pitch+dy*.004*ST.sens*(ST.flip?-1:1)));ST.lookT=0};
 const playing=()=>ST.mode==='play'&&!ST.open;
 
@@ -15,7 +15,7 @@ export function initInput(){
     if(/BUTTON|INPUT|A/.test(document.activeElement?.tagName))document.activeElement.blur();
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
     key[e.code]=1;if(e.repeat)return;
-    if(e.code==='Space')act.jump();if(e.code==='KeyV')act.view();if(e.code==='KeyT')act.time();if(e.code==='KeyC')ST.walkOn=!ST.walkOn});
+    if(e.code==='Space')act.jump();if(e.code==='KeyV')act.view();if(e.code==='KeyE')act.sit();if(e.code==='KeyT')act.time();if(e.code==='KeyC')ST.walkOn=!ST.walkOn});
   addEventListener('keyup',e=>{key[e.code]=0});
   addEventListener('blur',()=>{for(const k in key)key[k]=0});
   c.onpointerdown=e=>{if(!playing())return;document.activeElement?.blur();c.setPointerCapture(e.pointerId);
@@ -25,7 +25,7 @@ export function initInput(){
     else if(drag&&e.pointerId===drag.id){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}};
   c.onpointerup=c.onpointercancel=e=>{if(e.pointerId===sid){sid=null;touchStick.on=false;$('stick').hidden=true}else if(drag&&e.pointerId===drag.id)drag=ST.drag=null};
   c.addEventListener('wheel',e=>{e.preventDefault();if(playing())ST.zoom=min(2.6,max(.5,ST.zoom*(1+e.deltaY*.001)))},{passive:false});
-  $('jump').onpointerdown=e=>{e.preventDefault();act.jump()};
+  $('jump').onpointerdown=e=>{e.preventDefault();act.jump()};$('sit').onpointerdown=e=>{e.preventDefault();act.sit()};
 }
 
 /* Xbox, PlayStation and other gamepads plugged into this device */
@@ -38,5 +38,6 @@ export function pollGamepad(dt){
   look(dead(g.axes[2]||0)*620*dt,dead(g.axes[3]||0)*480*dt);
   const go=edge('a',b(0)),up=edge('u',b(12)||(!playing()&&gamepad.mz<-.6)),dn=edge('d',b(13)||(!playing()&&gamepad.mz>.6));
   if(playing()){if(go)act.jump()}else{if(go)act.press();if(up)act.move(-1);if(dn)act.move(1)}
-  if(edge('y',b(3)))act.view();if(edge('x',b(2))&&playing())act.time();if(edge('s',b(9)||(b(1)&&!playing())))act.menu();
+  if(edge('y',b(3)))act.view();if(edge('x',b(2))&&playing())act.time();if(edge('b',b(1))&&playing())act.sit();
+  if(edge('s',b(9)||(b(1)&&!playing())))act.menu();
 }

@@ -60,7 +60,8 @@ Optional: for faster direct links on strict networks, add TURN details as enviro
 | `src/world/trees.js`, `rootbridges.js`, `ships.js` | Great trees, root bridges, flying ships and sky |
 | `src/world/hero.js`, `animation.js` | The main character |
 | `src/world/walk.js` | Walking, swimming, gliding and the camera |
-| `public/hero-anim.json` | Idle, walk and run motion, converted from Mixamo |
+| `src/world/moves.js` | Holding an edge, climbing out of water, sitting |
+| `public/hero-anim.json` | All the character's motion, converted from Mixamo by `tools/animation` |
 
 ## Credits
 

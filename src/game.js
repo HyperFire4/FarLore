@@ -1,9 +1,11 @@
 /* The running game: builds the world, draws every frame, and offers simple actions to the menus and controllers */
 import './world/index.js';
-import {ST,P,intent} from './world/state.js';
+import {ST,P,intent,key} from './world/state.js';
 import {R,S,cam,sun} from './world/ink.js';
 import {leafFi} from './world/kit.js';
+import {AS} from './world/animation.js';
 import {step,warp,jump as hop,setView,size,SPOT as TOWN,ground} from './world/walk.js';
+import {sit as tryout} from './world/moves.js';
 import {A,has,swap,abort,spec} from './world/region.js';
 import {TIMES,COL,NUM,now} from './world/palette.js';
 import {FLAME,REGIONS} from './places.js';
@@ -18,6 +20,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem('farlore.'+k))}ca
 export {store};
 
 export const jump=()=>{if(ST.mode==='play'&&!ST.open)hop()};
+export const sit=()=>ST.mode!=='play'||ST.open||P.gl||!P.gr?null:tryout();
 export const toggleView=()=>{if(ST.mode==='play'){setView(!ST.FPV);ST.onView?.()}};
 export const setTime=t=>{ST.auto=t==='auto';ST.clock=0;if(!ST.auto)ST.tod=+t;ST.onTime?.()};
 export const nextTime=()=>setTime((ST.tod+1)%3);
@@ -62,4 +65,4 @@ let last=0;
 export const frame=ms=>{if(busy)return;pollGamepad(Math.min(.05,ms/1000));step(Math.min(.05,ms/1000));ST.onFrame?.();R.render(S,cam)};
 const loop=n=>{const ms=Math.max(0,n-last);last=n;frame(ms);watch(ms);requestAnimationFrame(loop)};
 export const run=()=>{size();goHome();frame(16);if(!window.HOLD)requestAnimationFrame(n=>{last=n;loop(n)})};
-if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={ST,P,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,intent,setView,setTime,nextShot};
+if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={ST,P,key,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,sit,AS,intent,setView,setTime,nextShot};

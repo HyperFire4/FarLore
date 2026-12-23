@@ -15,7 +15,7 @@ function hear(d){if(!d||typeof d!=='object')return;
   if(d.t==='pong'){const ms=Math.round(performance.now()-d.ts);$('lat').textContent=`${direct()?'direct':'relay'} ${ms} ms`}
   if(d.t==='buzz')tap(clamp(+d.ms||60,10,200));
   if(d.t==='hello'||d.t==='state'){if(d.place)$('place').textContent=d.place;$('start').hidden=d.mode!=='home'}
-  if(d.t==='state'){const b=$('bJump');b.textContent=['Jump','Glide','Let go'][d.air]||'Jump';b.classList.toggle('glide',d.air===1)}
+  if(d.t==='state'){const b=$('bJump');b.textContent=['Jump','Glide','Let go','Climb','Stand'][d.air]||'Jump';b.classList.toggle('glide',d.air===1)}
   if(d.t==='hello'&&Array.isArray(d.spots)){const s=$('spots');s.replaceChildren(...d.spots.slice(0,40).map((n,i)=>{const b=document.createElement('button');b.textContent=String(n);b.onclick=()=>{send({t:'travel',i});s.hidden=true;tap()};return b}));$('bTravel').hidden=!d.spots.length}}
 function link(){linked=true;$('dot').classList.add('ok');$('gate').hidden=true;$('err').textContent='';$('bGo').disabled=false;awake()}
 function gate(t){linked=false;$('dot').classList.remove('ok');$('gate').hidden=false;$('err').textContent=t;$('bGo').disabled=false}
@@ -53,7 +53,7 @@ const gyro=e=>{const r=e.rotationRate;if(!r)return;const a=screen.orientation?.a
 $('bTilt').onclick=async()=>{if(!tilt&&typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)try{if(await DeviceMotionEvent.requestPermission()!=='granted')return}catch(e){return}tilt=!tilt;$('bTilt').setAttribute('aria-pressed',tilt);(tilt?addEventListener:removeEventListener)('devicemotion',gyro);tap()};
 /* ---- buttons ---- */
 const press=(i,f)=>{const b=$(i);b.onpointerdown=e=>{e.preventDefault();grab(b,e.pointerId);b.classList.add('down');tap();f()};b.onpointerup=b.onpointercancel=()=>b.classList.remove('down')};
-press('bJump',()=>send({t:'jump'}));press('bView',()=>send({t:'view'}));
+press('bJump',()=>send({t:'jump'}));press('bView',()=>send({t:'view'}));press('bSit',()=>send({t:'sit'}));
 $('bTime').onclick=()=>{send({t:'time'});tap()};$('bMenu').onclick=()=>{send({t:'menu'});tap()};$('bTravel').onclick=()=>{$('spots').hidden=!$('spots').hidden;tap()};$('bStart').onclick=()=>{send({t:'start'});$('start').hidden=true;tap(20);full()};
 
 /* ---- sending. Nothing is sent while idle, except a small sign of life ---- */

@@ -23,6 +23,7 @@ function receive(d,via){
     case'in':phone.mx=clamp(num(d.mx),-1,1);phone.mz=clamp(num(d.mz),-1,1);phone.run=!!d.run;lastIn=performance.now();if(d.lx||d.ly)look(clamp(num(d.lx),-400,400),clamp(num(d.ly),-400,400));break;
     case'jump':act.jump();break;
     case'view':act.view();break;
+    case'sit':act.sit();break;
     case'time':act.time();break;
     case'menu':act.menu();break;
     case'start':act.start();break;
@@ -30,12 +31,12 @@ function receive(d,via){
     case'travel':hooks.travel?.(num(d.i)|0);break}}
 
 /* tell the phone what is happening, so its buttons and place name stay right */
-let told='';
+const airOf=()=>P.edge?3:P.sit?4:P.gr?0:P.gl?2:1;let told='';
 setInterval(()=>{if(!on)return;
   if(performance.now()-lastIn>900)drop();                                           /* signal lost: stop walking */
   if(direct()&&performance.now()-directAt>6000){const c=conn;conn=null;try{c.close()}catch(e){}relayAt=-1e9}   /* phone locked, closed or out of range */
   if(!direct()&&performance.now()-relayAt>6000){status(false);return}
-  const s=[ST.mode,ST.place,P.gr?0:P.gl?2:1].join('|');if(s!==told){told=s;send({t:'state',mode:ST.mode,place:ST.place,air:P.gr?0:P.gl?2:1})}},120);
+  const s=[ST.mode,ST.place,airOf()].join('|');if(s!==told){told=s;send({t:'state',mode:ST.mode,place:ST.place,air:airOf()})}},120);
 export const buzz=ms=>send({t:'buzz',ms});
 export const announce=()=>send(hello());
 

@@ -48,7 +48,7 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
 (async()=>{
   await Promise.race([document.fonts.load('80px Lemon'),new Promise(r=>setTimeout(r,1500))]);await paint();
   G=await import('./game.js');
-  Object.assign(act,{jump:G.jump,view:G.toggleView,time:()=>{if(ST.mode==='play'){G.nextTime();toast(G.TIMES_OF_DAY[ST.tod])}},menu:()=>{if(ST.open)close();else if(ST.mode==='play')open()},start:()=>{if(ST.mode==='home')play()}});
+  Object.assign(act,{jump:G.jump,sit:()=>{if(G.sit()===false)toast('Nothing to sit on here. Try a bench, a step or a low wall.')},view:G.toggleView,time:()=>{if(ST.mode==='play'){G.nextTime();toast(G.TIMES_OF_DAY[ST.tod])}},menu:()=>{if(ST.open)close();else if(ST.mode==='play')open()},start:()=>{if(ST.mode==='home')play()}});
   $('hTime').onclick=e=>{G.nextTime();e.currentTarget.blur()};$('hView').onclick=e=>{G.toggleView();e.currentTarget.blur()};
   ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
   ST.onCut=swap=>{const w=$('wipe');w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>{if(ST.mode==='home')swap()},470)};
