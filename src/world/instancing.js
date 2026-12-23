@@ -6,21 +6,24 @@ import {PI,sin,cos,min,max,hypot,rnd,rr,pick,V} from './palette.js';
 import {PZ,TREES,H} from './land.js';
 import {trail} from './wild.js';
 import {cam,sun,mat,inkM} from './ink.js';
-import {inkShell,softMap,M4,put,box,flat,clump,imesh,fwd,greens,FOL,put16,grow} from './kit.js';
+import {inkShell,softMap,M4,put,box,flat,clump,imesh,fwd,greens,FOL,put16,grow,view} from './kit.js';
 import {lamps,block,wall} from './solids.js';
+import {coarse,farInk} from './far.js';
 import {tree,RO,RC,LD,house,tower,pavilion,lantern} from './blocks.js';
 
 /* =============== INSTANCED BUILDINGS: a few designs, placed many times =============== */
 const buildGeo=f=>{const o=ST.bin,b=ST.base,id=import.meta.env.DEV?globalThis.AUD?.open():0;ST.bin=[];ST.base=new T.Matrix4();ST.NC=true;f();ST.NC=false;const g=mergeGeometries(ST.bin);g.soft=softMap(ST.bin);const h=inkShell(ST.bin);ST.bin=o;ST.base=b;if(id){globalThis.AUD.close();g.aud=id}return[g,h]};
 const VARS=[];const mkVar=(f,low,nd,fd)=>{const[g,h]=buildGeo(f),v={g,h,nd,fd,list:[]};if(low)[v.lg,v.lh]=buildGeo(low);VARS.push(v);return v};
 const place=(v,x,y,z,ry,s)=>v.list.push({x,y:y+4*s,z,s,m:M4(x,y,z,[s,s,s],[0,ry,0])});
-const finishVars=()=>{for(const v of VARS){const n=max(1,v.list.length);v.near=imesh(v.g,mat,n);v.nearI=imesh(v.h,inkM,n);v.near.castShadow=v.near.receiveShadow=true;shadeOnly(v.near);v.nearI.instanceMatrix=v.near.instanceMatrix;if(v.lg){v.far=imesh(v.lg,mat,n);v.farI=imesh(v.lh,inkM,n);v.farI.instanceMatrix=v.far.instanceMatrix}}};
+const finishVars=()=>{for(const v of VARS){const n=max(1,v.list.length);v.near=imesh(v.g,mat,n);v.nearI=imesh(v.h,inkM,n);v.near.castShadow=v.near.receiveShadow=true;shadeOnly(v.near);v.nearI.instanceMatrix=v.near.instanceMatrix;if(v.lg){v.far=imesh(v.lg,mat,n);v.farI=imesh(v.lh,inkM,n);v.farI.instanceMatrix=v.far.instanceMatrix}
+ /* between near and far: the real thing with its smallest corners merged, so beams, windows and doors stay in view */
+ const N=v.g.attributes.position.count/3;if(v.lg&&N>500&&v.list.length&&v.nd>=60){v.g.computeBoundingSphere();const c=N>5000?.28:.24,q=coarse(v.g,v.h,c),l=coarse(v.g,v.h,c*1.9);if(!q||!l?.[1])continue;if(N>5000)v.nd=min(v.nd,56);v.md=MID;v.mid=imesh(q[0],mat,n);v.midI=imesh(l[1],farInk,n);v.midI.instanceMatrix=v.mid.instanceMatrix;v.mid.castShadow=v.mid.receiveShadow=true;shadeOnly(v.mid)}}};
 /* only what stands where shadows are drawn takes part in the shadow pass. Those come first in the list: sh says how many */
 const shadeOnly=m=>{m.onBeforeShadow=()=>{m.all=m.count;m.count=m.sh??m.count};m.onAfterShadow=()=>{m.count=m.all}};
 const shaded=(o,r)=>{const dx=o.x-sun.target.position.x,dz=o.z-sun.target.position.z;return dx*dx+dz*dz<(70+r)*(70+r)};
-const LINE=270,restN=[],restF=[];
-const sortVars=()=>{const c=cam.position;for(const v of VARS){let n=0,f=0;restN.length=restF.length=0;const a=v.near.instanceMatrix.array,b=v.far?.instanceMatrix.array;for(const o of v.list){const dx=o.x-c.x,dy=o.y-c.y,dz=o.z-c.z,d=hypot(dx,dy,dz);if(d>45&&dx*fwd.x+dy*fwd.y+dz*fwd.z<d*.42-22)continue;if(d<v.nd){o.k=v.far?1:grow(d,v.nd);if(shaded(o,8))put16(a,n++,o.m.elements,o.k);else restN.push(o)}else if(b&&d<v.fd){if(d<LINE)b.set(o.m.elements,f++*16);else {o.k=grow(d,v.fd);restF.push(o)}}}
- v.near.sh=n;for(const o of restN)put16(a,n++,o.m.elements,o.k);v.near.count=v.nearI.count=n;if(n)v.near.instanceMatrix.needsUpdate=true;if(b){/* far away the outline is thinner than a pixel */v.farI.count=f;for(const o of restF)put16(b,f++,o.m.elements,o.k);v.far.count=f;if(f)v.far.instanceMatrix.needsUpdate=true}}};
+const LINE=270,MID=210,restN=[],restF=[],restM=[];
+const sortVars=()=>{const c=cam.position;for(const v of VARS){let n=0,f=0,q=0;restN.length=restF.length=restM.length=0;const a=v.near.instanceMatrix.array,b=v.far?.instanceMatrix.array,e=v.mid?.instanceMatrix.array;for(const o of v.list){const dx=o.x-c.x,dy=o.y-c.y,dz=o.z-c.z,d=hypot(dx,dy,dz);if(d>45&&dx*fwd.x+dy*fwd.y+dz*fwd.z<d*view.k-22)continue;if(d<v.nd){o.k=v.far?1:grow(d,v.nd);if(shaded(o,8))put16(a,n++,o.m.elements,o.k);else restN.push(o)}else if(e&&d<v.md){if(shaded(o,8))put16(e,q++,o.m.elements);else restM.push(o)}else if(b&&d<v.fd){if(d<LINE)b.set(o.m.elements,f++*16);else {o.k=grow(d,v.fd);restF.push(o)}}}
+ v.near.sh=n;for(const o of restN)put16(a,n++,o.m.elements,o.k);v.near.count=v.nearI.count=n;if(n)v.near.instanceMatrix.needsUpdate=true;if(e){v.mid.sh=q;for(const o of restM)put16(e,q++,o.m.elements);v.mid.count=v.midI.count=q;v.mid.visible=v.midI.visible=q>0;if(q)v.mid.instanceMatrix.needsUpdate=true}if(b){/* far away the outline is thinner than a pixel */v.farI.count=f;for(const o of restF)put16(b,f++,o.m.elements,o.k);v.far.count=f;if(f)v.far.instanceMatrix.needsUpdate=true}}};
 /* simple stand-ins for far away */
 const lowHouse=L=>()=>{let Y=.6;box('#a99f92',0,0,-1.6,0,L.w+1,4.4,L.d+1);for(let i=0;i<L.f;i++){const k=1-i*.13,W=L.w*k,D=L.d*k;box(L.wa,0,0,Y+1.55,0,W,3.1,D);for(const q of[-.26,.26])for(const[x,z,r]of[[q*W,D/2+.06,0],[q*W,-D/2-.06,PI],[W/2+.06,q*D,PI/2],[-W/2-.06,q*D,-PI/2]])put(new T.PlaneGeometry(1,1.5),'#ffc94a',5,M4(x,Y+1.75,z,[1,1,1],[0,r,0]));Y+=3.1;if(i<L.f-1){put(flat(new T.CylinderGeometry(W*.6,W*1.02,1.1,4,1,true,PI/4)),L.ro,0,M4(0,Y+.1,0,[1,1,D/W]));Y+=.35}}put(flat(new T.CylinderGeometry(W2(L)*.36,W2(L)*1.06,1.7,4,1,true,PI/4)),L.ro,0,M4(0,Y+.7,0,[1,1,L.d/L.w]));put(flat(new T.ConeGeometry(W2(L)*.36,3.6,4,1,true,PI/4)),L.ro,0,M4(0,Y+3.3,0,[1,1,L.d/L.w]))},W2=L=>L.w*(1-(L.f-1)*.13);
 const HV=[],TV=[],PVs=[];
