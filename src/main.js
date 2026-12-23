@@ -40,8 +40,11 @@ act.press=()=>{const e=document.activeElement;if(items().includes(e))e.click();e
 addEventListener('keydown',e=>{if(!G||(ST.mode==='play'&&!ST.open)||e.target.type==='range')return;if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();act.move(e.code==='ArrowDown'?1:-1)}
   if(e.code==='Tab'&&ST.open){const l=items(),i=l.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===l.length-1){e.preventDefault();l[e.shiftKey?l.length-1:0].focus()}}});
 
+/* every place, sorted by where it is. The menu and the phone show the same list */
+const groups=()=>['town','wild','flame'].map(id=>({title:id==='wild'?'Spirit Forest and Great Lake':REGIONS[id].title,list:G.SPOT.map((s,i)=>i).filter(i=>(G.SPOT[i][7]??G.SPOT[i][5])===id)}));
+
 initInput();
-initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)}});
+initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],groups:()=>G?groups():[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)}});
 
 /* let the home screen paint first: building the world keeps the browser busy for a few seconds */
 const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
@@ -52,7 +55,7 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   $('hTime').onclick=e=>{G.nextTime();e.currentTarget.blur()};$('hView').onclick=e=>{G.toggleView();e.currentTarget.blur()};
   ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
   ST.onCut=swap=>{const w=$('wipe');w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>{if(ST.mode==='home')swap()},470)};
-  for(const id of ['town','wild','flame']){const h=document.createElement('h3');h.textContent=id==='wild'?'Spirit Forest and Great Lake':REGIONS[id].title;$('spots').append(h,...G.SPOT.filter(s=>(s[7]??s[5])===id).map(s=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}))}
+  for(const g of groups()){const h=document.createElement('h3');h.textContent=g.title;$('spots').append(h,...g.list.map(i=>{const s=G.SPOT[i],b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}))}
   /* the loading screen between regions */
   ST.onTravel=o=>{const e=$('travel');if(o.on){e.style.setProperty('--tint',o.tint);$('tName').textContent=o.title;B.remove('open');e.hidden=false;void e.offsetWidth;e.classList.add('on');announce()}if(o.text)$('tText').textContent=o.text;if(o.p!==undefined)$('tBar').style.transform=`scaleX(${Math.max(.03,o.p)})`;if(o.on===false){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},500);if(o.failed)toast('That place did not load. Check your connection and try again.');announce();sync()}};
   ST.onBurn=()=>{toast('Too hot! Back to safe ground.');buzz(160);const w=$('burn');w.classList.remove('go');void w.offsetWidth;w.classList.add('go')};

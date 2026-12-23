@@ -73,7 +73,7 @@ button{font:700 16px/1.1 "Baloo 2",system-ui,sans-serif;color:inherit;background
 #toast.on{transform:translate(-50%,0)}
 
 /* ---- menu ---- */
-#sheetBg{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:#14141f8c;z-index:5}
+#sheetBg{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:14px;background:#14141f8c;z-index:5}
 #sheet{display:flex;flex-direction:column;width:min(720px,100%);max-height:100%;background:var(--paper);border:5px solid var(--ink);box-shadow:9px 9px 0 var(--ink)}
 #sheet header{display:flex;justify-content:space-between;border-bottom:4px solid var(--ink);background:var(--gold);flex:none}
 #tabs{display:flex;overflow-x:auto;scrollbar-width:none}
@@ -81,7 +81,7 @@ button{font:700 16px/1.1 "Baloo 2",system-ui,sans-serif;color:inherit;background
 #tabs [aria-selected=true]{background:var(--paper);box-shadow:0 5px 0 var(--paper)}
 #sheet :focus-visible{outline-offset:-4px}
 #tabs button:hover:not([aria-selected=true]),#sheetX:hover{background:#ffe07a}
-.pane{display:none;padding:18px 24px 22px;overflow:auto;min-height:min(384px,52vh)}
+.pane{display:none;padding:18px 24px 22px;overflow:auto;overscroll-behavior:contain;min-height:min(384px,52vh)}
 .pane.on{display:block}
 .pane h2{margin:0 0 4px;font:400 26px/1.25 "Lemon"}
 .pane p{margin:4px 0 12px;font-size:17px}

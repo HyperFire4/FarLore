@@ -16,7 +16,14 @@ function hear(d){if(!d||typeof d!=='object')return;
   if(d.t==='buzz')tap(clamp(+d.ms||60,10,200));
   if(d.t==='hello'||d.t==='state'){if(d.place)$('place').textContent=d.place;$('start').hidden=d.mode!=='home'}
   if(d.t==='state'){const b=$('bJump');b.textContent=['Jump','Glide','Let go','Climb','Stand'][d.air]||'Jump';b.classList.toggle('glide',d.air===1)}
-  if(d.t==='hello'&&Array.isArray(d.spots)){const s=$('spots');s.replaceChildren(...d.spots.slice(0,40).map((n,i)=>{const b=document.createElement('button');b.textContent=String(n);b.onclick=()=>{send({t:'travel',i});s.hidden=true;tap()};return b}));$('bTravel').hidden=!d.spots.length}}
+  if(d.t==='hello'&&Array.isArray(d.spots))places(d.spots.slice(0,80),d.groups)}
+/* the places list, under a heading for each part of the world */
+function places(names,groups){const s=$('spots'),at=s.scrollTop,left=new Set(names.keys());
+  const button=i=>{left.delete(i);const b=document.createElement('button');b.textContent=String(names[i]);b.onclick=()=>{send({t:'travel',i});s.hidden=true;tap()};return b};
+  const head=t=>{const h=document.createElement('h3');h.textContent=String(t);return h},out=[];
+  for(const g of Array.isArray(groups)?groups.slice(0,12):[]){const l=(Array.isArray(g?.list)?g.list:[]).filter(i=>left.has(i));if(l.length)out.push(head(g.title),...l.map(button))}
+  if(left.size)out.push(...(out.length?[head('More places')]:[]),...[...left].map(button));
+  s.replaceChildren(...out);s.scrollTop=at;$('bTravel').hidden=!names.length}
 function link(){linked=true;$('dot').classList.add('ok');$('gate').hidden=true;$('err').textContent='';$('bGo').disabled=false;awake()}
 function gate(t){linked=false;$('dot').classList.remove('ok');$('gate').hidden=false;$('err').textContent=t;$('bGo').disabled=false}
 function stop(){turnNo++;clearInterval(tries);try{peer?.destroy()}catch(e){}try{relay?.close()}catch(e){}peer=conn=relay=null}
