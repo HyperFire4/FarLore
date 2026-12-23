@@ -22,7 +22,7 @@ export const drawSea=()=>{const g=new T.RingGeometry(300,2900,72,3).rotateX(-PI/
  /* a bright line of surf round the island comes from the land shelf just under the surface */};
 
 /* drops thrown up where lava lands. The graphics card moves them, so they cost no time in the game loop */
-const SPL=[],splash=(x,y,z,w,dir)=>{const n=max(4,min(14,Math.round(w*1.6)));for(let i=0;i<n;i++)SPL.push([x,y,z,w,dir,rnd(),rnd()])};
+const SPL=[];export const splash=(x,y,z,w,dir)=>{const n=max(4,min(14,Math.round(w*1.6)));for(let i=0;i<n;i++)SPL.push([x,y,z,w,dir,rnd(),rnd()])};
 export const drawSplash=()=>{const n=SPL.length,g0=new T.IcosahedronGeometry(1,1),mk=ow=>{const g=new T.InstancedBufferGeometry();g.index=g0.index;g.setAttribute('position',g0.attributes.position);g.setAttribute('normal',g0.attributes.normal);g.setAttribute('o',new T.InstancedBufferAttribute(new Float32Array(SPL.flatMap(e=>e.slice(0,4))),4));g.setAttribute('e',new T.InstancedBufferAttribute(new Float32Array(SPL.flatMap(e=>e.slice(4))),3));g.instanceCount=n;
   const m=new T.Mesh(g,new T.ShaderMaterial({side:ow?T.BackSide:T.FrontSide,uniforms:{...fu,ow:{value:ow}},vertexShader:`uniform float t,ow;uniform vec2 res;attribute vec4 o;attribute vec3 e;varying float d,k;
 void main(){float T=t*(.62+.35*e.z)+e.y,c=fract(T),i=floor(T),r=fract(sin(i*12.99+e.y*78.2+e.z*37.7)*43758.5),r2=fract(r*57.3),s=(.16+.30*r2)*min(1.6,.6+o.w*.09)*smoothstep(0.,.1,c)*(1.-c*c);

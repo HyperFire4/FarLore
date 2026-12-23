@@ -12,6 +12,7 @@ import {TAU,ST1,ST2,ST3,GOLD,GOLD2,COP,RED,DARK,LEAF,CLAY,arcade,column,awin,gdo
 import {rail,makeHomes} from './homes.js';
 import {flame,smoke,lavaFall,pool,initTrees,FL} from './nature.js';
 import * as M from './monuments.js';
+import {palace} from './palace.js';
 
 let BAL,BRZ,LMP,BAN,G,TR,HOMES;
 export const PORTAL={x:0,z:50,y:0,ry:PI};
@@ -92,8 +93,8 @@ export const upper=()=>{const y=L2;
  obbs.push({x:0,z:-458,c:1,s:0,hx:20,hz:31,top:90,bot:-99,R:37,hard:0});
  for(const s of[-1,1]){chunk(()=>{box(ST2,2,s*76,(L2+L3)/2-1,-487.5,116,L3-L2+3,5);arcade(ST1,s*76,L2-1.5,-484.2,116,16,11,2.6,{w:.72,h:12,pt:1});arcade(ST1,s*76,L2+14.4,-484.8,116,L3-L2-13.6,11,2,{w:.7,h:13,pt:1});for(let i=0;i<11;i+=2){hanging(s*76-52.7+i*10.54,L3-4,-483.82,3,10);}},1500);rails(s*20,L3+.4,-485.4,s*134,L3+.4,-485.4)}
  for(const s of[-1,1])obbs.push({x:s*76,z:-486,c:1,s:0,hx:60,hz:5,top:90,bot:-99,R:60,hard:0});
- at(0,L3,-590,0,M.palace);obbs.push({x:0,z:-586,c:1,s:0,hx:104,hz:62,top:200,bot:-99,R:120,hard:0});
- chunk(()=>M.fountain(-46,L3-.1,-512,1.5,3),900);chunk(()=>M.fountain(46,L3-.1,-512,1.5,3),900);for(const s of[-1,1]){solid.push({x:s*46,z:-512,r:8,top:90,bot:-99,hard:0});for(const x of[24,70,96])fireBowl(s*x,-500,1.3)}
+ at(0,L3,-590,0,palace);obbs.push({x:0,z:-602,c:1,s:0,hx:97,hz:60,top:200,bot:-99,R:115,hard:0},{x:0,z:-685,c:1,s:0,hx:34,hz:32,top:200,bot:-99,R:47,hard:0});
+ chunk(()=>M.fountain(-35,L3-.1,-522,1.5,3),900);chunk(()=>M.fountain(35,L3-.1,-522,1.5,3),900);for(const s of[-1,1]){solid.push({x:s*35,z:-522,r:8,top:90,bot:-99,hard:0});for(const x of[24,70,96])fireBowl(s*x,-500,1.3)}
  /* volcano smoke */
  smoke(VOL.x,VOL.top-8,VOL.z,34,210,34,'#8a5a50');smoke(VOL.x+10,VOL.top-14,VOL.z,22,120,16,'#ff9a4a');for(let i=0;i<9;i++){const a=i/9*TAU;flame(VOL.x+cos(a)*16,VOL.lake-3,VOL.z+sin(a)*16,17+6*(i%3),{h:1.9,dark:1})}
 };
@@ -118,6 +119,7 @@ export const green=()=>{const ok=(x,z,r)=>paved(x,z)>r+.3&&river(x,z)[0]>4&&ash(
  let n=0;for(let i=0;i<6000&&n<430;i++){const x=rr(-400,400),z=rr(-760,60);if(!ok(x,z,1.6))continue;rnd()<.36?TR.cypress(x,z,rr(.9,1.6)):TR.tree(x,z,rr(.85,1.55));n++}
  /* the palace gardens */
  for(const s of[-1,1])for(let i=0;i<7;i++){const x=s*(100+(i%2)*9),z=-502-i*20;if(!clash(x,z,0,1,1)&&H(x,z)>L3-3)i%3?TR.tree(x,z,1.2,LEAF[i%3]):TR.cypress(x,z,1.5)}
+ for(const s of[-1,1]){for(const[x,z,k]of[[28.6,-567,1.15],[34.4,-567,1.3],[40.4,-567,1.1],[66,-553,1.5],[78,-553,1.3],[90,-553,1.5],[60,-500,1.2],[84,-500,1.3]])TR.cypress(s*x,z,k);TR.tree(s*84,-540,1.35,LEAF[0]);TR.tree(s*97,-548,1.1,LEAF[1])}
  /* bushes and rocks */
  for(let i=0,m=0;i<4000&&m<900;i++){const x=rr(-340,340),z=rr(-480,56);if(!ok(x,z,.5))continue;clump(x,H(x,z)+.3,z,rr(.6,1.5),pick([...pick(LEAF),'#8fae3a','#6f9f34','#8fae3a']),.75);m++}
  for(let k=0;k<8;k++)chunk(()=>{for(let i=0;i<16;i++){const x=rr(-440,440),z=rr(-800,60);if(paved(x,z)<3||river(x,z)[0]<1.5||H(x,z)<0||clash(x,z,0,1.6,1.6))continue;const s=rr(.7,2.6);rock(x,H(x,z)+s*.15,z,s*rr(.8,1.3),s*rr(.6,1.1),s,ash(x,z)>.3?'#5a4450':'#c98a52')}},520)
