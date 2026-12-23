@@ -2,8 +2,9 @@
 import * as T from 'three';
 import {sin,cos,abs,hypot,atan2,rnd,rr,pick,V} from './palette.js';
 import {PZ,TREES,TAU,adiff,STREETS,canalD,LB,H,paved} from './land.js';
+import {trail} from './wild.js';
 import {S,mat} from './ink.js';
-import {C,M4,tag,put,box,cyl,lathe,tube,clump,greens} from './kit.js';
+import {C,M4,tag,put,box,cyl,lathe,tube,clump,greens,FOL} from './kit.js';
 import {covered,solid,obbs,lamps,block,wall} from './solids.js';
 import {chunks,chunk,WD,flowers} from './blocks.js';
 import {seat,settle,place,HV,TV,putTree,putLamp,free} from './instancing.js';
@@ -32,6 +33,7 @@ const near2=(x,z,r)=>obbs.some(o=>hypot(o.x-x,o.z-z)<o.R+r)||solid.some(o=>hypot
 for(let i=0,n=0;i<5000&&n<430;i++){const x=rr(-290,290),z=rr(-20,-372);if(paved(x,z)<2.2||canalD(x,z)<7||!free(x,z,2)||near2(x,z,1.8))continue;n++;putTree(x,z,rr(.6,1.1),x>120&&rnd()<.35?['#ff8fb8','#ffb3cf','#f56a9c']:greens)}
 chunk(()=>flowers(190,()=>{for(let i=0;i<9;i++){const p=[(rnd()<.5?-1:1)*rr(5.4,15),rr(12,-95)];if(!near2(...p,.2)&&!covered(...p))return p}return[5.6,rr(12,-20)]},['#ff3f5f','#ffd23f','#ffffff','#ff8ac2']),55);
 {const g=new T.BufferGeometry(),p=[],q=[];for(let i=0;i<4;i++){const a=i*1.6,x=cos(a)*.13,z=sin(a)*.13,l=.4+.14*(i%3);p.push(x-.055,0,z,x+.055,0,z,x*2.4,l,z*2.4);for(let j=0;j<3;j++)q.push(0,1,0)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(q,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(24).fill(0),2));tag(g,C('#fff'),0);for(let a=-5;a<5;a++)for(let k=0;k<7;k++){const I=new T.InstancedMesh(g,mat,520);let c=0,t=0;while(c<520&&t++<900){const x=a*58+rr(0,58),z=14-k*56-rr(0,56);if(paved(x,z)<.5||canalD(x,z)<3.6||covered(x,z)||obbs.some(o=>!o.hard&&abs(o.x-x)<o.R&&abs(o.z-z)<o.R&&inside(o,x,z,-.15)))continue;const s=rr(.8,1.7);I.setMatrixAt(c,M4(x,H(x,z)-.04,z,[s,s,s],[0,rnd()*6,0]));I.setColorAt(c++,C('#2fa33a',.1))}if(!c)continue;I.count=c;I.receiveShadow=true;I.computeBoundingSphere();S.add(I);chunks.push({g:I,c:I.boundingSphere,far:75})}}
-/* forested hills all around */
-for(let i=0;i<2300;i++){const x=rr(-440,440),z=rr(60,-740);if(TREES.some(t=>hypot(x-t.x,z-t.z)<112)||abs(x)<302&&z>-400&&z<-14||abs(x)<16&&z>-20||abs(x)<30&&z>10)continue;const s=rr(6,12);clump(x,H(x,z)+2,z,s,pick(['#2f9a3e','#46b03a','#1f8a48','#5fb83a']),.8)}
+/* the woods at the edge of town. Beyond them the Spirit Forest begins */
+const n0=FOL.length;for(let i=0;i<2300;i++){const x=rr(-440,440),z=rr(60,-740);if(TREES.some(t=>hypot(x-t.x,z-t.z)<112)||abs(x)<302&&z>-400&&z<-14||abs(x)<16&&z>-20||abs(x)<30&&z>10)continue;const s=rr(6,12);clump(x,H(x,z)+2,z,s,pick(['#2f9a3e','#46b03a','#1f8a48','#5fb83a']),.8)}
+FOL.splice(n0,FOL.length,...FOL.slice(n0).filter(o=>abs(o.x)<290&&o.z>-590&&o.z<18&&trail(o.x,o.z)>o.s+1.5));
 for(const t of TREES)for(let i=0;i<110;i++){const a=rnd()*TAU,r=rr(84,110),x=t.x+cos(a)*r,z=t.z+sin(a)*r;if(abs(adiff(a,t.ba))<.32||paved(x,z)<5||near2(x,z,2.4))continue;clump(x,H(x,z)+1,z,rr(2.6,5),pick(t.k==='B'&&rnd()<.5?t.leaf:greens),.8);block(x,z,2.4)}

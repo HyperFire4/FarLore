@@ -29,14 +29,14 @@ export const nextTime=()=>setTime((ST.tod+1)%3);
 const shadows=n=>{if(sun.shadow.mapSize.x===n)return;sun.shadow.mapSize.set(n,n);sun.shadow.map?.dispose();sun.shadow.map=null};
 /* Loading and the first look around are always bumpy, so the first seconds are not counted. Sharpness is the last thing to go,
    it never drops below one pixel per point, and detail comes back when frames are quick again */
-const FULL=Math.min(devicePixelRatio,1.5),STEPS=[()=>{leafFi.visible=true;shadows(2048);ST.pr=FULL},()=>{shadows(1024)},()=>{leafFi.visible=false},()=>{ST.pr=Math.max(1,FULL*.8)},()=>{ST.pr=Math.min(FULL,1)},()=>{ST.pr=Math.min(FULL,.85)}];
+const FULL=Math.min(devicePixelRatio,1.5),STEPS=[()=>{leafFi.visible=true;ST.dim=false;shadows(2048);ST.pr=FULL},()=>{shadows(1024)},()=>{leafFi.visible=false},()=>{ST.pr=Math.max(1,FULL*.8)},()=>{ST.pr=Math.min(FULL,1);/* the soft glow covers much of the screen: slow machines go without */ST.dim=true},()=>{ST.pr=Math.min(FULL,.85)}];
 let slow=0,cnt=0,lvl=0,good=0,wait=0,tried=0;
 export const settleQuality=()=>{wait=240;slow=cnt=good=0};
 const level=n=>{lvl=n;for(let i=0;i<=n;i++)STEPS[i]();size();wait=40};
 const watch=ms=>{if(ST.quality!=='auto'||document.visibilityState!=='visible'||ms>=120)return;if(wait>0){wait--;return}slow+=ms;if(++cnt<90)return;const a=slow/90;slow=cnt=0;
   if(a>27&&lvl<STEPS.length-1){good=0;level(lvl+1)}else if(a<17.6&&lvl>0&&tried<3){if(++good>=8){good=0;tried++;level(lvl-1)}}else good=0};
 
-export const setQuality=q=>{ST.quality=q;lvl=0;settleQuality();ST.pr=q==='low'?Math.min(1,FULL*.8):Math.min(devicePixelRatio,q==='high'?2:1.5);leafFi.visible=q!=='low';shadows(q==='low'?1024:2048);size()};
+export const setQuality=q=>{ST.quality=q;lvl=0;settleQuality();ST.pr=q==='low'?Math.min(1,FULL*.8):Math.min(devicePixelRatio,q==='high'?2:1.5);leafFi.visible=q!=='low';ST.dim=q==='low';shadows(q==='low'?1024:2048);size()};
 
 /* ---- home screen and play ---- */
 export const goHome=()=>{save();ST.mode='home';ST.open=false;setView(false);ST.onView?.();startShots()};

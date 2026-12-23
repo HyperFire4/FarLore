@@ -11,8 +11,11 @@ const at=n=>SPOT.find(s=>s[0]===n);
 const dock=at('Sky harbour');
 const SHOTS=[
  {spot:'Forest gate',tod:0,from:[-1.9,1.35,-6],to:[-1.2,1.9,-4.7],look:[-.6,3.6,14]},
+ {spot:'Spirit overlook',tod:2,from:[-2.4,1.9,-6.2],to:[-1.2,2.7,-4.4],look:[-.6,1.6,14]},
  {at:['',dock[1]+67,dock[2]-24,Math.PI/2,dock[4]],tod:1,from:[-2.2,1.7,-6.4],to:[-1.4,2.3,-5.2],look:[-1.4,3.2,16]},
+ {at:['',0,64,Math.PI],tod:0,from:[-2,2.2,-6.4],to:[-1.2,3.4,-5],look:[-1,1.2,16]},
  {spot:'High root bridge',tod:0,from:[-1.9,2.2,-6.4],to:[-1.1,3,-5.2],look:[-1.2,.6,16]},
+ {spot:'Mushroom hollow',tod:2,from:[-2.2,1.3,-6],to:[-1.3,1.9,-4.8],look:[-1,3.4,14]},
  {at:['',0,-100,0],tod:2,from:[-2,1.4,-6.4],to:[-1.3,2,-5],look:[-1.4,3.8,16]},
 ];
 

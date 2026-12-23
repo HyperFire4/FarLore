@@ -5,12 +5,14 @@ import {abs,min,max,hypot,floor,V} from './palette.js';
 import {FOL} from './kit.js';
 import {bodies,solid,obbs} from './solids.js';
 import {VARS} from './instancing.js';
+import {FLOCKS} from '../forest/flock.js';
 
 const CELL=16;let grid=new Map,all=[];
 const add=o=>{o.id=all.length;all.push(o);for(let i=floor((o.x-o.r)/CELL);i<=floor((o.x+o.r)/CELL);i++)for(let j=floor((o.z-o.r)/CELL);j<=floor((o.z+o.r)/CELL);j++){const k=i*4096+j,l=grid.get(k);l?l.push(o):grid.set(k,[o])}};
 /* soft[t] is 1 for triangles you can pass through: water, flowers, ferns, string lights */
 export const finishBodies=()=>{for(const b of bodies){const c=b.g.boundingSphere;add({src:b,x:c.center.x,z:c.center.z,y:c.center.y,r:c.radius,m:null})}
-  for(const v of VARS){if(v.air)continue;const src={g:v.g,soft:v.g.soft};v.g.computeBoundingSphere();const c=v.g.boundingSphere;for(const p of v.list){const o=V().copy(c.center).applyMatrix4(p.m);add({src,x:o.x,y:o.y,z:o.z,r:c.radius*p.s*(p.far||1),m:p.m,inv:p.m.clone().invert(),s:p.s})}}};
+  for(const v of VARS){if(v.air)continue;const src={g:v.g,soft:v.g.soft};v.g.computeBoundingSphere();const c=v.g.boundingSphere;for(const p of v.list){const o=V().copy(c.center).applyMatrix4(p.m);add({src,x:o.x,y:o.y,z:o.z,r:c.radius*p.s*(p.far||1),m:p.m,inv:p.m.clone().invert(),s:p.s})}}
+  for(const v of FLOCKS){if(!v.col)continue;const src={g:v.col,soft:v.col.soft};v.col.computeBoundingSphere();const c=v.col.boundingSphere;for(const p of v.list){const o=V().copy(c.center).applyMatrix4(p.m);add({src,x:o.x,y:o.y,z:o.z,r:c.radius*p.s,m:p.m,inv:p.m.clone().invert(),s:p.s})}}};
 const tree=b=>b.src.bvh??=new MeshBVH(b.src.g,{indirect:true,targetLeafSize:8});
 let leafGrid=new Map;export const finishLeaves=()=>{for(const o of FOL){if(o.s<.9)continue;for(let i=floor((o.x-o.s)/CELL);i<=floor((o.x+o.s)/CELL);i++)for(let j=floor((o.z-o.s)/CELL);j<=floor((o.z+o.s)/CELL);j++){const k=i*4096+j,l=leafGrid.get(k);l?l.push(o):leafGrid.set(k,[o])}}};
 

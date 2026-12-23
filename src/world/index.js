@@ -15,6 +15,14 @@ import './streets.js';
 import './townportal.js';
 import './trees.js';
 import './rootbridges.js';
+/* the forest and the lake outside of the town */
+import '../forest/index.js';
+import '../forest/flora.js';
+import '../forest/spirittree.js';
+import '../forest/valley.js';
+import '../forest/lake.js';
+import '../forest/spirits.js';
+import '../forest/grow.js';
 import './ships.js';
 import './hero.js';
 import './dust.js';

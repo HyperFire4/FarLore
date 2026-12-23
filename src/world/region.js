@@ -9,13 +9,14 @@ import {FOL,leafs} from './kit.js';
 import {solid,obbs,lamps,bodies,covers} from './solids.js';
 import {chunks} from './blocks.js';
 import {VARS} from './instancing.js';
+import {FLOCKS} from '../forest/flock.js';
 import {LAND} from './land.js';
 import {newWorld,useWorld} from './collide.js';
 import {hero} from './hero.js';
 import {dust} from './dust.js';
 import {sky,cloudI,PL} from './ships.js';
 
-const LISTS={chunks,VARS,FOL,solid,obbs,lamps,bodies,covers};
+const LISTS={chunks,VARS,FLOCKS,FOL,solid,obbs,lamps,bodies,covers};
 const KEEP=new Set([sun,sun.target,amb,hero,dust,sky,cloudI,...PL,...leafs]);
 const REG={};
 export let A=null;
