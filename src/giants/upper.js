@@ -5,7 +5,8 @@ import {S,U,mat,inkM} from '../world/ink.js';
 import {inkShell,lump,soft,clump} from '../world/kit.js';
 import {buildGeo} from '../world/instancing.js';
 import {chunk,chunks} from '../world/blocks.js';
-import {H,PIT,SLEEPER,TARN,TARNY,paved,out,ring} from './land.js';
+import {H,PIT,SLEEPER,TARN,TARNY,RING,paved,out,ring} from './land.js';
+import {half} from './wall.js';
 import {fall} from './nature.js';
 import {T,V,C,M4,put,box,cyl,lathe,at,limb,W1,W2,W3,CV,DK,FL,WOOD,BLOCK,CARVE,COLUMN,RUNE,CLIFF,jag,arch,cut,ruin,voussoir,shaft,column,drum,steps,bow,carve,raise,leaning,drapes,drape,creeper,rubble,pebble,heap,bush,pine,oak,tuft} from './kit.js';
 
@@ -69,9 +70,28 @@ export const upper=()=>{
  let n=0;for(let k=0;k<900&&n<34;k++){const x=rr(-640,640),z=rr(-1010,440);if(abs(x)<150||out(x,z)>-96||paved(x,z)<30||TAKEN.some(([a,b,r])=>hypot(a-x,b-z)<r+34)||hypot(x/260,(z+292)/212)<1||z<-540&&abs(x)<200)continue;TAKEN.push([x,z,30]);n++;const r=rnd()*6,q=n%5;chunk(()=>on(x,z,r,()=>{if(q===0)tower(rr(22,32),rr(60,130),rr(.4,.7),x);else if(q===1)at(0,0,0,0,()=>{const h=rr(40,74);ruin(-34,34,-10,u=>h*(.5+.5*cos(u*.045))+4,6,[arch(0,-9,16,h*.45,.3)],8,W1);voussoir(0,-9,16,h*.45,2.6,4.6,W3,.3,2.2);drapes(-26,26,h*.55,4.6,5,1.7);creeper(rr(-20,20),h*.6,4.8,2)});else if(q===2)shell(rr(30,46),rr(24,36),rr(34,64));else if(q===3)for(let i=0;i<5;i++)at(i*17-34,0,8*sin(i),0,()=>column(3.6,54,i===2?0:rr(8,40)));else{const R=rr(18,26);at(0,R*.9,0,0,()=>{bow(0,0,R,6,9,0,rnd()<.5?PI:rr(1.4,2.4),1.1,W1);for(const s of[-1,1])box(W2,BLOCK,s*(R+3),-R*.55,0,9,R*1.4,12);for(let i=0;i<5;i++){const a=.3+i*.25;drape(cos(a)*R,sin(a)*R*1.1,5,1.5)}})}}),700);heap(H,x,z,30,7,1.2)}};
 /* round about these places nothing more is put */
 const TAKEN=[[-330,310,60],[-268,356,40],[-392,262,40],[-226,250,40],[238,214,40],[292,-190,40],[-268,-176,40],[470,180,44],[540,-180,40],[-590,90,44],[-560,-620,44],[520,-560,44],[-400,-20,100],[420,250,80],[350,300,90],[326,70,46],[-330,140,46],[-470,150,60],[560,60,50],[430,-470,50],[-440,-560,50],[-610,-120,44],[600,-340,44],[430,-330,80],[-268,-88,34],[-556,-500,34],[-330,238,40],[300,-520,40],[390,-672,90],[-330,-690,90],[PIT.x,PIT.z,110],[SLEEPER.x+20,SLEEPER.z,190],[-470,196,50],[-420,150,40],[520,-10,50],...[-1,1].flatMap(s=>Array.from({length:14},(_,i)=>[s*(110+i*42),50,22])),...[-1,1].flatMap(s=>Array.from({length:12},(_,i)=>[s*(100+i*42),-458-i*5.6,22]))];
-/* the chains that hold the Sleeper: links as big as houses, from the wall to his wrist and ankle */
-const chain=(a,b,sag)=>{const A=V(...a),B=V(...b),L=A.distanceTo(B)*1.06,n=Math.round(L/13),p=t=>{const v=A.clone().lerp(B,t);v.y-=sag*4*t*(1-t);return v};for(let q=0;q<2;q++)chunk(()=>{for(let i=Math.floor(q*n/2);i<Math.floor((q+1)*n/2);i++){const u=p((i+.5)/n),d=p((i+1)/n).sub(p(i/n)).normalize(),m=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(V(1,0,0),d).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),i%2?PI/2:0)));m.setPosition(u);put(new T.TorusGeometry(5.2,1.55,7,16).scale(1.55,1,1),'#6b7265',CARVE,m)}},900)};
-export const chains=()=>{const{x,z}=SLEEPER;chain([-706,214,-196],[x+92,floorS+4.6*SC,z-3.4*SC],34);chain([-706,214,-452],[x+92,floorS+4.4*SC,z+3.3*SC],30);chain([-560,150,60],[x+96,floorS+1.5*SC,z+2.7*SC],26)};
+/* the chains that hold the Sleeper. Each runs from a great ring in the wall to an iron cuff on his wrist or ankle. Every link hangs in the one before */
+const IRON='#6b7265',IRON2='#565c52',PITCH=11.3,HALF=8.06,UP=V(0,1,0);
+const frame=(o,x,n,s=[1,1,1])=>{const X=x.clone().normalize(),Z=n.clone().addScaledVector(X,-n.dot(X)).normalize(),m=new T.Matrix4().makeBasis(X,Z.clone().cross(X),Z);return m.scale(V(...s)).setPosition(o)};
+/* c: middle of the cuff, ax: the way the limb runs, both as in the sculpture. r, w: how thick and how wide. a, y: where on the wall */
+const chain=({c,ax,r,w,a,y,sag})=>{const S=q=>V(SLEEPER.x+q[2]*SC,floorS+q[1]*SC,SLEEPER.z-q[0]*SC),C0=S(c),axis=V(ax[2],ax[1],-ax[0]).normalize(),R=r*SC,W=ring(a,-half(y)),n=V(-W.nx,0,-W.nz),A=V(W.x,y,W.z).addScaledVector(n,9.5);
+ let e=A.clone().sub(C0);e.addScaledVector(axis,-e.dot(axis)).normalize();const E=C0.clone().addScaledVector(e,R+5);
+ /* a hanging curve just as long as a whole number of links */
+ const N=160,line=g=>{const l=[],d=[0];for(let i=0;i<=N;i++){const t=i/N,v=A.clone().lerp(E,t);v.y-=g*4*t*(1-t);l.push(v);if(i)d.push(d[i-1]+v.distanceTo(l[i-1]))}return[l,d]};
+ const k=Math.ceil((line(sag)[1][N]-2*HALF)/PITCH)+1,want=2*HALF+(k-1)*PITCH;let lo=sag,hi=sag+60;for(let i=0;i<24;i++){const g=(lo+hi)/2;line(g)[1][N]<want?lo=g:hi=g}const[l,d]=line(hi);let j=0;
+ const P0=s=>{while(j>0&&d[j]>s)j--;while(j<N-1&&d[j+1]<s)j++;return l[j].clone().lerp(l[j+1],(s-d[j])/(d[j+1]-d[j]))};
+ const link=i=>{const s=HALF+i*PITCH,a=P0(max(0,s-HALF)),b=P0(min(d[N],s+HALF)),x=b.clone().sub(a),side=x.clone().cross(UP).normalize(),u=side.clone().cross(x).normalize();return[a.lerp(b,.5),x,i%2?side:u,i%2?u:side]};
+ for(let q=0;q<3;q++)chunk(()=>{for(let i=Math.floor(q*k/3);i<Math.floor((q+1)*k/3);i++){const[o,x,z]=link(i);put(new T.TorusGeometry(5.2,1.55,7,16),i%5===2?'#75705c':IRON,CARVE,frame(o,x,z,[1.55,1,1]))}},900);
+ /* the plate in the wall: a block of stone, an iron disc with bolts, and the ring */
+ chunk(()=>{at(W.x,y,W.z,atan2(n.x,n.z),()=>{const m=(X,Y,Z)=>M4(X,Y,Z,[1,1,1],[-10/RING.h,0,0]);put(new T.BoxGeometry(40,40,9),W2,CARVE,m(0,0,-.5));put(new T.BoxGeometry(31,31,5),W3,CARVE,m(0,0,3));put(new T.CylinderGeometry(12.5,13.5,2.6,20).rotateX(PI/2),IRON2,CARVE,m(0,0,6.2));put(new T.CylinderGeometry(5.4,7,5,14).rotateX(PI/2),IRON,CARVE,m(0,0,8.4));for(let i=0;i<8;i++)put(new T.SphereGeometry(1.25,8,6),IRON,CARVE,m(sin(i*PI/4)*10.2,cos(i*PI/4)*10.2,7.6))});
+  const[,x,,z]=link(0);put(new T.TorusGeometry(7,2,8,20),IRON,CARVE,frame(A.clone().addScaledVector(n,.5),n,z))},1100);
+ /* the cuff: a thick band with raised edges, a hinge, and an eye for the last link */
+ chunk(()=>{const g=lathe([[R-.4,-w/2],[R+1.6,-w/2],[R+1.6,-w/2+1.5],[R+.9,-w/2+1.5],[R+.9,w/2-1.5],[R+1.6,w/2-1.5],[R+1.6,w/2],[R-.4,w/2]],26);const b=new T.Matrix4().makeBasis(e.clone(),axis.clone(),e.clone().cross(axis).normalize()).setPosition(C0);put(g,IRON2,CARVE,b);
+  for(let i=0;i<10;i++){const t=i/10*2*PI+.31;put(new T.SphereGeometry(.7,7,5),IRON,CARVE,b.clone().multiply(M4(cos(t)*(R+1),0,sin(t)*(R+1))))}put(new T.CylinderGeometry(1.3,1.3,w+1.6,9),IRON,CARVE,b.clone().multiply(M4(-R-1.3,0,0)));put(new T.BoxGeometry(2.4,w*.8,7),IRON,CARVE,b.clone().multiply(M4(R+1.1,0,0)));
+  const[,x,,z]=link(k-1);put(new T.TorusGeometry(4.6,1.5,8,18),IRON,CARVE,frame(E.clone().addScaledVector(e,-.6),e,z))},900)};
+export const chains=()=>CHAINS.forEach(chain);
+/* measured on the sculpture: right wrist, left wrist, right ankle, left ankle */
+const CHAINS=[{c:[-2.81,5.522,4.8],ax:[.564,.236,.791],r:.262,w:8,a:-1.15,y:176,sag:34},{c:[2.646,5.366,4.775],ax:[-.638,.144,.756],r:.262,w:8,a:-2.2,y:176,sag:34},{c:[-2.744,1.977,3.313],ax:[.034,.992,-.125],r:.435,w:11,a:-1.235,y:156,sag:26},{c:[2.649,1.743,4.192],ax:[-.06,.972,-.229],r:.44,w:11,a:-2.02,y:156,sag:26}];
 /* water that runs over the broken wall and down from the crag */
 export const falls=()=>chunk(()=>{for(const[g,h,w]of[[-1.75,112,22],[1.42,98,20],[2.45,140,18],[-.78,130,20]]){const p=ring(g,-33);fall(p.x,h,p.z,w,h-26,p.ry+PI,10)}fall(SLEEPER.x-40,H(SLEEPER.x+70,SLEEPER.z)+76,SLEEPER.z+96,13,82,.5,8)},2600);
 
@@ -90,7 +110,7 @@ const SC=24,NECK=[0,7.35,2.7];let head,ink,lids=[],eyeM,look=0,nod=0,open=0,floo
 export const sleeper=()=>{const{x,z}=SLEEPER,y=H(x+70,z)-4;floorS=y;
  raise('sleeper',x,y,z,SC,PI/2,420);
  /* he sits on a mountain that has grown round him */
- for(const l of[[[-10,34,-6,58,44,62,.3],[-34,20,56,46,58,40,1],[-34,24,-60,48,66,44,2]],[[-80,60,6,58,92,70,1.3],[-90,40,-80,54,86,60,.2],[-92,44,82,52,80,54,2.2]],[[14,6,64,34,30,26,.9],[18,4,-66,36,26,28,2.6],[60,-3,70,30,16,22,.4],[66,-4,-72,26,15,24,1.4]]])chunk(()=>at(x,y,z,0,()=>l.forEach(q=>crag(...q))),1400);
+ for(const l of[[[-10,34,-6,58,44,62,.3],[18,6,-4,48,30,54,2.1],[-34,20,56,46,58,40,1],[-34,24,-60,48,66,44,2]],[[-80,60,6,58,92,70,1.3],[-90,40,-80,54,86,60,.2],[-92,44,82,52,80,54,2.2]],[[14,6,64,34,30,26,.9],[18,4,-66,36,26,28,2.6],[60,-3,70,30,16,22,.4],[66,-4,-72,26,15,24,1.4]]])chunk(()=>at(x,y,z,0,()=>l.forEach(q=>crag(...q))),1400);
  for(const[a,b,c,k]of[[-40,78,58,1.6],[-46,84,-62,1.8],[-84,146,10,1.5],[-70,148,-14,1.2],[-90,122,84,1.4],[20,34,66,1.3],[16,30,-68,1.4],[-30,78,48,1.1]])pine(x+a,y+b-4,z+c,k);
  for(let i=0;i<16;i++){const u=rr(-1.6,1.6);drape(x+rr(36,64),y+rr(118,150),z+u*SC*1.4,rr(1.6,2.6),PI/2)}
  const mk=n=>{const b=buildGeo(()=>carve(n,0,0,0,SC,0)),g=new T.Group(),m=new T.Mesh(b[0],mat),i=new T.Mesh(b[1],inkM);m.receiveShadow=true;g.add(m,i);return g};const near=mk('sleephead'),far=mk('sleephead~');head=new T.LOD();head.addLevel(near,0);head.addLevel(far,420);head.autoUpdate=true;

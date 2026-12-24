@@ -52,7 +52,7 @@ export const special=(dt,mx,mz,m)=>{wait-=dt;
     if(s.step==='go'){const k=ease(min(1,s.t/s.len)),x=P.x,z=P.z;P.x=mix(s.x0,s.fx,k);P.z=mix(s.z0,s.fz,k);P.y=mix(s.y0,s.fy,k);P.a=turn(s.a0,s.a,k);P.v=hypot(P.x-x,P.z-z)/max(dt,.001);ST.mdir=atan2(P.x-x,P.z-z);if(s.t>=s.len){s.step='down';P.v=0;P.act={n:'sitdown',f:3,hl:.12,leg:1,z:0,y:0}}return true}
     P.v=0;P.a=s.a;const A=P.act,place=(z,k)=>{A.z=z;P.x=s.fx+fx*z*HS;P.z=s.fz+fz*z*HS;P.y=mix(s.fy,s.y,k)};
     if(s.step==='down'){A.f+=dt*36;const h=hips('sitdown',A.f);place(h[2],ss(100,59,h[1]));if(A.f>=clipLen('sitdown')-14){s.step='on';s.z=h[2];P.act={n:'sitting',f:0,hl:.2,leg:1,loop:1,z:0,y:0}}}
-    else if(s.step==='on'){A.f+=dt*10;const h=hips('sitting',A.f%clipLen('sitting'));P.x=s.fx+fx*s.z*HS;P.z=s.fz+fz*s.z*HS;P.y=s.y;A.z=h[2];if(m>.3)stand()}
+    else if(s.step==='on'){A.f+=dt*10;const h=hips('sitting',A.f%clipLen('sitting'));P.x=s.fx+fx*s.z*HS;P.z=s.fz+fz*s.z*HS;P.y=s.y;A.z=h[2];if(m<.1)s.wait=false;if(m>.3&&!s.wait)stand()}
     else{A.f+=dt*38;const h=hips('situp',A.f);A.z=h[2];const z=s.z+(h[2]-3);P.x=s.fx+fx*z*HS;P.z=s.fz+fz*z*HS;P.y=mix(s.fy,s.y,ss(100,59,h[1]));if(A.f>=clipLen('situp')-3||A.f>43&&m>.3){P.y=s.fy;P.sit=null;P.act=null}}
     return true}
   if(P.edge){const e=P.edge,k=1-Math.exp(-dt*7),bob=sin(ST.time*2)*.03;e.t+=dt;P.x+=(e.x-e.nx*.44-P.x)*k;P.z+=(e.z-e.nz*.44-P.z)*k;P.y+=(e.y+bob-P.y)*k;P.a=turn(P.a,e.a,min(1,dt*8));P.v=0;P.vy=0;P.gr=true;P.swim=true;

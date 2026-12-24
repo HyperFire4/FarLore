@@ -12,7 +12,7 @@ const GAPS=[[.62,.10,120],[1.42,.13,96],[2.45,.10,150],[-.78,.12,140],[-1.75,.09
 const wrap=a=>atan2(sin(a),cos(a));
 const TOP=[];const heights=()=>{TOP.length=0;for(let i=0;i<N;i++){const a=(A[i]+A[i+1])/2;let h=RING.h;for(const[g,w,l]of GAPS){const d=abs(wrap(a-g))/w;if(d<1.5)h=min(h,mix(l,RING.h+30,ss(.25,1.5,d)))}if(h<RING.h-6)h+=rr(-16,12);TOP.push(Math.round(h/2.6)*2.6)}};
 /* half thickness at a height: the wall leans back */
-const half=y=>RING.t/2+8-10*y/RING.h;
+export const half=y=>RING.t/2+8-10*y/RING.h;
 export const wallTop=(x,z)=>{const a=atan2((x-RING.x)/RING.rx,(z-RING.z)/RING.rz),t=(a+2*PI)%(2*PI);let i=0;while(i<N-1&&A[i+1]<t)i++;return TOP[i]};
 const quad=(o,a,b,c,d)=>o.push(...a,...b,...c,...a,...c,...d);
 const sheet=(o,c,k)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(o,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(o.length/3*2).fill(0),2));g.computeVertexNormals();put(g,c,k)};

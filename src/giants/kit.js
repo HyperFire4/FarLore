@@ -1,4 +1,5 @@
 /* Building kit of the giants. Everything here is measured in metres, and everything is far too big */
+import {takeRoot} from './hang.js';
 import * as T from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ST} from '../world/state.js';
@@ -55,12 +56,15 @@ export const steps=(w,n,r,d,c=W2,k=CARVE,deep=3)=>{const o=[[0,-deep]];for(let i
 /* ---- things that hang and lie about. They are drawn from a few designs, so they cost almost nothing ---- */
 const free1=new T.Vector3();let D={};
 const deco=(v,x,y,z,ry,s,c,sy,rx=0)=>{const p=free1.set(x,y,z).applyMatrix4(ST.base),e=ST.base.elements,a=atan2(e[8],e[10]);return plant(v,p.x,p.y,p.z,a+ry,s,c?C(c,.05):undefined,rx,sy??s)};
-const strips=(n,w,L,wild,seed,c1,c2)=>()=>{const o=ST.noInk;ST.noInk=true;for(let i=0;i<n;i++){const x=(i-(n-1)/2)/n*w+rr(-.5,.5),l=L*rr(.35,1)*(1-.55*(abs(i-(n-1)/2)/n*2)**2),b=w/n*rr(1.2,2.1),z=i%3*.28,g=new T.PlaneGeometry(b,l,2,6).translate(0,-l/2,0),p=g.attributes.position,ph=rnd()*6;for(let j=0;j<p.count;j++){const t=max(0,min(1,-p.getY(j)/l)),q=p.getX(j)/b*2;p.setX(j,p.getX(j)*(1-.86*t**1.7)*(1+.18*sin(t*17+ph+q))+wild*sin(t*4+ph)*t);p.setZ(j,.35+z+.5*(1-q*q)-.4*t+.15*sin(t*7+ph))}g.computeVertexNormals();put(g,C(i%3?c1:c2,.06),8,M4(x,.25,0));paint((X,Y,Z,q)=>q.multiplyScalar(mix(1.15,.72,min(1,-Y/L))))}ST.noInk=o};
+const strips=(n,w,L,wild,seed,c1,c2,pad)=>()=>{const o=ST.noInk;ST.noInk=true;for(let i=0;i<n;i++){const x=(i-(n-1)/2)/n*w+rr(-.5,.5),l=L*rr(.35,1)*(1-.55*(abs(i-(n-1)/2)/n*2)**2),b=w/n*rr(1.2,2.1),z=i%3*.28,g=new T.PlaneGeometry(b,l,2,8).translate(0,-l/2,0),p=g.attributes.position,ph=rnd()*6;for(let j=0;j<p.count;j++){const t=max(0,min(1,-p.getY(j)/l)),q=p.getX(j)/b*2;p.setX(j,p.getX(j)*(1-.86*t**1.7)*(1+.18*sin(t*17+ph+q))+wild*sin(t*4+ph)*t);const e=max(0,1-t/.16);p.setZ(j,.1+z*.6+.4*(1-q*q)-.2*t+.12*sin(t*7+ph)-(1.1+z)*e*e)}g.computeVertexNormals();put(g,C(i%3?c1:c2,.06),8,M4(x,.25,0));paint((X,Y,Z,q)=>q.multiplyScalar(mix(1.15,.72,min(1,-Y/L))))}
+ /* the cushion it grows from, half in the stone */
+ if(pad)for(let i=0;i<n;i++){const x=((i+.5)/n-.5)*w*1.04,r=w/n*rr(.62,.95);put(new T.IcosahedronGeometry(1,1),C(i%2?c1:c2,.06),8,M4(x,rr(-.2,.1),-.12,[r,rr(.34,.6),rr(.5,.85)],[rr(-.3,.3),rnd()*6,rr(-.2,.2)]))}ST.noInk=o};
 /* a block with knocked off corners */
 const chip=(w,h,d,k=.16)=>{const g=mergeVertices(new T.BoxGeometry(w,h,d,2,2,2).deleteAttribute('normal').deleteAttribute('uv')),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),e=(abs(abs(x)-w/2)<.01)+(abs(abs(y)-h/2)<.01)+(abs(abs(z)-d/2)<.01);const f=e>2?1-k*rr(.4,1.9):e>1?1-k*rr(0,.7):1;p.setXYZ(i,x*f,y*f,z*f)}const q=flat(g);q.setAttribute('uv',new T.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));return q};
 export const designs=()=>{D={};
- D.moss=[0,1,2].map(i=>flock(strips(7+i*2,5+i*3,7+i*3,.3,i,'#3f5535','#5d7048'),strips(4,5+i*3,6.4+i*2.8,.2,i,'#455b39','#596c45'),90,620,{ink:0,r:6,col:false,shade:0}));
- D.vine=[0,1,2].map(i=>flock(strips(5,3.4+i,17+i*3,.9,i,'#465c38','#6c7d4c'),strips(3,3.4+i,16+i*3,.7,i,'#4b603a','#667748'),80,560,{ink:0,r:8,col:false,shade:0}));
+ D.moss=[0,1,2].map(i=>flock(strips(7+i*2,5+i*3,7+i*3,.3,i,'#3f5535','#5d7048',1),strips(4,5+i*3,6.4+i*2.8,.2,i,'#455b39','#596c45'),90,620,{ink:0,r:6,col:false,shade:0}));
+ D.vine=[0,1,2].map(i=>flock(strips(5,3.4+i,17+i*3,.9,i,'#465c38','#6c7d4c',1),strips(3,3.4+i,16+i*3,.7,i,'#4b603a','#667748'),80,560,{ink:0,r:8,col:false,shade:0}));
+ D.moss.forEach((v,i)=>{v.wide=5+i*3;v.long=7+i*3});D.vine.forEach((v,i)=>{v.wide=3.4+i;v.long=17+i*3});
  D.rock=[[5,3,4],[4,2.4,7],[3.4,4.2,3.2],[7,2.6,3]].map(a=>flock(()=>put(chip(...a),'#a5a78f',CARVE),()=>put(new T.BoxGeometry(...a.map(v=>v*.9)),'#a5a78f',CARVE),170,760,{ink:240,r:4}));
  D.stone=[0,1,2].map(i=>flock(()=>{const g=lump(1,.42).toNonIndexed();g.computeVertexNormals();put(g,'#8d9580',CLIFF,M4(0,0,0,[1,.7+.2*i,1]))},()=>put(new T.IcosahedronGeometry(1,0),'#8d9580',CLIFF),120,600,{ink:170,r:1.2}));
  /* pines: dark, narrow and old */
@@ -73,10 +77,23 @@ export const designs=()=>{D={};
  D.oak=[0,1].map(i=>flock(oak(i)(0),oak(i)(1),80,900,{ink:200,r:8,col:()=>put(new T.CylinderGeometry(.6,1.1,7,7).translate(0,3,0),'#6a5742',0)}));
  D.bush=[0,1].map(i=>flock(()=>{for(let j=0;j<9;j++){const q=j?rr(.55,1.15):0;puff(cos(j*2.4+i)*q,j?rr(.25,.75):.85,sin(j*2.4+i)*q,rr(.42,.72),.85,['#4b672f','#587238','#69803f'][j%3],1,16)}},()=>puff(0,.6,0,1.7,.6,'#54742f',0,0),46,340,{ink:70,r:1.8,col:false}));
  D.grass=flock(()=>{ST.noInk=true;for(let i=0;i<13;i++){const a=i*2.4,l=rr(.6,1.3),r=rr(0,.5),g=new T.PlaneGeometry(.13,l,1,3).translate(0,l/2,0),p=g.attributes.position;for(let j=0;j<p.count;j++){const t=p.getY(j)/l;p.setX(j,p.getX(j)*(1-t));p.setZ(j,t*t*l*.4)}g.computeVertexNormals();put(g,C(i%3?'#6f8a3a':'#8c9a4a',.05),8,M4(cos(a)*r,-.05,sin(a)*r,[1,1,1],[0,a,0]))}ST.noInk=false},null,62,62,{ink:0,r:1,col:false,shade:0})};
+/* what grows underfoot, see meadow.js: grass, three kinds of flowers, ferns */
+const blade=(l,b,bend,c,a,r,x=0)=>{const g=new T.PlaneGeometry(b,l,1,3).translate(0,l/2,0),p=g.attributes.position;for(let j=0;j<p.count;j++){const t=p.getY(j)/l;p.setX(j,p.getX(j)*(1-t));p.setZ(j,t*t*l*bend)}g.computeVertexNormals();put(g,c,8,M4(cos(a)*r+x,-.05,sin(a)*r,[1,1,1],[0,a,0]))};
+const quiet=f=>()=>{ST.noInk=true;f();ST.noInk=false};
+export const herbs=()=>[
+ quiet(()=>{for(let i=0;i<12;i++)blade(rr(.35,.8),.11,rr(.2,.6),C(i%3?'#6f8a3a':'#8c9a4a',.05),i*2.4,.08+i*.045)}),
+ ...['#f3eed6','#e9cf62','#aebfe0'].map((c,k)=>quiet(()=>{for(let i=0;i<8;i++){const a=i*2.4+k,r=.1+i*.085,h=rr(.32,.62),x=cos(a)*r,z=sin(a)*r;put(new T.PlaneGeometry(.045,h,1,1).translate(0,h/2,0),'#6f8a3a',8,M4(x,-.04,z,[1,1,1],[0,a,0]));put(new T.ConeGeometry(rr(.09,.13),.08,5,1,true).rotateX(PI),c,5,M4(x,h,z,[1,1,1],[rr(-.4,.4),a,rr(-.4,.4)]));if(i%2)blade(rr(.25,.45),.1,.5,'#66823a',a+1,r)}})),
+ quiet(()=>{for(let i=0;i<11;i++){const l=rr(.9,1.6),g=new T.PlaneGeometry(1,1,2,5).translate(0,.5,0),p=g.attributes.position;for(let j=0;j<p.count;j++){const t=p.getY(j),q=p.getX(j)*2;p.setXYZ(j,q*.13*sin(PI*min(1,.15+t*.85))+.02*q,l*(t*1.15-.62*t*t),l*t*t*.8+.1*(1-abs(q))-.05)}g.computeVertexNormals();put(g,C(i%2?'#64893f':'#557a38',.05),8,M4(0,0,0,[1,1,1],[0,i*.571+rr(-.2,.2),0]))}})];
+/* pieces of what once stood here: a drum of a column, a carved block, the corner of a ledge */
+export const pieces=()=>{D.piece=[()=>{put(new T.CylinderGeometry(1.9,1.95,3.4,16,1),CV,COLUMN,M4(0,0,0,[1,1,1],[PI/2,0,0]));put(new T.TorusGeometry(1.5,.12,5,16),W2,CARVE,M4(0,0,1.7))},
+  ()=>{put(chip(4.4,2.6,3,.1),W1,CARVE);box(W2,CARVE,0,.05,1.45,3.2,1.5,.3);for(const x of[-.9,0,.9])box(W3,CARVE,x,.05,1.62,.5,1,.2)},
+  ()=>cut([[-2.6,0],[2.6,0],[2.6,1],[2.1,1.2],[2.1,1.8],[1.3,2.1],[1.3,2.9],[-2.6,3.1]],[],2.6,W1,CARVE)].map((f,i)=>flock(f,()=>put(i?new T.BoxGeometry(4.4,2.6,2.8):new T.CylinderGeometry(1.9,1.9,3.4,8).rotateX(PI/2),W1,CARVE),120,620,{ink:210,r:3}))};
 /* hanging moss from an edge at x,y,z, falling in front of a wall that faces +z */
 export const drape=(x,y,z,s=1,ry=0)=>deco(pick(D.moss),x,y,z,ry,s,pick(['#ffffff','#dfe6cf','#c9d6b4']),s*rr(.8,1.4));
 export const creeper=(x,y,z,s=1,ry=0)=>deco(pick(D.vine),x,y,z,ry,s,null,s*rr(.8,1.3));
 export const drapes=(x0,x1,y,z,n,s=1,ry=0)=>{for(let i=0;i<n;i++)(rnd()<.3?creeper:drape)(mix(x0,x1,(i+rr(.1,.9))/n),typeof y==='function'?y(mix(x0,x1,(i+.5)/n)):y,z,s*rr(.6,1.25),ry)};
+/* when everything stands: fix them to the walls */
+export const root=()=>takeRoot([...D.moss,...D.vine]);
 export const stoneTint=()=>pick(['#ffffff','#e9ead9','#d6dacb','#f3f1e2']);
 export const rubble=(x,y,z,s,ry=rnd()*6,tilt=rr(-.35,.35))=>deco(pick(D.rock),x,y,z,ry,s,stoneTint(),s,tilt);
 export const pebble=(x,y,z,s)=>deco(pick(D.stone),x,y,z,rnd()*6,s,stoneTint());
@@ -84,6 +101,7 @@ export const pine=(x,y,z,s)=>deco(pick(D.pine),x,y,z,rnd()*6,s,pick(['#ffffff','
 export const oak=(x,y,z,s)=>deco(pick(D.oak),x,y,z,rnd()*6,s,pick(['#ffffff','#e8efd0','#d2dcc0']));
 export const bush=(x,y,z,s)=>deco(pick(D.bush),x,y,z,rnd()*6,s,pick(['#ffffff','#e8efd0','#d2dcc0']));
 export const tuft=(x,y,z,s)=>deco(D.grass,x,y,z,rnd()*6,s,pick(['#ffffff','#d8e0b8','#b9c99a']));
+export const piece=(x,y,z,s)=>deco(pick(D.piece),x,y,z,rnd()*6,s,stoneTint(),s,rr(-.28,.28));
 /* a heap of fallen blocks: middle, spread, how many, how big. f gives the ground height */
 export const heap=(f,x,z,r,n,s=1,h=0)=>{for(let i=0;i<n;i++){const a=rnd()*6.283,q=r*sqrt(rnd()),X=x+cos(a)*q,Z=z+sin(a)*q,k=s*rr(.35,1.25)*(1.1-.5*q/r);rubble(X,f(X,Z)+h*(1-q/r)**1.4+k*.9,Z,k)}};
 export{V,T,C,M4,put,box,cyl,lathe,flat,at,soft,limb,puff,paint};

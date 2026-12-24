@@ -2,7 +2,7 @@
 import {PI,sin,cos,abs,min,max,hypot,rnd,rr,pick,floor} from '../world/palette.js';
 import {H,GR,out,paved,WATER,PIT,STREET,BRIDGE} from './land.js';
 import {chunks} from '../world/blocks.js';
-import {rubble,pebble,bush,pine,oak,tuft} from './kit.js';
+import {rubble,pebble,bush,pine,oak,tuft,piece,pieces} from './kit.js';
 
 export const plantAll=spots=>{/* keep clear of what has been built: a coarse map of the footprints of all low corners */
  const T=new Set,C=5;for(const c of chunks){if(!c.m||c.far>1300&&!c.lo)continue;const p=c.m.geometry.attributes.position.array;for(let i=0;i<p.length;i+=9){const x=(p[i]+p[i+3]+p[i+6])/3,y=(p[i+1]+p[i+4]+p[i+7])/3,z=(p[i+2]+p[i+5]+p[i+8])/3;if(y<H(x,z)+9)T.add(floor(x/C)*4096+floor(z/C));for(let k=0;k<9;k+=3)if(p[i+k+1]<H(p[i+k],p[i+k+2])+7)T.add(floor(p[i+k]/C)*4096+floor(p[i+k+2]/C))}}
@@ -15,6 +15,7 @@ export const plantAll=spots=>{/* keep clear of what has been built: a coarse map
  spot(900,(x,y,z,o,p,s)=>{if(o>0||p<2)return;rubble(x,y+.4,z,rr(.35,1.3))},IN);
  spot(900,(x,y,z,o,p,s)=>{if(o>0||p<.6)return;pebble(x,y,z,rr(.3,1.6))},IN);
  spot(11000,(x,y,z,o,p,s)=>{if(o>0||p<.5||s>1)return;for(let i=0;i<2;i++)tuft(x+rr(-1.5,1.5),H(x,z),z+rr(-1.5,1.5),rr(.7,1.5))},IN);
+ pieces();spot(520,(x,y,z,o,p,s)=>{if(o>0||p<-2||s>.7)return;const k=rr(.4,1.15);piece(x,y+k*rr(.1,1),z,k)},IN);
  /* outside: the cliff of the portal and the far side of the gorge */
  spot(900,(x,y,z,o,p,s)=>{if(p<3||s>1.4||abs(x)<20&&z<870)return;(rnd()<.8?pine:oak)(x,y-.3,z,rr(.8,1.6))},[[-250,250],[796,1000]]);
  spot(500,(x,y,z,o,p,s)=>{if(p<1||abs(x)<16)return;(rnd()<.6?bush:pebble)(x,y-.1,z,rr(.6,1.6))},[[-160,160],[600,960]]);

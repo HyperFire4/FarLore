@@ -20,6 +20,10 @@ export const king=()=>{raise('fallen',KING.x,KING.y,KING.z,KING.s,PI/2,400);top=
 /* a broken road of slabs from the south shore to his elbow */
 export const CAUSE=[[-128,-128],[-122,-150],[-113,-172],[-103,-190],[-95,-208],[-91,-227]];
 export const causeway=()=>chunk(()=>{for(let i=0;i<CAUSE.length-1;i++){const[a,b]=CAUSE[i],[c,d]=CAUSE[i+1],n=3;for(let k=0;k<n;k++){const t=(k+.5)/n;box(k%2?FL:W2,CARVE,mix(a,c,t)+rr(-.6,.6),-3.6+rr(0,.35),mix(b,d,t),11+rr(-1.5,2),10,7.6,.26+rr(-.12,.12),rr(-.03,.03),rr(-.03,.03))}}
+ /* a small wooden landing where the boat comes in */
+ at(-103.1,.22,-174,PI/2,()=>{steps(3.6,5,.30,.56,WOOD,3,.7)});for(const z of[-176,-172])cyl('#5b4936',3,-103.4,.2,z,.16,.2,4,6);
+ /* a broad slab at the foot of the king's stair */
+ box(FL,CARVE,-87.4,-3.43,-222.8,10.5,9.9,11.5,.236);
  /* steps cut into a fallen block, up onto his forearm. From there his arm leads to the open hand */
  at(-87,1.2,-228,.236,()=>{steps(5.4,21,.30,1.05,FL,CARVE,8);for(const s of[-1,1])box(W2,BLOCK,s*3.6,-2.6,-14,1.8,12,18,0,.30)});
  /* and planks that small people have nailed over the rims of his armour. Feet walk on the unseen surface just under them */
