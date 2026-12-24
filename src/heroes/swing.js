@@ -14,8 +14,8 @@ import {floorY} from '../world/walk.js';
 import {puff} from '../world/dust.js';
 
 /* in the giants' city everything stands further apart, so the ropes are longer and he is faster */
-const big=()=>A.id==='giants',RANGE=()=>big()?203:100,CAP=()=>big()?46:31;
-const FLY=()=>big()?430:230;/* speed of the hook, metres a second */
+const big=()=>A.id==='giants';export const RANGE=()=>big()?270:120;const CAP=()=>big()?46:31;
+const FLY=()=>big()?570:276;/* speed of the hook, metres a second */
 const rope=side=>({side,st:'idle',a:V(0,0,0),L:0,d:0,t:0,h:V(0,0,0)});
 export const SW={on:false,want:false,ropes:[rope(1),rope(-1)],v:V(0,0,0),cool:0,t:0,none:0,kick:0,tilt:V(0,1,0),flew:0};
 const [LEFT,RIGHT]=SW.ropes,held=()=>SW.ropes.filter(r=>r.st==='hold');
@@ -29,7 +29,7 @@ const seek=(side,head)=>{const x=P.x,y=P.y+1.4,z=P.z,R=RANGE(),good=R*.44;let be
   for(const el of EL)for(const az of AZ){const a=head-side*az*-1,c=cos(el),dx=sin(a)*c,dy=sin(el),dz=cos(a)*c;let d=castFar(x,y,z,dx,dy,dz,R);if(d===Infinity&&el<.7)d=cliff(x,y,z,dx,dy,dz,R);if(d===Infinity||d<7||d*dy<4)continue;
     const score=min(d*dy,R*.42)*1.1-abs(d-good)*.35-az*6;if(score>best){best=score;hit=[x+dx*d,y+dy*d,z+dz*d,d]}}
   return hit};
-const throwRope=(r,head)=>{const h=seek(r.side,head);if(!h)return false;r.st='fly';r.a.set(h[0],h[1],h[2]);r.d=h[3];r.t=0;return true};
+const throwRope=(r,head)=>{const h=seek(r.side,head);if(!h)return false;r.st='fly';r.a.set(h[0],h[1],h[2]);r.d=h[3];r.t=0;r.aim=false;return true};
 const drop=r=>{if(r.st==='hold'||r.st==='fly'){r.st='back';r.t=0}};
 
 /* ---- walls ----
@@ -58,10 +58,28 @@ const onWall=(dt,fx,fz)=>{const v=SW.v,W=WALL,n=W.n;
 const X=V(0,0,0),Yv=V(0,0,0),Zv=V(0,0,0),M=new T.Matrix4();
 export const wallPose=(q,o,h)=>{const n=WALL.n;local(Zv,WALL.f);local(Yv,u.set(n.x*.84,.55,n.z*.84));Yv.addScaledVector(Zv,-Yv.dot(Zv)).normalize();X.crossVectors(Yv,Zv);q.setFromRotationMatrix(M.makeBasis(X,Yv,Zv));local(o,n);const k=Yv.dot(o)*h-min(WALL.d,1.2)/HS;o.multiplyScalar(k);return q};
 
+/* ---- aiming ----
+   He finds his own hooks as long as the button is held. But when he looks up at something in reach, a ring shows it, and the next press
+   throws both hooks right there */
+const AIM={ok:false,p:V(0,0,0),d:0,n:0},eye=V(0,0,0),dir=V(0,0,0),sx=V(0,0,0),sy=V(0,0,0),ray=V(0,0,0),SPREAD=[.025,.055,.09];let aimed=false;
+const reachable=(cam,dx,dy)=>{ray.copy(dir).addScaledVector(sx,dx).addScaledVector(sy,dy).normalize();if(ray.y<.06)return false;
+  /* from the eye, but only what lies beyond him */
+  const t0=max(0,u.set(P.x,P.y+1.4,P.z).sub(eye).dot(ray)),R=RANGE(),x=eye.x+ray.x*t0,y=eye.y+ray.y*t0,z=eye.z+ray.z*t0;let d=castFar(x,y,z,ray.x,ray.y,ray.z,R);if(d===Infinity)d=cliff(x,y,z,ray.x,ray.y,ray.z,R);if(d===Infinity)return false;
+  /* and then as the hook flies, from his own hands */
+  w.set(x,y,z).addScaledVector(ray,d);u.set(P.x,P.y+1.4,P.z);ray.copy(w).sub(u);const l=ray.length();ray.divideScalar(l);const f=castFar(u.x,u.y,u.z,ray.x,ray.y,ray.z,l+.5),D=min(l,f);if(D<8||D>R||D*ray.y<3)return false;
+  AIM.p.copy(u).addScaledVector(ray,D);AIM.d=D;return true};
+export const aimView=cam=>{const on=ST.mode==='play'&&!ST.open&&!P.gl&&!P.ride&&!P.sit&&!P.climb;AIM.n++;
+  if(!on)AIM.ok=false;else{cam.getWorldDirection(dir);cam.getWorldPosition(eye);if(dir.y<.13)AIM.ok=false;else if(AIM.n%2){if(AIM.n%12===1)lookRound(P.x,P.y,P.z,RANGE()+8);
+    /* straight ahead first; when that is empty air, a little round about */
+    let ok=reachable(cam,0,0);if(!ok&&AIM.n%4===1){sx.set(-dir.z,0,dir.x).normalize();sy.crossVectors(sx,dir);for(const r of SPREAD){for(let i=0;i<6&&!ok;i++)ok=reachable(cam,cos(i*PI/3)*r,sin(i*PI/3)*r);if(ok)break}AIM.ok=ok}else if(ok)AIM.ok=true}}
+  mark.visible=AIM.ok&&!ST.cine;if(mark.visible){mark.position.copy(AIM.p);mark.quaternion.copy(cam.quaternion);mark.scale.setScalar(eye.distanceTo(AIM.p)*.03*cam.fov/56)}};
+/* both hooks to the ring, a hand's width apart */
+const throwAimed=()=>{if(!AIM.ok||!aimed)return false;const l=hypot(dir.x,dir.z)||1;for(const r of SW.ropes){r.st='fly';r.a.copy(AIM.p);r.a.x+=dir.z/l*.3*r.side;r.a.z-=dir.x/l*.3*r.side;r.d=AIM.d;r.t=0;r.aim=true}return true};
+
 /* which way he wants to go: where the camera looks, bent by the stick */
 const heading=(mx,mz,m)=>m>.05?atan2(mx,mz):atan2(-sin(ST.yaw),-cos(ST.yaw));
 
-export const press=()=>{if(P.edge||P.sit||P.climb||P.ride)return;SW.want=true;SW.cool=0;SW.none=0};
+export const press=()=>{if(P.edge||P.sit||P.climb||P.ride)return;SW.want=aimed=true;SW.cool=0;SW.none=0};
 export const release=()=>{SW.want=false};
 export const reset=()=>{SW.on=SW.want=WALL.on=false;P.swing=null;P.flip=0;for(const r of SW.ropes)r.st='idle'};
 /* off the ropes. boost: how much he kicks himself up */
@@ -70,7 +88,7 @@ export const hop=()=>{if(!SW.on)return false;SW.want=false;leave(7);return true}
 
 export const move=(dt,mx,mz,m)=>{const v=SW.v;SW.cool-=dt;
   if(!SW.on){if(!SW.want||P.act||P.edge||P.climb||P.sit)return false;
-    if(SW.cool>0)return false;lookRound(P.x,P.y,P.z,RANGE());const head=heading(mx,mz,m),a=throwRope(LEFT,head),b=throwRope(RIGHT,head);
+    if(SW.cool>0)return false;lookRound(P.x,P.y,P.z,RANGE());const head=heading(mx,mz,m),both=throwAimed(),a=both||throwRope(LEFT,head),b=both||throwRope(RIGHT,head);aimed=false;
     if(!a&&!b){SW.cool=.22;if(!SW.none++)ST.onNoHook?.();return false}
     SW.on=true;WALL.on=false;SW.t=0;SW.miss=0;v.set(sin(ST.mdir)*P.v,P.vy,cos(ST.mdir)*P.v);if(P.gl)P.gl=false;if(P.gr){P.gr=false;P.swim=false;P.y+=.05;v.y=9.5}P.turn=P.roll=null;P.flip=0;SW.lx=P.x;SW.lz=P.z}
   else if(!SW.want){leave(v.y>0?2.5:0);return false}
@@ -85,13 +103,16 @@ export const move=(dt,mx,mz,m)=>{const v=SW.v;SW.cool-=dt;
   let n=0;const hs=hypot(v.x,v.z)||1;
   for(const r of SW.ropes){if(r.st==='fly'&&(r.t+=dt)*FLY()>=r.d){r.st='hold';r.t=0;r.L=r.a.distanceTo(chest);puff(r.a.x,r.a.y,r.a.z,0,.6,0,big()?.5:.26,.4)}
     if(r.st!=='hold')continue;r.t+=dt;u.copy(r.a).sub(chest);const d=u.length(),ahead=(u.x*v.x+u.z*v.z)/(hs*d);
-    if(d<5||r.t>.35&&(ahead<-.30||u.y<d*.12)||r.t>4){drop(r);if(v.y>-2)v.y+=1.6;continue}n++}
+    if(d<5||r.t>.35&&(ahead<-.30||!r.aim&&u.y<d*.12)||r.t>(r.aim?7:4)){drop(r);if(v.y>-2)v.y+=1.6;continue}n++}
   /* the camera's way, and a push from the small gas jets of the guns */
-  const push=(n?17:7)*(m>.05?1:.75);v.x+=fx*push*dt;v.z+=fz*push*dt;
+  const zip=SW.ropes.find(r=>r.aim&&r.st==='hold'),push=(zip?0:n?17:7)*(m>.05?1:.75);
+  /* aimed: straight to the ring, with no swing out of the way */
+  if(zip){u.copy(zip.a).sub(chest).normalize();const a=v.dot(u),k=1-Math.exp(-dt*2.6);v.multiplyScalar(1-k).addScaledVector(u,a*k+30*dt);v.y+=16*dt}
+v.x+=fx*push*dt;v.z+=fz*push*dt;
   /* the speed turns towards where he looks, so he can take corners */
-  if(!WALL.on){const k=1-Math.exp(-dt*(n?1.5:.8)),s=hypot(v.x,v.z);v.x+=(fx*s-v.x)*k;v.z+=(fz*s-v.z)*k}
+  if(!WALL.on&&!zip){const k=1-Math.exp(-dt*(n?1.5:.8)),s=hypot(v.x,v.z);v.x+=(fx*s-v.x)*k;v.z+=(fz*s-v.z)*k}
   v.y+=(n?6:2)*dt;/* the walking code takes 24 a second off again */
-  for(let i=0;i<2;i++)for(const r of SW.ropes){if(r.st!=='hold')continue;u.copy(r.a).sub(chest);const d=u.length();u.divideScalar(d);if(!i)r.L=max(4.5,min(r.L,d)-dt*(5+cap*.16));const need=min(cap*.8,(d-r.L)*7+3),vr=v.dot(u);if(vr<need)v.addScaledVector(u,(need-vr)*(n>1?.6:1)*min(1,dt*13))}
+  for(let i=0;i<2;i++)for(const r of SW.ropes){if(r.st!=='hold')continue;u.copy(r.a).sub(chest);const d=u.length();u.divideScalar(d);if(!i)r.L=max(4.5,min(r.L,d)-dt*(5+cap*.16)*(r.aim?1.7:1));const need=min(cap*.8,(d-r.L)*7+3),vr=v.dot(u);if(vr<need)v.addScaledVector(u,(need-vr)*(n>1?.6:1)*min(1,dt*13))}
   /* never into the street: he skims over it */
   const h=P.y-max(floorY(P.x,P.z,P.y,.5),A.WATERLINE??-1e9);if(h<2.2&&v.y<0)v.y+=(-v.y+(2.2-h)*3)*min(1,dt*12);
   const s=v.length();if(s>cap)v.multiplyScalar(mix(1,cap/s,min(1,dt*6)));
@@ -115,7 +136,9 @@ const hw=[0,0],eyeH=[0,0];export const hand=(s,shoulder,out)=>{const r=SW.ropes[
 const SEG=18,N=(SEG+1)*2,g=new T.BufferGeometry(),pos=new Float32Array(N*2*3),ix=[];for(let r=0;r<2;r++)for(let i=0;i<SEG;i++){const a=r*N+i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}g.setAttribute('position',new T.BufferAttribute(pos,3));g.setIndex(ix);
 const cable=new T.Mesh(g,new T.MeshBasicMaterial({color:'#14141f',side:T.DoubleSide}));cable.frustumCulled=false;cable.visible=false;
 const hookG=new T.ConeGeometry(.5,1.6,4),hooks=[0,1].map(()=>{const m=new T.Mesh(hookG,new T.MeshBasicMaterial({color:'#14141f'}));m.visible=false;return m});
-export const ropeParts=[cable,...hooks];
+/* the ring that shows where the next hook would land: gold, with an ink line on both sides */
+const mark=new T.Group();for(const[a,b,c]of[[.72,1.22,'#14141f'],[.84,1.1,'#ffd34d'],[0,.26,'#14141f'],[0,.17,'#ffd34d']]){const m=new T.Mesh(a?new T.RingGeometry(a,b,28):new T.CircleGeometry(b,14),new T.MeshBasicMaterial({color:c,depthTest:false,depthWrite:false,transparent:true,fog:false}));m.renderOrder=20+mark.children.length;mark.add(m)}mark.visible=false;
+export const ropeParts=[cable,...hooks,mark];
 const muz=V(0,0,0),tip=V(0,0,0),side=V(0,0,0),view=V(0,0,0),pt=V(0,0,0);
 /* where the barrel of a gun ends, in the world */
 const FORE=[bi('LeftForeArm'),bi('RightForeArm')],BAR=[V(82,154.4,-7),V(-82,154.4,-7)].map((p,s)=>p.sub(BP[FORE[s]]).applyQuaternion(BQ[FORE[s]].clone().invert()));

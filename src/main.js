@@ -8,7 +8,7 @@ let G=null,tab='places';
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
 
 /* ---- moving between home and play ---- */
-const hint=()=>{const able=G.heroNow().ability;$('hint').textContent=able?coarse?'Hold Swing to fly on your ropes, let go to leap. Jump twice to glide.':'Hold F or the right mouse button to swing, let go to leap. C to sneak.':coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
+const hint=()=>{const able=G.heroNow().ability;$('hint').textContent=able?coarse?'Hold Swing to fly on your ropes, let go to leap. Look up to aim them. Jump twice to glide.':'Hold F or the right mouse button to swing, let go to leap. Look up to aim. C to sneak.':coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
 async function play(spot){if(!G)return;const was=ST.mode;if(was==='travel')return;close();const go=G.play(spot);B.add('play');document.activeElement?.blur();await go;if(ST.mode!=='play'){B.remove('play');return}if(was!=='play')hint();announce();sync()}
 function home(){close();G.goHome();B.remove('play','nohud');labels();announce();$('bPlay').focus({preventScroll:true})}
 function hero(){const n=G.heroNow();for(const b of all('#heroes button'))b.setAttribute('aria-pressed',b.dataset.id===n.id);const a=$('able');a.hidden=!n.ability;if(n.ability)a.textContent=n.ability;announce()}
