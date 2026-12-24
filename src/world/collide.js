@@ -43,6 +43,8 @@ const line=(o,x,y,z,dx,dy,dz,best,up)=>{let ok=false;ca.set(o.x-x,o.y-y,o.z-z);c
     const soft=o.src.soft;tree(o).shapecast({intersectsBounds:q=>{const h=ray.intersectBox(q,ca);return!!h&&(q.containsPoint(ray.origin)||h.distanceTo(ray.origin)*s<best)},intersectsTriangle:(q,i)=>{if(soft&&soft[i])return false;const h=ray.intersectTriangle(q.a,q.b,q.c,false,ca);if(!h)return false;const d=h.distanceTo(ray.origin)*s;if(d<best){if(up&&abs(q.getNormal(cb).y)<.62)return false;best=d;ok=true;q.getNormal(nm);nb=o}return false}});return best};
 /* nearest thing along a line, as a distance, or Infinity. up: only count surfaces you can stand on */
 export const cast=(x,y,z,dx,dy,dz,len,up=false)=>{gather(x,z);let best=len;for(const o of here)best=line(o,x,y,z,dx,dy,dz,best,up);return best<len?best:Infinity};
+/* what a body meets on its way in any direction: how far, and the way the surface faces, towards him. null when it is free */
+export const strike=(x,y,z,dx,dy,dz,len)=>{const d=cast(x,y,z,dx,dy,dz,len);if(d===Infinity)return null;const n=nm.clone();if(nb.m)n.transformDirection(nb.m);if(n.x*dx+n.y*dy+n.z*dz>0)n.negate();return{d,n}};
 /* the same for long lines, such as a thrown rope: first pick everything round the thrower, then look along as many lines as needed.
    Only uses search trees that are already there, so a throw never makes the picture stutter */
 let far=[],crowns=[];

@@ -16,6 +16,8 @@ export const gamepad={mx:0,mz:0,run:false};
 /* one movement request for the walking code. f forward, s sideways, k how far the stick is pushed */
 /* somebody holds the button for a dive */
 export const dives=new Set();export const diving=()=>ST.mode==='play'&&!ST.open&&(dives.size>0||!!(key.ShiftLeft||key.ShiftRight||gamepad.run));
+/* somebody holds a jump button. In the sea that makes him rise */
+export const rises=new Set();
 export const intent=()=>{
   if(ST.mode!=='play'||ST.open)return{f:0,s:0,k:1,run:false};
   for(const p of[phone,gamepad])if(Math.hypot(p.mx,p.mz)>.08)return{f:-p.mz,s:p.mx,k:Math.min(1,Math.hypot(p.mx,p.mz)),run:p.run};

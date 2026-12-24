@@ -16,17 +16,18 @@ import {moveMagic,ride,leave} from '../forest/magic.js';
 import {moveWhale} from '../forest/whale.js';
 import {moveGuardian} from '../forest/guardian.js';
 import {moveRuins} from '../forest/ruins.js';
-import {SPIRIT,LAKE,ISLE,LEDGE,HOLLOW,SHRINE,RUIN,VILLAGE,GUARD,MEADOW,MOONGATE,CIRCLE,TEMPLE,STAIR,deep,boxD,lakeD,river} from './wild.js';
+import {GROVE,SPIRIT,LAKE,ISLE,LEDGE,HOLLOW,SHRINE,RUIN,VILLAGE,GUARD,MEADOW,MOONGATE,CIRCLE,TEMPLE,STAIR,deep,boxD,lakeD,river} from './wild.js';
 import {TH,HB} from './landmarks.js';
 import {GLOBE,arenaY,SAILS,HY} from './library.js';
 import {petalM} from './rootbridges.js';
 import {moveShips,moveSmoke,skyM,sky,PL} from './ships.js';
 import {A,finish} from './region.js';
-import {TP,GP} from './townportal.js';
+import {GATES,moveGrove} from '../forest/grove.js';
 import {inPortal} from './portal.js';
 import {hero,GL,HS,WHO} from './hero.js';
 import {MP,HEADI,v1,v2,animate} from './animation.js';
 import {moveDust} from './dust.js';
+import {SW as SEA,swim,enter,exit,tilt} from './swim.js';
 import {special,findEdge,letGo,useFloor,steer,pivot,rollOut} from './moves.js';
 
 /* =============== WALKING =============== */
@@ -48,22 +49,22 @@ const rails=()=>{onBridge=false;for(const b of BRG){if(!b.root)continue;const p=
 const b2=BRG.filter(b=>b.root)[2],bp=b2.at(.03),SPOT=[['Forest gate',0,5,0],['Market square',7,PZ+17,.3],['Canal quarter',CAN.x+17,PZ,PI/2],['Sky harbour',HB.x-19,HB.z,-PI/2,HY],['Grand library',-2,-290,-PI/2],['Tree citadel',0,CZ+92,0],['Lantern tree',-230+90,-250,PI/2],['Blossom tree',230-90,-250,-PI/2],['High root bridge',bp[0],bp[2],atan2(-b2.dx,-b2.dz),bp[1]+.1],
  ['Spirit overlook',LEDGE.x-11,LEDGE.z-8,.24,LEDGE.y+.3,.13],['Great spirit tree',-511,-536,.71,undefined,-.3],['Treetop walk',-400,-131.5,-.98,undefined,.02],['River ruins',RUIN.x+13,RUIN.z+22,.5,undefined,-.06],['Mushroom hollow',HOLLOW.x-4,HOLLOW.z+34,.1,undefined,-.12],['White stag shrine',SHRINE.x-2,SHRINE.z+34,0,undefined,-.08],
  ['Forest guardian',GUARD.x+5,GUARD.z+62,.06,undefined,-.26],['Flower meadow',MEADOW.x+4,MEADOW.z+44,.12,undefined,.04],['Flight of the winds',-401,-7,.85,undefined,.04],['Moon gate',MOONGATE.x+30,MOONGATE.z+5.5,1.4,undefined,-.10],['Rune circle',CIRCLE.x-22,CIRCLE.z+18,-.88,undefined,-.02],['Floating stairs',STAIR.x-17,STAIR.z+26,-.58,undefined,-.24],['Sunken temple',TEMPLE.x+21,TEMPLE.z-22,2.39,undefined,-.06],
- ['Great lake',0,120,PI,undefined,-.04],['Lakeside village',VILLAGE.x-62,VILLAGE.z-12,-PI/2-.25,undefined,.02],['Moon pavilion',0,ISLE.z-22,PI,undefined,-.02]].map((s,i)=>[s[0],s[1],s[2],s[3],s[4],'town',s[5],i>8?'wild':undefined]);
+ ['Great lake',0,120,PI,undefined,-.04],['Lakeside village',VILLAGE.x-62,VILLAGE.z-12,-PI/2-.25,undefined,.02],['Moon pavilion',0,ISLE.z-22,PI,undefined,-.02],['Grove of portals',GROVE.x+27,GROVE.z+2,PI/2,undefined,-.03]].map((s,i)=>[s[0],s[1],s[2],s[3],s[4],'town',s[5],i>8?'wild':undefined]);
 /* names of the places outside of the town */
-const wildName=()=>{const n=(o,r)=>hypot(P.x-o.x,P.z-o.z)<r;if(n(SPIRIT,120))return'Great spirit tree';if(n(LEDGE,24))return'Spirit overlook';if(n(HOLLOW,56))return'Mushroom hollow';if(n(SHRINE,34))return'White stag shrine';if(n(RUIN,26))return'River ruins';if(n(GUARD,64))return'Forest guardian';if(n(MEADOW,48))return'Flower meadow';if(n(MOONGATE,32))return'Moon gate';if(n(CIRCLE,24))return'Rune circle';if(n(STAIR,22))return'Floating stairs';if(n(TEMPLE,25))return'Sunken temple';if(n({x:-362,z:-190},66)&&P.y>38)return'Treetop walk';if(n(ISLE,48))return'Moon pavilion';if(n(VILLAGE,78))return'Lakeside village';if(abs(P.x)<5&&P.z>150&&P.z<300&&P.y>LAKE.y+2)return'Long stone bridge';if(lakeD(P.x,P.z)[0]<26)return'Great lake';const r=river(P.x,P.z);if(r&&r[0]<r[1][3]+8)return'Spirit river';return deep(P.x,P.z)>.12?'Spirit forest':P.z>20?'Lake road':'Edge of the forest'};
+const wildName=()=>{const n=(o,r)=>hypot(P.x-o.x,P.z-o.z)<r;if(n(SPIRIT,120))return'Great spirit tree';if(n(LEDGE,24))return'Spirit overlook';if(n(HOLLOW,56))return'Mushroom hollow';if(n(SHRINE,34))return'White stag shrine';if(n(RUIN,26))return'River ruins';if(n(GUARD,64))return'Forest guardian';if(n(MEADOW,48))return'Flower meadow';if(n(MOONGATE,32))return'Moon gate';if(n(CIRCLE,24))return'Rune circle';if(n(STAIR,22))return'Floating stairs';if(n(TEMPLE,25))return'Sunken temple';if(n({x:-362,z:-190},66)&&P.y>38)return'Treetop walk';if(n(ISLE,48))return'Moon pavilion';if(n(GROVE,42))return'Grove of portals';if(n(VILLAGE,78))return'Lakeside village';if(abs(P.x)<5&&P.z>150&&P.z<300&&P.y>LAKE.y+2)return'Long stone bridge';if(lakeD(P.x,P.z)[0]<26)return'Great lake';const r=river(P.x,P.z);if(r&&r[0]<r[1][3]+8)return'Spirit river';return deep(P.x,P.z)>.12?'Spirit forest':P.z>20?'Lake road':'Edge of the forest'};
 
 /* the first town as a region */
 finish({id:'town',title:'Town of the great trees',land:TOWNLAND,times:TIMES.slice(),look:TOWNLOOK,trees:1,spots:SPOT,ground:townGround,
- portals:[TP,GP],arrive:['',TP.x+sin(TP.ry)*11,TP.z+cos(TP.ry)*11,TP.ry+PI],/* coming from another place, you step out of its own portal */from:{giants:['',GP.x+sin(GP.ry)*11,GP.z+cos(GP.ry)*11,GP.ry+PI]},bound:p=>{p.x=min(560,max(-860,p.x));p.z=min(545,max(-920,p.z))},
+ portals:GATES,...(()=>{/* coming from another place, you step out of its own portal */const o=Object.fromEntries(GATES.map(g=>[g.to,['',g.x+sin(g.ry)*8.5,g.z+cos(g.ry)*8.5,g.ry+PI]]));return{arrive:o.flame,from:o}})(),bound:p=>{p.x=min(560,max(-860,p.x));p.z=min(545,max(-920,p.z))},
  mood:p=>deep(p.x,p.z)*.92,
  aurora:1,
  name:()=>{if(boxD(P.x,P.z)>0)return wildName();const tn=TR(P.x,P.z,58);return onBridge?'Root bridge':tn&&P.y>tn.y+83?tn.name+', upper terrace':tn&&P.y>tn.y+43&&P.y<tn.y+47?tn.name+', lower terrace':tn&&P.y>tn.y+6?'The winding climb':TR(P.x,P.z,104)?.name??(hypot(P.x,P.z-PZ)<20?'Market square':P.z>-14?'Forest gate':hypot(P.x-HB.x-10,P.z-HB.z)<48?'Sky harbour':abs(P.x-CAN.x)<48&&abs(P.z-CAN.z)<52?'Canal quarter':hypot(P.x-TH[0],P.z-TH[1])<25?'Open-air theatre':abs(P.z+250)<14&&abs(P.x)>84?'Night market':P.x>122&&P.z>-215?"Craftsmen's row":P.x>10&&P.x<74&&abs(P.z-LB.z)<28?'Grand library':P.z<-212?'Upper town':P.z<-94?'Market quarter':'Lantern street')},
- update:(dt,c)=>{moveShips(dt,c);if(!(ST.frame%2))moveSmoke();GLOBE.rotation.y=calm?0:ST.time*.25;SAILS.forEach((g,i)=>{if(!calm)g.rotation.z=ST.time*.5+i});petalM.uniforms.n.value=now.night;moveBoats(ST.time);moveSpirits(dt,c);moveMagic(dt,c);moveWhale(dt,c);moveGuardian(dt,c);moveRuins(dt,c)}});
+ update:(dt,c)=>{moveShips(dt,c);if(!(ST.frame%2))moveSmoke();GLOBE.rotation.y=calm?0:ST.time*.25;SAILS.forEach((g,i)=>{if(!calm)g.rotation.z=ST.time*.5+i});petalM.uniforms.n.value=now.night;moveBoats(ST.time);moveSpirits(dt,c);moveMagic(dt,c);moveWhale(dt,c);moveGuardian(dt,c);moveRuins(dt,c);moveGrove(ST.time)}});
 
 const tgt=V(0,1.5,5),tmp2=tmp.clone();
 /* move somewhere at once */
-const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,a:w+PI,sit:null,edge:null,climb:null,turn:null,roll:null,act:null,wind:0,swim:false,ride:null,swing:null,flip:0,fling:0});WHO.kit?.reset();ST.yaw=w;ST.pitch=-.03;safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);lp.x=x;lp.z=z;ST.frame=0};
-const jump=()=>{if(P.ride){leave();return}if(letGo(true)||P.wind>0)return;if(P.turn)P.turn=P.act=null;if(P.gr&&!P.swim&&P.v<1.2&&move.move<.05){P.wind=.14;return}if(P.gr){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-floorY(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
+const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,sea:false,a:w+PI,sit:null,edge:null,climb:null,turn:null,roll:null,act:null,wind:0,swim:false,ride:null,swing:null,flip:0,fling:0});WHO.kit?.reset();ST.yaw=w;ST.pitch=-.03;safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);lp.x=x;lp.z=z;ST.frame=0};
+const jump=()=>{if(P.sea){SEA.up=5;return}if(P.ride){(A.leave??leave)();return}if(letGo(true)||P.wind>0)return;if(P.turn)P.turn=P.act=null;if(P.gr&&!P.swim&&P.v<1.2&&move.move<.05){P.wind=.14;return}if(P.gr){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-floorY(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
 /* fall in small steps: slide off anything too steep to stand on, and stop if wedged between two of them */
 const fall=(d,g)=>{const n=Math.ceil(-d/.2);for(let i=0;i<n;i++){const ox=P.x,oy=P.y,oz=P.z;P.y=max(g,P.y+d/n);if(P.y<=g)return g;push(P,.3,.5);if(crosses(ox,oy,oz,P.x,P.y,P.z)){P.x=ox;P.y=oy;P.z=oz;return oy}if(P.x!==ox||P.z!==oz){g=floorY(P.x,P.z,P.y,.35);const W=WATER(P.x,P.z);if(g<W-1.1)g=W-1.1}}return g};
 const setView=f=>{ST.FPV=f;for(const m of WHO.head)m.visible=!f;cam.near=f?.06:.15;size()};
@@ -80,7 +81,11 @@ const move={move:0,air:0,left:0,back:false,side:0,floor:(x,z)=>floorY(x,z,P.y,.5
 function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  plunge(dt);const mx=-sin(ST.yaw)*f+cos(ST.yaw)*s,mz=-cos(ST.yaw)*f-sin(ST.yaw)*s,m=hypot(mx,mz),fast=run,top=P.dive?P.ds*cos(P.da):P.gl?min(23,max(8,12+ST.pitch*13)):m>.05?ST.speed*(WHO.kit?.pace??1)*k*(P.swim?.5:fast?1.5:ST.walkOn?.27:1):0;const fast2=top>2.4;move.move=P.gl?0:top;
  if(P.wind>0&&(P.wind-=dt)<=0){P.wind=0;if(P.gr){P.vy=9;P.gr=false}}
- if(!(P.ride&&ride(dt))&&!special(dt,mx,mz,m)){if(!P.turn&&!P.roll&&P.gr&&!P.swim&&!ST.FPV&&m>.05&&fast2&&P.v>3.2){const d=atan2(sin(atan2(mx,mz)-P.a),cos(atan2(mx,mz)-P.a));if(abs(d)>2.25)pivot(d)}
+ /* in the open sea he swims in every direction. The skin of a dome is where that begins and ends */
+ if(A.sea){const w=!P.ride&&!P.sit&&A.sea(P.x,P.y+1,P.z);if(w&&!P.sea){P.sea=true;P.edge=P.climb=null;enter();A.onSkin?.(true);ST.onSea?.()}else if(!w&&P.sea){P.sea=false;exit(P.y-floorY(P.x,P.z,P.y));A.onSkin?.(false)}
+  if(!P.sea&&!ST.FPV&&ST.pitch<-.6)ST.pitch=min(-.6,ST.pitch+dt*1.6)}
+ if(P.sea){const v=swim(dt,f,s,k,run,A,floorY);move.move=v>1?3:0;move.air=0;move.side=0}else{
+ if(!(P.ride&&(A.ride??ride)(dt))&&!special(dt,mx,mz,m)){if(!P.turn&&!P.roll&&P.gr&&!P.swim&&!ST.FPV&&m>.05&&fast2&&P.v>3.2){const d=atan2(sin(atan2(mx,mz)-P.a),cos(atan2(mx,mz)-P.a));if(abs(d)>2.25)pivot(d)}
  if(!WHO.kit?.move(dt,mx,mz,m)&&!steer(dt,m)){P.v+=(top-P.v)*min(1,dt*(P.dive?5:P.gl?mix(1.6,.24,ss(19,28,P.v)):P.gr?m>.05?(fast2?10:5):8:P.fling?.3:3));if(P.gl){ST.yaw-=s*dt*1.5;P.a=turn(P.a,ST.yaw+PI,min(1,dt*4))}else if(ST.FPV){P.a=turn(P.a,ST.yaw+PI,min(1,dt*18));if(m>.05)ST.mdir=atan2(mx,mz)}else if(m>.05)P.a=turn(P.a,atan2(mx,mz),min(1,dt*(P.fling&&!P.gr?2.4:12)));if(!ST.FPV||P.gl)ST.mdir=P.a}
  if(P.v>.05){const n=Math.ceil(P.v*dt/.2),d=P.v*dt/n,L=P.gr?.86:.3;let moved=0;
   for(let i=0;i<n;i++){let ok=0;for(const o of[0,.6,-.6,1.2,-1.2]){const a=ST.mdir+o,nx=P.x+sin(a)*d*cos(o),nz=P.z+cos(a)*d*cos(o);if(ground(P.x+sin(a)*(d+.4),P.z+cos(a)*(d+.4),P.y)-P.y<L&&ground(nx,nz,P.y)-P.y<L){const ox=P.x,oz=P.z;P.x=nx;P.z=nz;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz;continue}ok=1;moved+=hypot(P.x-ox,P.z-oz);break}}if(!ok)break}
@@ -89,12 +94,12 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  A.bound(P);
  let g=floorY(P.x,P.z,P.y,P.gr?.5:.35);const W=WATER(P.x,P.z);P.swim=g<W-1.1;if(P.swim)g=W-1.1+(A.swim?A.swim(P.x,P.z):calm?0:sin(ST.time*2)*.05);
  if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0;if(P.turn||P.roll)P.turn=P.roll=P.act=null}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.dive)P.vy+=(-P.ds*sin(P.da)-P.vy)*(1-Math.exp(-5*dt));else if(P.gl){/* after a dive the drop turns into speed, and with a look upwards the speed into height again */const o=P.vy,sk=-min(11,max(1.3,1.9+ST.pitch*8))*(1-.7*ss(24,34,P.v))+max(0,P.v-17)*.85*ss(.04,-.30,ST.pitch);P.vy+=(sk-P.vy)*(1-Math.exp(-mix(3,4.6,ss(-12,-20,o))*dt*(1-(P.held||0))));if(o<-12)P.v=min(A.id==='giants'?62:48,P.v+(P.vy-o)*.5);P.held=0}else P.vy-=24*dt;if(!P.dive)P.vy=max(P.vy,P.gl?-90:min(-42,P.vy+70*dt));if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;P.imp=-P.vy;if(P.vy<-9)ST.onLand?.(-P.vy);if(P.vy<-15.5&&!P.swim){if(P.v>2.2&&move.move>0&&!ST.FPV)rollOut();else P.v*=.35}P.vy=0;if(P.gl&&P.v>17&&!P.swim){if(!ST.FPV)rollOut();P.v=14}P.gl=false}}
- {const d=max(0,P.y-g);move.air=(P.vy+Math.sqrt(P.vy*P.vy+48*d))/24}}
+ {const d=max(0,P.y-g);move.air=(P.vy+Math.sqrt(P.vy*P.vy+48*d))/24}}}
  burn(dt);if(A.portals&&ST.mode==='play')for(const o of A.portals)if(inPortal(P,o)){ST.onPortal?.(o.to);break}
  /* what carries him along moves before he is drawn, never after, or he would trail it by a frame */
  A.carry?.(dt);ST.hover?.(dt);
  /* pose */
- ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl&&!WHO.kit?.wings;GL.rotation.set(-.1,0,ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;{let d=ST.FPV&&!P.gl&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);WHO.kit?.after(dt,move.air);moveDust(dt);if(P.gr||P.gl)P.fling=0;
+ ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl&&!WHO.kit?.wings;GL.rotation.set(-.1,0,ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;if(A.sea||SEA.tilt)tilt(hero,dt);{let d=ST.FPV&&!P.gl&&!P.sea&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);WHO.kit?.after(dt,move.air);moveDust(dt);if(P.gr||P.gl)P.fling=0;
  /* time of day */
  if(ST.auto&&(ST.clock+=dt)>35){ST.clock=0;ST.tod=(ST.tod+1)%3;ST.onTime?.()}const w=TIMES[ST.tod],b=1-Math.exp(-dt*(ST.auto?.35:ST.ease||3)),md=A.mood?.(P)??0,wd=WOODS[ST.tod];for(const c of COL){tmp.set(w[c]);if(md)tmp.lerp(tmp2.set(wd[c]),md);now[c].lerp(tmp,b)}for(const n of NUM)now[n]+=(mix(w[n],wd[n],md)-now[n])*b;
  U.spi.value+=((A.aurora||A.mist?SPI[ST.tod]:1)-U.spi.value)*b;if(A.mist){/* mist that fills the whole valley from a fixed height */U.mist.value+=(A.mist[ST.tod]-U.mist.value)*b;U.mistY.value=A.mistY;U.mistC.value.copy(now.low)}else{U.mist.value=A.aurora?U.spi.value**2*min(1,md*1.15):0;U.mistY.value+=(H(P.x,P.z)-U.mistY.value)*min(1,dt*1.5);U.mistC.value.copy(now.low).lerp(MISTC,.16)}
@@ -111,10 +116,10 @@ if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.
  {/* trails him by the same distance whether frames come evenly or not, so he never jitters on the screen */
   const E=Math.exp(-18*dt);if(hypot(P.x-lp.x,P.z-lp.z)>9){lp.x=P.x;lp.z=P.z}if(abs(P.y-lp.y)>5)lp.y=P.y;for(const a of['x','z']){const d=(P[a]-lp[a])/max(dt,1e-4)/18;tgt[a]=P[a]-d+(tgt[a]-lp[a]+d)*E;lp[a]=P[a]}
   near+=((P.dive?1:0)-near)*(1-Math.exp(-dt*3));const r=9+40*near,d=(P.y-lp.y)/max(dt,1e-4)/r;tgt.y=P.y+1.75-d+(tgt.y-1.75-lp.y+d)*Math.exp(-r*dt);lp.y=P.y}
- camZ+=((P.dive?.74:P.gl?1.65:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
+ camZ+=((P.dive?.74:P.sea?1.35+.35*SEA.flow:P.gl?1.65:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
  for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
- ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);if(P.swim)cam.position.y=max(cam.position.y,WATER(P.x,P.z)+.35);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17,K=WHO.kit,W=K?.wall?.on&&P.swing?K.wall:null;eyeY+=(q.y-eyeY)*min(1,dt*9);
+ ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);if(P.swim&&!P.sea)cam.position.y=max(cam.position.y,WATER(P.x,P.z)+.35);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17,K=WHO.kit,W=K?.wall?.on&&P.swing?K.wall:null;eyeY+=(q.y-eyeY)*min(1,dt*9);
   let ex=q.x*.8-sin(ST.yaw)*k,ey=eyeY+.09,ez=q.z*.8-cos(ST.yaw)*k;
   /* on his ropes and in the air after them the eyes stay over the middle of him, or every sway of his body would shake the picture. On a wall they lean out with him */
   eyeF+=((K&&!P.gl&&(P.swing||P.fling&&!P.gr)?1:0)-eyeF)*min(1,dt*7);eyeW.lerp(W?W.n:v2.set(0,0,0),min(1,dt*7));if(eyeF>.002){const s=ST.yaw;ex=mix(ex,-sin(s)*.06+eyeW.x*.4,eyeF);ey=mix(ey,1.6,eyeF);ez=mix(ez,-cos(s)*.06+eyeW.z*.4,eyeF)}

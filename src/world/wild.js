@@ -38,7 +38,9 @@ const TR=[
  [[-404,-10],[-396,60],[-330,120],[-240,140],[-130,140],[-50,140],[0,140]],
  [[-421,-138],[-408,-134],[-394,-129]]];
 export const TRAILS=TR.map(p=>line(p,2));const nearT=table(TRAILS.flat(),13);
-export const trail=(x,z)=>{const n=nearT(x,z);return n?n[0]-2.7:99};
+/* the Grove of Portals and the road to it. The wild plants are sown as if it were not there (hush), so that the forest stays as it was, and are taken out of it afterwards */
+export const GROVE={x:-106,z:90,y:2,r:33};const LANE=line([[-2,96],[-22,95],[-44,92],[-66,90],[-90,90]],2);let quiet=false;export const hush=q=>{quiet=q};
+export const trail=(x,z)=>{const n=nearT(x,z);let d=n?n[0]-2.7:99;if(!quiet&&x<8&&x>-150&&z>40&&z<140){d=min(d,hypot(x-GROVE.x,z-GROVE.z)-12.5);for(const p of LANE)d=min(d,hypot(p[0]-x,p[1]-z)-2.6)}return d};
 /* level ground: x, z, radius, height, softness */
 export const PADS=[[LEDGE.x+4,LEDGE.z,15,LEDGE.y,36],[RUIN.x,RUIN.z,20,RUIN.y,16],[-566,-262,13,34,14],[SHRINE.x,SHRINE.z,26,SHRINE.y,26],[HOLLOW.x,HOLLOW.z,38,HOLLOW.y,30],[404,18,14,40,22],[-300,-690,16,42,20],[GUARD.x,GUARD.z,27,GUARD.y,26],[MEADOW.x,MEADOW.z,30,MEADOW.y,34],[CIRCLE.x,CIRCLE.z,15,CIRCLE.y,20],[TEMPLE.x,TEMPLE.z,18,TEMPLE.y,22],[STAIR.x,STAIR.z,13,STAIR.y,20],[VILLAGE.x,VILLAGE.z,16,-11.2,20],[VILLAGE.x+46,VILLAGE.z+6,14,-11,18],[VILLAGE.x-44,VILLAGE.z-4,12,-10.6,18]];
 
@@ -60,6 +62,7 @@ export function wild(x,z,town){const n=wob(x,z);let h=40+n;
    if(d<5)h=mix(LAKE.y-3-7*ss(5,70,-d),h,ss(-4,5,d));const i=hypot(x-ISLE.x,z-ISLE.z)*(1+.06*sin(x*.2)+.05*cos(z*.23));if(i<70)h=max(h,mix(ISLE.y,LAKE.y-11,ss(ISLE.r-14,ISLE.r+22,i)))}}
  h=mix(town,h,ss(0,96,boxD(x,z)));
  for(const[a,b,R,y,k]of PADS){const d=hypot(x-a,z-b)-R;if(d<k)h=mix(y,h,ss(0,k,d))}
+ {const d=hypot(x-GROVE.x,z-GROVE.z)-GROVE.r;if(d<24)h=mix(GROVE.y,h,ss(0,24,d))}/* the road climbs to it evenly */if(z>70&&z<116&&x>-80&&x<0){const k=ss(-2,-74,x),e=abs(z-93);h=mix(mix(-6.2,GROVE.y,k),h,min(1,ss(3,15,e)+ss(-14,-1,x)))}
  return h}
 /* the level of the water here, or -999 */
 export const wildWater=(x,z)=>{if(boxD(x,z)<0)return-999;const[d]=lakeD(x,z);if(d<4)return LAKE.y;const r=near(x,z);return r&&r[0]<r[1][3]+1?r[1][2]:-999};

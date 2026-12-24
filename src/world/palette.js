@@ -3,7 +3,7 @@ import * as T from 'three';
 import {ST} from './state.js';
 
 ST.FPV=false,ST.yaw=0,ST.pitch=.06,ST.zoom=1,ST.lookT=9,ST.mdir=3.1416,ST.camD=5.6,ST.speed=6,ST.walkOn=false;
-const $=i=>document.getElementById(i),PI=Math.PI,{sin,cos,abs,min,max,hypot,floor,sqrt,atan2}=Math,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const $=i=>document.getElementById(i),PI=Math.PI,{sin,cos,abs,min,max,hypot,floor,sqrt,atan2,asin}=Math,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(pointer:coarse)').matches;
 let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd(),pick=a=>a[floor(rnd()*a.length)],V=(x,y,z)=>new T.Vector3(x,y,z);
 
@@ -22,4 +22,4 @@ const now={},tmp=new T.Color();for(const k of COL)now[k]=new T.Color(TIMES[0][k]
 
 const reseed=n=>{const o=seed;seed=n;return o};
 
-export {reseed,$,PI,sin,cos,abs,min,max,hypot,floor,sqrt,atan2,mix,ss,calm,rnd,rr,pick,V,TIMES,WOODS,COL,NUM,now,tmp};
+export {reseed,$,PI,sin,cos,abs,min,max,hypot,floor,sqrt,atan2,asin,mix,ss,calm,rnd,rr,pick,V,TIMES,WOODS,COL,NUM,now,tmp};
