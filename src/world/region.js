@@ -19,6 +19,8 @@ import {sky,cloudI,PL} from './ships.js';
 
 const LISTS={chunks,VARS,FLOCKS,FOL,solid,obbs,lamps,bodies,covers};
 const KEEP=new Set([sun,sun.target,amb,hero,dust,sky,cloudI,...PL,...leafs]);
+/* things that belong to the hero and not to a place, such as ropes: they stay when he travels */
+export const keep=(...o)=>{for(const x of o)KEEP.add(x)};
 const REG={};
 export let A=null;
 const fill=(a,b)=>{a.length=0;for(const v of b)a.push(v)};

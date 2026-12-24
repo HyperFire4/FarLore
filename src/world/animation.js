@@ -19,7 +19,8 @@ let mirror;{const pair=BN.map((n,i)=>i<NM?bi(n.startsWith('Left')?'Right'+n.slic
  for(const k of['leap','hurdle','stop','start','brake','turn'])mirror(k)}
 /* the moves that only one of the characters has. WHO.kit.moves says which of them stand in for which */
 export const addClips=(o,both=[])=>{read(o);both.forEach(mirror)};
-const own=k=>WHO.kit?.moves?.[k]||k;
+/* through his own eyes a hero moves upright like the first one, or his chest would be in the picture */
+const own=k=>!ST.FPV&&WHO.kit?.moves?.[k]||k;
 /* little habits for when he is left standing */
 let HAB=['look','shrug','stretch'];const HABITS=HAB;setTimeout(()=>fetch(import.meta.env.BASE_URL+'hero-habits.json').then(r=>r.json()).then(o=>read(o.clips)).catch(()=>{}),3000);
 /* where the hips are in a clip, in centimetres. Moves that carry the body along use this */
@@ -74,13 +75,13 @@ const blend=dt=>{const S=AS,y=1.386/S.hl,h=max(dt,1e-3);hT.set(...hp);
  v1.copy(hO);hO.copy(hT).add(hOff);if(dt>1e-4)hVo.copy(hO).sub(v1).divideScalar(h);hP.copy(hT);LP[HI].copy(hO)};
 
 /* ---- what he is doing ---- */
-const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,ap:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,gz:0,dash:0,low:0,sw:0,fy:[0,0],tilt:[0,0],pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
+const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,ap:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,gz:0,dash:0,low:0,sw:0,wall:0,wh:95,fy:[0,0],tilt:[0,0],pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
 const go=(st,f=0,hl=.1,o)=>{Object.assign(AS,{st,f,hl,jolt:1},o)};
 /* another character takes his place */
-export const restart=()=>{if(AS.st!=='move')go('move',0,.2);AS.low=AS.dash=AS.sw=0};
+export const restart=()=>{if(AS.st!=='move')go('move',0,.2);AS.low=AS.dash=AS.sw=AS.wall=0};
 const WS=CLIP.walk.speed*HS,RS=CLIP.run.speed*HS,QS=CLIP.sprint.speed*HS,SS=CLIP.swim.speed*HS,wrap=a=>atan2(sin(a),cos(a));
 /* c: move is how fast he wants to go, air is the time until he touches down, floor(x,z) is the height of the ground */
-const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,WHO.kit?.moves),e=(k,t,r)=>S[k]+=(t-S[k])*(1-Math.exp(-dt*r));let f=S.f;S.pv=S.v;e('v',sp,22);const v=S.v;e('gl',P.gl?1:0,7);
+const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.FPV&&WHO.kit?{...WHO.kit.moves,sprint:null,land:null}:WHO.kit?.moves),e=(k,t,r)=>S[k]+=(t-S[k])*(1-Math.exp(-dt*r));let f=S.f;S.pv=S.v;e('v',sp,22);const v=S.v;e('gl',P.gl?1:0,7);
  const air=!P.gr&&!P.act&&!P.edge,fr=dt*30;
  /* changes of state */
  const l=((S.ph%1)+1)%1,act=P.act;
@@ -121,7 +122,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,WHO.
   sample(C,S.f,1);/* the game lifts him, so take the height of the jump out of the clip */
   if(S.f>J[0]&&S.f<J[2]){const a=hipY(C,J[0]),b=hipY(C,J[2]);hp[1]=mix(a,b,(S.f-J[0])/(J[2]-J[0]))}hp[2]=0;leg=air?0:st==='hop'?1:.6}
  else if(st==='fall'){S.f+=dt*CLIP.fall.fps;sample(CLIP.fall,S.f,1,1);hp[1]=98;leg=0}
- else if(st==='swing'){/* down the arc he hangs long, up the arc he kicks his legs forward */const k=S.kick=P.swing?P.swing.kick:S.kick||0;S.f+=dt;const w=S.wall||0;S.wall=w+((P.swing?.kickT>.02?1:0)-w)*min(1,dt*14);if(P.swing?.kickT>.02)S.wm=P.swing.wside<0?'M':'';sample(CLIP.nrope,mix(8,38,k)+sin(S.f*2.6)*1.4,1-S.wall);if(S.wall>.01)sample(CLIP['nwall'+(S.wm||'')],mix(13,2,min(1,max(0,P.swing?.kickT||0)/.35)),S.wall);hp[0]=hp[2]=0;hp[1]=98;leg=0}
+ else if(st==='swing'){e('wall',WHO.kit?.wall?.on&&P.swing?1:0,13);/* down the arc he hangs long, up the arc he kicks his legs forward */const k=S.kick=P.swing?P.swing.kick:S.kick||0;S.f+=dt;sample(CLIP.nrope,mix(8,38,ST.FPV?0:k)+sin(S.f*2.6)*1.4,1-S.wall);hp[0]=hp[2]=0;hp[1]=0;if(S.wall>.01){/* on a wall he runs */const Z=CLIP[own('sprint')];S.ph+=dt*max(1.3,min(2.2,P.swing?Math.hypot(P.v,P.vy)/(Z.speed*HS*Z.d):1.6));sample(Z,S.ph*Z.n,S.wall,1);hp[0]=hp[2]=0}hp[1]+=98*(1-S.wall);S.wh=hp[1];leg=0}
  else if(st==='flip'){S.f+=dt*30*1.15;if(S.f>=FLIPS[S.fn][1])P.flip=0;sample(CLIP[S.fn],S.f,1);hp[0]=hp[2]=0;hp[1]=96;leg=0}
  else if(st==='hang'){S.f+=dt*C.fps;sample(C,S.f,1,1);hp[1]=101;hp[2]=0;leg=0}
  else if(st==='land'&&S.heavy&&KM?.land){S.f+=fr*(f>14?1.5:1.05);sample(C,S.f,1);hp[2]*=.3}
@@ -137,8 +138,9 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,WHO.
  S.dv+=(-S.dip*170-S.dv*22)*min(dt,.03);S.dip+=S.dv*min(dt,.03);
  e('gp',ss(9,21,v),3);const pit=S.gl*(.22+.62*S.gp)+S.acc;q1.setFromEuler(eu.set(pit,0,S.lean-S.gl*ST.turnV*.4));LQ[HI].premultiply(q1);LP[HI].y+=mix(0,101-LP[HI].y,S.gl);LP[HI].x+=(S.lean*-60);
  /* the assassin: hangs along his ropes, holds his arms straight back in a sprint, and sneaks */
- const K=WHO.kit,low=K?K.low(c):0,dash=K&&st==='move'?qn*rn*gnd:0;e('dash',dash,8);e('low',low*gnd,7);e('sw',P.swing?1:0,9);
- if(S.sw>.01&&K){const t=K.tilt(P);LQ[HI].premultiply(q1.identity().slerp(q2.setFromUnitVectors(v1.set(0,1,0),t),S.sw))}
+ const K=WHO.kit,low=K?K.low(c):0,dash=K&&KM.sprint&&st==='move'?qn*rn*gnd:0;e('dash',dash,8);e('low',low*gnd,7);e('sw',P.swing?1:0,9);if(K)S.wall=min(S.sw*1.6,S.wall);
+ if(S.sw>.01&&K){const t=K.tilt(P);LQ[HI].premultiply(q1.identity().slerp(q2.setFromUnitVectors(v1.set(0,1,0),t),S.sw*(1-S.wall)))}
+ if(S.wall>.01&&K){q1.identity().slerp(K.wallPose(q2,v1,S.wh),S.wall);LQ[HI].premultiply(q1);LP[HI].addScaledVector(v1,S.wall)}
  /* legs that go another way than the body faces */
  e('dir',c.side||0,9);if(Math.abs(S.dir)>.02)LQ[HI].premultiply(q1.setFromAxisAngle(v1.set(0,1,0),S.dir));
  for(let i=0;i<NM;i++)FKI(i);

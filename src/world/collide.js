@@ -27,7 +27,7 @@ export const prebuild=(n=15000)=>{for(const o of all)if(!o.src.bvh&&o.src.g.attr
 /* build a few search trees ahead of time while the player moves about */
 export const prepare=(x,z,reach=70)=>{let b=null,d=reach;for(const o of all){if(o.src.bvh)continue;const q=hypot(o.x-x,o.z-z)-o.r;if(q<d){d=q;b=o}}if(b)tree(b)};
 
-const seg=new T.Line3,bb=new T.Box3,ca=V(),cb=V(),a=V(),dir=V(),ray=new T.Ray;
+const seg=new T.Line3,bb=new T.Box3,ca=V(),cb=V(),a=V(),dir=V(),ray=new T.Ray,nm=V();let nb=null;
 /* push a standing body out of anything it overlaps. Returns how deep it was */
 export const push=(p,r=.3,lo=.8,hi=1.45)=>{gather(p.x,p.z);let worst=0;
   for(const o of here){if(hypot(o.x-p.x,o.z-p.z)>o.r+r||p.y>o.y+o.r||p.y+2<o.y-o.r)continue;const t=tree(o),soft=o.src.soft;
@@ -40,7 +40,7 @@ export const push=(p,r=.3,lo=.8,hi=1.45)=>{gather(p.x,p.z);let worst=0;
     let u=dx*o.c-dz*o.s,w=dx*o.s+dz*o.c;const A=o.hx+r-abs(u),B=o.hz+r-abs(w);if(A>0&&B>0){if(A<B)u+=A*(u<0?-1:1);else w+=B*(w<0?-1:1);p.x=o.x+u*o.c+w*o.s;p.z=o.z-u*o.s+w*o.c;worst=max(worst,min(A,B))}}
   return worst};
 const line=(o,x,y,z,dx,dy,dz,best,up)=>{let ok=false;ca.set(o.x-x,o.y-y,o.z-z);const t=max(0,min(best,ca.x*dx+ca.y*dy+ca.z*dz));if(hypot(ca.x-dx*t,ca.y-dy*t,ca.z-dz*t)>o.r)return best;ray.origin.set(x,y,z);ray.direction.set(dx,dy,dz);let s=1;if(o.inv){/* some are stretched in height, so one metre in there depends on the direction */ray.origin.applyMatrix4(o.inv);const e=o.inv.elements,d=ray.direction;d.set(e[0]*dx+e[4]*dy+e[8]*dz,e[1]*dx+e[5]*dy+e[9]*dz,e[2]*dx+e[6]*dy+e[10]*dz);s=1/d.length();d.multiplyScalar(s)}
-    const soft=o.src.soft;tree(o).shapecast({intersectsBounds:q=>{const h=ray.intersectBox(q,ca);return!!h&&(q.containsPoint(ray.origin)||h.distanceTo(ray.origin)*s<best)},intersectsTriangle:(q,i)=>{if(soft&&soft[i])return false;const h=ray.intersectTriangle(q.a,q.b,q.c,false,ca);if(!h)return false;const d=h.distanceTo(ray.origin)*s;if(d<best){if(up&&abs(q.getNormal(cb).y)<.62)return false;best=d;ok=true}return false}});return best};
+    const soft=o.src.soft;tree(o).shapecast({intersectsBounds:q=>{const h=ray.intersectBox(q,ca);return!!h&&(q.containsPoint(ray.origin)||h.distanceTo(ray.origin)*s<best)},intersectsTriangle:(q,i)=>{if(soft&&soft[i])return false;const h=ray.intersectTriangle(q.a,q.b,q.c,false,ca);if(!h)return false;const d=h.distanceTo(ray.origin)*s;if(d<best){if(up&&abs(q.getNormal(cb).y)<.62)return false;best=d;ok=true;q.getNormal(nm);nb=o}return false}});return best};
 /* nearest thing along a line, as a distance, or Infinity. up: only count surfaces you can stand on */
 export const cast=(x,y,z,dx,dy,dz,len,up=false)=>{gather(x,z);let best=len;for(const o of here)best=line(o,x,y,z,dx,dy,dz,best,up);return best<len?best:Infinity};
 /* the same for long lines, such as a thrown rope: first pick everything round the thrower, then look along as many lines as needed.
@@ -50,6 +50,8 @@ export const lookRound=(x,y,z,len)=>{far=all.filter(o=>o.src.bvh&&hypot(o.x-x,o.
 export const castFar=(x,y,z,dx,dy,dz,len)=>{let best=len;for(const o of far)best=line(o,x,y,z,dx,dy,dz,best,false);
   for(const o of crowns){const k=o.s/o.sy,ox=x-o.x,oy=(y-o.y)*k,oz=z-o.z,ey=dy*k,a=dx*dx+ey*ey+dz*dz,b=ox*dx+oy*ey+oz*dz,c=ox*ox+oy*oy+oz*oz-o.s*o.s*.7,q=b*b-a*c;if(c<0||q<0)continue;const t=(-b-Math.sqrt(q))/a;if(t>0&&t<best)best=t}
   return best<len?best:Infinity};
+/* the wall one meets along a level line: how far, and which way it faces (level, towards you). null when there is none, or when it is more of a slope */
+export const wallAt=(x,y,z,dx,dz,len)=>{const d=cast(x,y,z,dx,0,dz,len);if(d===Infinity)return null;const n=nm.clone();if(nb.m)n.transformDirection(nb.m);if(abs(n.y)>.4)return null;n.y=0;n.normalize();if(n.x*dx+n.z*dz>0)n.negate();return{d,n}};
 /* true when the straight line from one chest position to the next goes through something solid */
 export const crosses=(x,y,z,X,Y,Z)=>{const dx=X-x,dy=Y-y,dz=Z-z,L=hypot(dx,dy,dz);return L>1e-4&&cast(x,y+1.1,z,dx/L,dy/L,dz/L,L+.02)<Infinity};
 /* top of whatever is under this point, at most h above y. -Infinity when there is nothing */
