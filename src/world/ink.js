@@ -99,7 +99,11 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
   else if(K==25.){near=1.-smoothstep(160.,520.,dist);float g=fract(vU.y*7.+.35*sin(vU.x*23.)+.2*sin(vU.x*61.+vU.y*9.)),l=floor(vU.y*7.+.35*sin(vU.x*23.));c*=g<.22?.72:g>.7?1.14:1.;mark=step(g,.07)*step(.35,h3(vec3(l,floor(vU.x*9.),4.)));float t=normalize(wn).y+.22*sin(wp.x*.7+wp.y*.4)*sin(wp.z*.8);if(t>.52){c=t>.72?vec3(.12,.36,.17):vec3(.07,.25,.14);mark=0.;}}
   else if(K==26.){near=1.-smoothstep(60.,170.,dist);float t=normalize(wn).y+.18*sin(wp.x*1.1+1.)*sin(wp.z*.9);vec3 v=vor((an.y>.7?wp.xz:q)*.38+vec2(0.,wp.y*.05));c*=v.y>.66?.84:v.y<.2?1.1:1.;mark=(1.-step(.05,v.x))*.8;if(t>.60){c=t>.76?vec3(.11,.35,.18):vec3(.06,.24,.15);mark=0.;}}
   else if(K==27.){vec3 v=vor(vU*vec2(9.,.09)+vec2(0.,-uT*.13));c=v.x<.12?vec3(1.,.93,.55):v.y>.55?vec3(1.,.62,.12):vec3(1.,.48,.05);c=mix(v.x<.12?vec3(.15,.09,.05):v.y>.55?vec3(.30,.19,.10):vec3(.24,.15,.08),c,uSpi);em=step(.3,uSpi);}
-  else if(K==40.){/* white water, falling in long threads */float a=sin(vU.x*41.+sin(vU.y*7.+uT*2.6)*1.2)+.7*sin(vU.x*97.+vU.y*3.),d=fract(vU.y*1.7+uT*.42+sin(vU.x*23.)*.35);c=a>.7||d>.88?vec3(.86,.93,.88):a>-.5?vec3(.55,.70,.66):vec3(.34,.50,.47);c*=.35+.65*uSun;em=1.;}
+  else if(K==40.){/* white water. It hangs together at the lip and tears into threads as it drops. vU: metres across, seconds of fall. c: how near the side, how far down, foam */
+   if(c.b>.5){float r=c.r,n=.6*sn(vec3(wp.xz*.34+vec2(uT*.35,-uT*.22),uT*.7))+.4*sn(vec3(wp.xz*.95-vec2(uT*.5,uT*.3),uT));if(n<.16+.62*r*r)discard;c=n>.34+.55*r*r?vec3(.88,.94,.90):vec3(.52,.68,.64);}
+   else{float e=c.r,v=c.g,y=vU.y-uT*.95,w=smoothstep(0.,.22,v),far=smoothstep(250.,900.,dist);float a=sn(vec3(vU.x*.42+.5*sin(y*1.7),y*1.7,1.)),b=sn(vec3(vU.x*1.7,y*1.05,5.)),k=.55*a+.45*b;if(e+.55*(sn(vec3(vU.x*.7,y*1.5,9.))-.5)*(.25+.75*w)>.93)discard;
+    k+=mix(-.17,.045,w)+.10*smoothstep(.75,1.,v)-.10*smoothstep(.72,.95,e);k=mix(k,.5+.05*w,far*.35);c=k>.55?vec3(.88,.94,.90):k>.43?vec3(.62,.76,.72):k>.31?vec3(.36,.53,.50):vec3(.17,.33,.31);}
+   c*=.35+.65*uSun;em=1.;}
   else if(K>32.5&&K<39.5){
    /* px: size of a pixel out there. Lines keep their width and fade instead of flickering */
    float px=dist*.0011;near=1.;vec3 nn=normalize(wn);float qa=floor(atan(nn.x,nn.z)*2.5465+.5)*.3927,hx=wp.x*cos(qa)-wp.z*sin(qa);bool flt=abs(nn.y)>.75;vec2 g=flt?wp.xz:vec2(hx,wp.y);

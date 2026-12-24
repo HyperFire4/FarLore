@@ -8,6 +8,7 @@ import {finishVars} from '../world/instancing.js';
 import {finishBodies,finishLeaves,prebuild} from '../world/collide.js';
 import {begin,finish} from '../world/region.js';
 import {finishFlocks} from '../forest/flock.js';
+import {clearTrees} from './clear.js';
 import {chunk} from '../world/blocks.js';
 import {at} from '../world/kit.js';
 import {portalShape,portalDisc} from '../world/portal.js';
@@ -24,6 +25,7 @@ import * as O from './outer.js';
 import * as KG from './kings.js';
 import * as SP from './spire.js';
 import * as UN from './under.js';
+import * as FA from './falls.js';
 import {makeClouds} from './clouds.js';
 import {makeStreams,onStream} from './streams.js';
 import {makeWater,moveWater,lift} from './water.js';
@@ -43,7 +45,7 @@ const near=(x,z,r)=>hypot(P.x-x,P.z-z)<r;
 /* the wide new city round the old one */
 const wide=()=>{const{x,z,y}=P,d=L.away(x,z),t=hypot(x-L.TOWER.x,z-L.TOWER.z);if(L.beyond(x,z)>-60)return abs(x)<120&&z>0&&y>490?'The breach':y>480?'Second wall walk':'Foot of the second wall';
  if(L.beyond(x,z)>-190&&y>45&&x<0&&x>-1200&&z>1500)return'The long way down';
- if(t<340)return y>1900?'Palace above the clouds':y>240?'Great tower, floor '+Math.min(8,Math.round((y-20)/210)):t<250?'Inside the great tower':'Yard of the great tower';if(t<520)return'Yard of the great tower';
+ if(t<340)return y>1900?'Palace above the clouds':y>240?'Great tower, floor '+Math.min(8,Math.round((y-20)/210)):t<250?'Inside the great tower':'Yard of the great tower';if(t<600)return'Yard of the great tower';
  const u=L.across(x,z,d);if(u>-14&&u<L.WIDE+4){if(y>4)return'Edge of the gorge';return y>-250?'First street of the deep':y>-500?'Second street of the deep':y>-840?'Third street of the deep':'River in the dark'}
  if(u<0)return'Ledge of the old wall';if(abs(x)<330&&z>930)return y>230?'Among the kings':'Road of the seated kings';if(z>780&&abs(x)<200)return'Old gateway';for(const[a,b,r]of L.HILLS)if(hypot(x-a,z-b)<r+60)return a<0&&b<0?'Western temple hill':b<0?'Eastern temple hill':'Temple hill';if(L.canal(x,z)<34)return'Canal of the outer city';const a=Math.atan2(x,z+300);return abs(a)<.8?'Outer city, south':abs(a)>2.3?'Outer city, north':a<0?'Outer city, west':'Outer city, east'};
 const name=()=>{if(onStream())return'Riding the wind road';const o=L.out(P.x,P.z);if(o>44&&!(P.z>484&&P.z<806&&abs(P.x)<60&&P.y>0))return wide();return P.y>200&&abs(o)<40?'Giants wall walk':P.z>626?'Bridge of the gorge':P.z>484&&abs(P.x)<130?'Endless gate':near(0,440,70)&&P.z>370?'Gate court':P.y<16&&abs(P.x)<80&&P.z>-126?'Drowned street':near(L.PIT.x,L.PIT.z,L.PIT.r+26)?P.y<18?'Down in the pit':'The pit':abs(P.x)<98&&P.z<-880?'Empty throne':abs(P.x)<110&&P.z<-556?'Throne hall':abs(P.x)<60&&P.z<-470?'Stair of the kings':P.y<120&&hypot(P.x/250,(P.z-L.LAKE.z)/205)<1?P.y>15?'Fallen king':'Lake of the fallen king':near(L.SLEEPER.x+60,L.SLEEPER.z,150)?'The sleeper':near(-400,-20,96)?'Western temple':near(L.TARN.x+20,L.TARN.z+10,96)?'Fallen bell':near(350,300,86)?'Bones of a giant':near(430,-330,80)?'Sword of the first king':near(390,-672,90)?'Watching stones':near(-320,300,96)?'Broken towers':P.x<0?'Western ruins':'Eastern ruins'};
@@ -52,8 +54,8 @@ export const STEPS=[
  ['Letting in the water',()=>{N.drawGround();N.drawMountains();N.drawWater();K.designs()}],
  ['Finding the statues',()=>ready.catch(()=>Promise.all([K.load(),KG.stone.load()]))],
  ['Raising the great wall',W.greatWall],['Hanging the endless doors',()=>{W.gate();W.guards()}],['Crossing the gorge',()=>{W.bridge();W.portalPlace();const o=L.PORTAL;chunk(()=>at(o.x,o.y,o.z,o.ry,()=>portalShape('#b9b9a2','#8d9179','#7fe0cf','#e9f2c0')),600);portalDisc(o.x,o.y,o.z,o.ry,'#1f5a55','#6fcfbd','#f4ffe0')}],
- ['Flooding the street',()=>{D.street();D.heads();D.makeBoat()}],['Laying the king to rest',()=>{LK.king();LK.causeway();LK.aqueducts()}],['Opening the throne hall',hall],['Raising the towers',Q.upper],['Digging the pit',()=>{Q.pit();Q.sleeper();Q.chains();Q.falls()}],['Letting the forest in',()=>plantAll(GIANTS)],['Raising the second wall',()=>{reseed(77);O.boulders();O.outerWall();O.breach()}],['Building the outer city',()=>{reseed(78);O.town()}],['Building the outer city',()=>{reseed(79);O.townLife()}],['Seating the kings',()=>{reseed(81);KG.kings()}],['Raising the great tower',()=>{reseed(82);SP.spire()}],['Raising the great tower',()=>{reseed(83);SP.spireYard();SP.spirePalace();KG.stone.free()}],['Going down into the dark',()=>{reseed(84);UN.underCity();K.free()}],['Going down into the dark',()=>{reseed(85);UN.underBridges();UN.underFalls();UN.underLights()}],['Calling the mist',()=>{reseed(80);makeClouds();makeStreams();F.makeAir();makeWater();makeMeadow()}],
- ['Opening the way',()=>{finishFlocks();finishVars();finishBodies();finishLeaves()}],
+ ['Flooding the street',()=>{D.street();D.heads();D.makeBoat()}],['Laying the king to rest',()=>{LK.king();LK.causeway();LK.aqueducts()}],['Opening the throne hall',hall],['Raising the towers',Q.upper],['Digging the pit',()=>{Q.pit();Q.sleeper();Q.chains();Q.falls()}],['Letting the forest in',()=>plantAll(GIANTS)],['Raising the second wall',()=>{reseed(77);O.boulders();O.outerWall();O.breach()}],['Building the outer city',()=>{reseed(78);O.town()}],['Building the outer city',()=>{reseed(79);O.townLife()}],['Seating the kings',()=>{reseed(81);KG.kings()}],['Raising the great tower',()=>{reseed(82);SP.spire()}],['Raising the great tower',()=>{reseed(83);SP.spireYard();SP.spirePalace();KG.stone.free()}],['Going down into the dark',()=>{reseed(84);UN.underCity();K.free()}],['Going down into the dark',()=>{reseed(85);UN.underBridges();FA.waterways();FA.makeSpray();UN.underLights()}],['Calling the mist',()=>{reseed(80);makeClouds();makeStreams();F.makeAir();makeWater();makeMeadow()}],
+ ['Opening the way',()=>{FA.tidy(F.WINDS);clearTrees();finishFlocks();finishVars();finishBodies();finishLeaves()}],
  ['Hanging the moss',K.root],
  ['Opening the way',()=>{
   finish({id:'giants',title:'City of the Giants',land:{H:L.H,paved:L.paved,WATER:L.WATER},times:TIMES,look:LOOK,spots:GIANTS,arrive:GIANTS[0],ground:(x,z,y)=>max(L.H(x,z),D.deck(x,z,y)),name,lampI:5,portals:[{...L.PORTAL,to:'town'}],

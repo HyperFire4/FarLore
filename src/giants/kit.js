@@ -21,7 +21,7 @@ const shape=p=>{const s=new T.Shape();p.forEach(([x,y],i)=>i?s.lineTo(x,y):s.mov
 /* an opening with a round or pointed head: middle, foot, width, height to the springing */
 export const arch=(x,y,w,h,point=0,n=9)=>{const r=w/2,o=[[x-r,y],[x-r,y+h]];for(let i=1;i<n;i++){const a=PI-i/n*PI;o.push([x+cos(a)*r,y+h+sin(a)*r*(1+point*(1-abs(cos(a)))*.9)])}o.push([x+r,y+h],[x+r,y]);return o};
 /* a wall cut from a flat outline (x along, y up), as thick as t, middle at z 0 */
-export const cut=(out,holes,t,c=W1,k=BLOCK,m=new T.Matrix4())=>{const s=shape(out);for(const h of holes)s.holes.push(new T.Path(shape(h).getPoints()));const g=new T.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:1}).translate(0,0,-t/2);put(g,c,k,m)};
+export const cut=(out,holes,t,c=W1,k=BLOCK,m=new T.Matrix4())=>{/* counter clockwise, or the sides of the openings would face into the stone */let q=0;for(let i=0;i<out.length;i++){const a=out[i],b=out[(i+1)%out.length];q+=a[0]*b[1]-b[0]*a[1]}const s=shape(q<0?[...out].reverse():out);for(const h of holes)s.holes.push(new T.Path(shape(h).getPoints()));const g=new T.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:1}).translate(0,0,-t/2);put(g,c,k,m)};
 /* a wall with openings and a broken top. y0: foot, f(x): skyline */
 export const ruin=(x0,x1,y0,f,amp,holes,t,c=W1,k=BLOCK,m)=>cut([[x0,y0],...jag(x0,x1,f,amp),[x1,y0]],holes,t,c,k,m);
 /* the ring of wedge stones round an opening, standing a little proud */
@@ -61,6 +61,7 @@ const strips=(n,w,L,wild,seed,c1,c2,pad)=>()=>{const o=ST.noInk;ST.noInk=true;fo
  if(pad)for(let i=0;i<n;i++){const x=((i+.5)/n-.5)*w*1.04,r=w/n*rr(.62,.95);put(new T.IcosahedronGeometry(1,1),C(i%2?c1:c2,.06),8,M4(x,rr(-.2,.1),-.12,[r,rr(.34,.6),rr(.5,.85)],[rr(-.3,.3),rnd()*6,rr(-.2,.2)]))}ST.noInk=o};
 /* a block with knocked off corners */
 const chip=(w,h,d,k=.16)=>{const g=mergeVertices(new T.BoxGeometry(w,h,d,2,2,2).deleteAttribute('normal').deleteAttribute('uv')),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),e=(abs(abs(x)-w/2)<.01)+(abs(abs(y)-h/2)<.01)+(abs(abs(z)-d/2)<.01);const f=e>2?1-k*rr(.4,1.9):e>1?1-k*rr(0,.7):1;p.setXYZ(i,x*f,y*f,z*f)}const q=flat(g);q.setAttribute('uv',new T.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));return q};
+export const trees=()=>[...D.pine,...D.oak];
 export const designs=()=>{D={};
  D.moss=[0,1,2].map(i=>flock(strips(7+i*2,5+i*3,7+i*3,.3,i,'#3f5535','#5d7048',1),strips(4,5+i*3,6.4+i*2.8,.2,i,'#455b39','#596c45'),90,620,{ink:0,r:6,col:false,shade:0}));
  D.vine=[0,1,2].map(i=>flock(strips(5,3.4+i,17+i*3,.9,i,'#465c38','#6c7d4c',1),strips(3,3.4+i,16+i*3,.7,i,'#4b603a','#667748'),80,560,{ink:0,r:8,col:false,shade:0}));

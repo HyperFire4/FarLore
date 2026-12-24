@@ -7,8 +7,10 @@ import {buildGeo} from '../world/instancing.js';
 import {chunk,chunks} from '../world/blocks.js';
 import {H,PIT,SLEEPER,TARN,TARNY,RING,paved,out,ring} from './land.js';
 import {half} from './wall.js';
-import {fall} from './nature.js';
+import {fall,basin,spout} from './falls.js';
 import {T,V,C,M4,put,box,cyl,lathe,at,limb,W1,W2,W3,CV,DK,FL,WOOD,BLOCK,CARVE,COLUMN,RUNE,CLIFF,jag,arch,cut,ruin,voussoir,shaft,column,drum,steps,bow,carve,raise,leaning,drapes,drape,creeper,rubble,pebble,heap,bush,pine,oak,tuft} from './kit.js';
+/* a column on uneven ground: its foot goes deep */
+const rooted=(r,...a)=>{box(W2,BLOCK,0,-7,0,r*3,13,r*3);column(r,...a)};
 
 const on=(x,z,ry,f,dy=0)=>at(x,H(x,z)+dy,z,ry,f);
 /* ---- a square tower, hollow, open at the top. h: height, cut: how much one corner has lost ---- */
@@ -46,7 +48,7 @@ export const upper=()=>{
  for(const[x,z,r,w,d,h]of[[170,420,-.5,46,34,62],[226,392,.3,38,30,44],[-214,170,1.3,40,30,50],[-176,60,1.5,44,30,70],[184,110,-1.4,46,34,66],[168,-60,-1.5,38,30,54],[-190,-60,1.6,36,30,46],[326,70,.2,52,36,72],[-330,140,.1,48,36,58],[-470,150,.4,44,34,64],[560,60,.3,44,40,60],[430,-470,.8,48,36,68],[-440,-560,-.4,50,36,66],[-250,-600,.6,40,32,52],[270,-430,.2,40,30,50],[-610,-120,.9,44,34,56],[600,-340,1.1,46,34,58],[-130,480,.1,30,24,34],[128,486,-.1,34,24,38]])chunk(()=>on(x,z,r,()=>shell(w,d,h)),700);
  /* single columns and stumps along the streets */
  [[-104,398,0],[104,398,30],[-104,440,22],[104,440,0],[-60,470,0],[60,470,0],[-60,402,18],[60,402,0]].forEach(([x,z,b])=>chunk(()=>on(x,z,0,()=>{column(4.8,72,b);drapes(-4,4,(b||66)-3,5,2,1.6)}),700));
- for(const[x,z,b]of[[-250,60,26],[-286,-20,0],[282,40,34],[308,-120,0],[-320,-140,18],[-300,-380,40],[322,-250,24],[306,-400,0],[-330,-440,0],[250,300,16],[-244,290,30]])chunk(()=>on(x,z,0,()=>column(4.4,64,b)),500);
+ for(const[x,z,b]of[[-250,60,26],[-286,-20,0],[282,40,34],[308,-120,0],[-320,-140,18],[-300,-380,40],[322,-250,24],[306,-400,0],[-330,-440,0],[250,300,16],[-244,290,30]])chunk(()=>on(x,z,0,()=>rooted(4.4,64,b)),500);
  /* bones */
  chunk(()=>on(350,300,.5,()=>bones()),900);heap(H,350,300,50,10,.8);
  /* a sword as tall as a tower, and the hands that come out of the ground */
@@ -67,7 +69,7 @@ export const upper=()=>{
  /* buried to the chest */
  leaning('bust',520,H(520,-10)-78,-10,8,-1.3,-.12,.16,340,true);leaning('bust',-190,H(-190,-650)-52,-640,5.4,2.4,.1,-.2,300);
  /* more of the town: walls, gateways, stumps of towers */
- let n=0;for(let k=0;k<900&&n<34;k++){const x=rr(-640,640),z=rr(-1010,440);if(abs(x)<150||out(x,z)>-96||paved(x,z)<30||TAKEN.some(([a,b,r])=>hypot(a-x,b-z)<r+34)||hypot(x/260,(z+292)/212)<1||z<-540&&abs(x)<200)continue;TAKEN.push([x,z,30]);n++;const r=rnd()*6,q=n%5;chunk(()=>on(x,z,r,()=>{if(q===0)tower(rr(22,32),rr(60,130),rr(.4,.7),x);else if(q===1)at(0,0,0,0,()=>{const h=rr(40,74);ruin(-34,34,-10,u=>h*(.5+.5*cos(u*.045))+4,6,[arch(0,-9,16,h*.45,.3)],8,W1);voussoir(0,-9,16,h*.45,2.6,4.6,W3,.3,2.2);drapes(-26,26,h*.55,4.6,5,1.7);creeper(rr(-20,20),h*.6,4.8,2)});else if(q===2)shell(rr(30,46),rr(24,36),rr(34,64));else if(q===3)for(let i=0;i<5;i++)at(i*17-34,0,8*sin(i),0,()=>column(3.6,54,i===2?0:rr(8,40)));else{const R=rr(18,26);at(0,R*.9,0,0,()=>{bow(0,0,R,6,9,0,rnd()<.5?PI:rr(1.4,2.4),1.1,W1);for(const s of[-1,1])box(W2,BLOCK,s*(R+3),-R*.55,0,9,R*1.4,12);for(let i=0;i<5;i++){const a=.3+i*.25;drape(cos(a)*R,sin(a)*R*1.1,5,1.5)}})}}),700);heap(H,x,z,30,7,1.2)}};
+ let n=0;for(let k=0;k<900&&n<34;k++){const x=rr(-640,640),z=rr(-1010,440);if(abs(x)<150||out(x,z)>-96||paved(x,z)<30||TAKEN.some(([a,b,r])=>hypot(a-x,b-z)<r+34)||hypot(x/260,(z+292)/212)<1||z<-540&&abs(x)<200)continue;TAKEN.push([x,z,30]);n++;const r=rnd()*6,q=n%5;chunk(()=>on(x,z,r,()=>{if(q===0)tower(rr(22,32),rr(60,130),rr(.4,.7),x);else if(q===1)at(0,0,0,0,()=>{const h=rr(40,74);ruin(-34,34,-10,u=>h*(.5+.5*cos(u*.045))+4,6,[arch(0,-9,16,h*.45,.3)],8,W1);voussoir(0,-9,16,h*.45,2.6,4.6,W3,.3,2.2);drapes(-26,26,h*.55,4.6,5,1.7);creeper(rr(-20,20),h*.6,4.8,2)});else if(q===2)shell(rr(30,46),rr(24,36),rr(34,64));else if(q===3)for(let i=0;i<5;i++)at(i*17-34,0,8*sin(i),0,()=>rooted(3.6,54,i===2?0:rr(8,40)));else{const R=rr(18,26);at(0,R*.9,0,0,()=>{bow(0,0,R,6,9,0,rnd()<.5?PI:rr(1.4,2.4),1.1,W1);for(const s of[-1,1])box(W2,BLOCK,s*(R+3),-R*.55,0,9,R*1.4,12);for(let i=0;i<5;i++){const a=.3+i*.25;drape(cos(a)*R,sin(a)*R*1.1,5,1.5)}})}}),700);heap(H,x,z,30,7,1.2)}};
 /* round about these places nothing more is put */
 const TAKEN=[[-330,310,60],[-268,356,40],[-392,262,40],[-226,250,40],[238,214,40],[292,-190,40],[-268,-176,40],[470,180,44],[540,-180,40],[-590,90,44],[-560,-620,44],[520,-560,44],[-400,-20,100],[420,250,80],[350,300,90],[326,70,46],[-330,140,46],[-470,150,60],[560,60,50],[430,-470,50],[-440,-560,50],[-610,-120,44],[600,-340,44],[430,-330,80],[-268,-88,34],[-556,-500,34],[-330,238,40],[300,-520,40],[390,-672,90],[-330,-690,90],[PIT.x,PIT.z,110],[SLEEPER.x+20,SLEEPER.z,190],[-470,196,50],[-420,150,40],[520,-10,50],...[-1,1].flatMap(s=>Array.from({length:14},(_,i)=>[s*(110+i*42),50,22])),...[-1,1].flatMap(s=>Array.from({length:12},(_,i)=>[s*(100+i*42),-458-i*5.6,22]))];
 /* the chains that hold the Sleeper. Each runs from a great ring in the wall to an iron cuff on his wrist or ankle. Every link hangs in the one before */
@@ -92,8 +94,11 @@ const chain=({c,ax,r,w,a,y,sag})=>{const S=q=>V(SLEEPER.x+q[2]*SC,floorS+q[1]*SC
 export const chains=()=>CHAINS.forEach(chain);
 /* measured on the sculpture: right wrist, left wrist, right ankle, left ankle */
 const CHAINS=[{c:[-2.81,5.522,4.8],ax:[.564,.236,.791],r:.262,w:8,a:-1.15,y:176,sag:34},{c:[2.646,5.366,4.775],ax:[-.638,.144,.756],r:.262,w:8,a:-2.2,y:176,sag:34},{c:[-2.744,1.977,3.313],ax:[.034,.992,-.125],r:.435,w:11,a:-1.235,y:156,sag:26},{c:[2.649,1.743,4.192],ax:[-.06,.972,-.229],r:.44,w:11,a:-2.02,y:156,sag:26}];
-/* water that runs over the broken wall and down from the crag */
-export const falls=()=>chunk(()=>{for(const[g,h,w]of[[-1.75,112,22],[1.42,98,20],[2.45,140,18],[-.78,130,20]]){const p=ring(g,-33);fall(p.x,h,p.z,w,h-26,p.ry+PI,10)}fall(SLEEPER.x-40,H(SLEEPER.x+70,SLEEPER.z)+76,SLEEPER.z+96,13,82,.5,8)},2600);
+/* water that runs out of the wall into basins, and down from the crag */
+export const falls=()=>{{const F=[[-1.75,112,20],[1.42,98,18],[2.45,140,16],[-.78,130,18]].map(([g,h,w])=>{const p=ring(g,-44),q=ring(g,-60),n=[8,-8].map(e=>H(q.x+e,q.z)+H(q.x,q.z+e));return{p,q,h,w,y:max(H(q.x,q.z),(n[0]+n[1])/4)}});
+ chunk(()=>{for(const{p,h,w}of F)at(p.x,h,p.z,p.ry+PI,()=>spout(w,34))},1200);chunk(()=>{for(const f of F)f.w0=basin(f.q.x,f.y-.6,f.q.z,17,5,14)},900);
+ chunk(()=>{for(const{p,h,w,w0}of F)fall(p.x,h,p.z,w,h-w0,p.ry+PI,15)},2600)}
+ chunk(()=>{fall(SLEEPER.x-40,H(SLEEPER.x+70,SLEEPER.z)+76,SLEEPER.z+96,13,82,.5,8)},2600)};
 
 /* ---------------- the Pit ---------------- */
 export const pit=()=>{const R=PIT.r-6,y0=30,D=y0-PIT.deep,N=5;for(let k=0;k<N;k++)chunk(()=>at(PIT.x,0,PIT.z,0,()=>{const a=y0-D/N*k,b=y0-D/N*(k+1);const g=new T.CylinderGeometry(R,R,a-b,44,1,true).translate(0,(a+b)/2,0);put(g,k%2?W2:W1,BLOCK);put(new T.TorusGeometry(R-.4,1.5,5,44).rotateX(PI/2),W3,CARVE,M4(0,b+1.6,0));for(let i=0;i<9;i++){const t=(i+k*.5)/9*2*PI;at(sin(t)*(R-.3),b+7,cos(t)*(R-.3),t+PI,()=>{cut(arch(0,0,7,11,.3),[],.8,'#2b312b',BLOCK);cut([...arch(0,0,7,11,.3),...arch(0,0,10,11,.3).reverse()],[],2.4,W3,CARVE);if(rnd()<.6)drapes(-3,3,-.6,1,1,1.3)})}}),700);

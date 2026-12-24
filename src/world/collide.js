@@ -12,7 +12,7 @@ const add=o=>{o.id=all.length;all.push(o);for(let i=floor((o.x-o.r)/CELL);i<=flo
 /* soft[t] is 1 for triangles you can pass through: water, flowers, ferns, string lights */
 export const finishBodies=()=>{for(const b of bodies){const c=b.g.boundingSphere;add({src:b,x:c.center.x,z:c.center.z,y:c.center.y,r:c.radius,m:null})}
   for(const v of VARS){if(v.air)continue;const src={g:v.g,soft:v.g.soft};v.g.computeBoundingSphere();const c=v.g.boundingSphere;for(const p of v.list){const o=V().copy(c.center).applyMatrix4(p.m);add({src,x:o.x,y:o.y,z:o.z,r:c.radius*p.s*(p.far||1),m:p.m,inv:p.m.clone().invert(),s:p.s})}}
-  for(const v of FLOCKS){if(!v.col)continue;const src={g:v.col,soft:v.col.soft};v.col.computeBoundingSphere();const c=v.col.boundingSphere;for(const p of v.list){const o=V().copy(c.center).applyMatrix4(p.m);add({src,x:o.x,y:o.y,z:o.z,r:c.radius*p.s,m:p.m,inv:p.m.clone().invert(),s:p.s})}}};
+  for(const v of FLOCKS){if(!v.col)continue;const src={g:v.col,soft:v.col.soft};v.col.computeBoundingSphere();const c=v.col.boundingSphere;for(const p of v.list){const o=V().copy(c.center).applyMatrix4(p.m);add({src,x:o.x,y:o.y,z:o.z,r:c.radius*max(p.s,p.sy??p.s),m:p.m,inv:p.m.clone().invert(),s:p.s})}}};
 const tree=b=>b.src.bvh??=new MeshBVH(b.src.g,{indirect:true,targetLeafSize:8});
 let leafGrid=new Map;export const finishLeaves=()=>{for(const o of FOL){if(o.s<.9)continue;for(let i=floor((o.x-o.s)/CELL);i<=floor((o.x+o.s)/CELL);i++)for(let j=floor((o.z-o.s)/CELL);j<=floor((o.z+o.s)/CELL);j++){const k=i*4096+j,l=leafGrid.get(k);l?l.push(o):leafGrid.set(k,[o])}}};
 
@@ -41,11 +41,13 @@ export const push=(p,r=.3,lo=.8,hi=1.45)=>{gather(p.x,p.z);let worst=0;
   return worst};
 /* nearest thing along a line, as a distance, or Infinity. up: only count surfaces you can stand on */
 export const cast=(x,y,z,dx,dy,dz,len,up=false)=>{gather(x,z);let best=len,ok=false;
-  for(const o of here){ca.set(o.x-x,o.y-y,o.z-z);const t=max(0,min(best,ca.x*dx+ca.y*dy+ca.z*dz));if(hypot(ca.x-dx*t,ca.y-dy*t,ca.z-dz*t)>o.r)continue;ray.origin.set(x,y,z);ray.direction.set(dx,dy,dz);const s=o.s||1;if(o.inv){ray.origin.applyMatrix4(o.inv);ray.direction.transformDirection(o.inv)}
+  for(const o of here){ca.set(o.x-x,o.y-y,o.z-z);const t=max(0,min(best,ca.x*dx+ca.y*dy+ca.z*dz));if(hypot(ca.x-dx*t,ca.y-dy*t,ca.z-dz*t)>o.r)continue;ray.origin.set(x,y,z);ray.direction.set(dx,dy,dz);let s=1;if(o.inv){/* some are stretched in height, so one metre in there depends on the direction */ray.origin.applyMatrix4(o.inv);const e=o.inv.elements,d=ray.direction;d.set(e[0]*dx+e[4]*dy+e[8]*dz,e[1]*dx+e[5]*dy+e[9]*dz,e[2]*dx+e[6]*dy+e[10]*dz);s=1/d.length();d.multiplyScalar(s)}
     const soft=o.src.soft;tree(o).shapecast({intersectsBounds:q=>{const h=ray.intersectBox(q,ca);return!!h&&(q.containsPoint(ray.origin)||h.distanceTo(ray.origin)*s<best)},intersectsTriangle:(q,i)=>{if(soft&&soft[i])return false;const h=ray.intersectTriangle(q.a,q.b,q.c,false,ca);if(!h)return false;const d=h.distanceTo(ray.origin)*s;if(d<best){if(up&&abs(q.getNormal(cb).y)<.62)return false;best=d;ok=true}return false}})}
   return ok?best:Infinity};
 /* true when the straight line from one chest position to the next goes through something solid */
 export const crosses=(x,y,z,X,Y,Z)=>{const dx=X-x,dy=Y-y,dz=Z-z,L=hypot(dx,dy,dz);return L>1e-4&&cast(x,y+1.1,z,dx/L,dy/L,dz/L,L+.02)<Infinity};
 /* top of whatever is under this point, at most h above y. -Infinity when there is nothing */
 export const floorAt=(x,z,y,h=.5,drop=60)=>{const d=cast(x,y+h,z,0,-1,0,drop,true);return d===Infinity?-Infinity:y+h-d};
+/* for tests: which way the first face along a line looks. Above 0: it is seen from behind, so one stands inside of something */
+export const look=import.meta.env.DEV&&((x,y,z,dx,dy,dz,len)=>{let best=len,k=0;const n=V();for(const o of all){ca.set(o.x-x,o.y-y,o.z-z);const t=max(0,min(best,ca.x*dx+ca.y*dy+ca.z*dz));if(hypot(ca.x-dx*t,ca.y-dy*t,ca.z-dz*t)>o.r)continue;ray.origin.set(x,y,z);ray.direction.set(dx,dy,dz);let s=1;if(o.inv){ray.origin.applyMatrix4(o.inv);const e=o.inv.elements,d=ray.direction;d.set(e[0]*dx+e[4]*dy+e[8]*dz,e[1]*dx+e[5]*dy+e[9]*dz,e[2]*dx+e[6]*dy+e[10]*dz);s=1/d.length();d.multiplyScalar(s)}const h=tree(o).raycastFirst(ray,T.DoubleSide);if(!h||h.distance*s>=best||o.src.soft?.[h.faceIndex])continue;best=h.distance*s;k=h.face.normal.dot(ray.direction)}return k});
 export const debugBodies=()=>({all,leaves:leafGrid});

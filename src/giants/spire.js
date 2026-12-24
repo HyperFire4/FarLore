@@ -7,7 +7,7 @@ import {flock,plant} from '../forest/flock.js';
 import {TOWER,H} from './land.js';
 import {openSky,boulder,taper,blind,AQ} from './outer.js';
 import {stone} from './kings.js';
-import {fall} from './nature.js';
+import {fall,basin,spout} from './falls.js';
 import {tower as smallTower} from './upper.js';
 import {T,V,C,M4,put,box,cyl,lathe,at,jag,arch,cut,ruin,voussoir,column,drum,bow,steps,soft,W1,W2,W3,CV,DK,FL,BLOCK,CARVE,COLUMN,STILL,RUNE,rubble,pine,oak,bush,tuft,drapes} from './kit.js';
 
@@ -19,7 +19,7 @@ const SH=96;/* the open shaft in the middle */
 const torn=(i,k)=>{const d=(a,b)=>{const q=abs(a-b)%N;return min(q,N-q)};const e=hypot(d(i,14.6)*1.0,(k-4.1)*.95);if(e<1.75)return 1;if(e<2.35)return 2;const f=hypot(d(i,5.5),(k-6.6)*1.2);if(f<.9)return 1;if(f<1.5)return 2;return 0};
 const place=(i,r,y,f)=>{const a=i/N*2*PI;at(TOWER.x+sin(a)*r,Y0+y,TOWER.z+cos(a)*r,a,f)};
 const storey=k=>{const y0=k*TIER,y1=y0+TIER,r0=rad(y0+(k?0:40)),r1=rad(y1),w=r=>r*Math.tan(PI/N),tilt=-(r0-r1)/TIER;
- for(let i=0;i<N;i++){const t=torn(i,k);if(t!==1)place(i,r0,y0,()=>{const m=(z=0)=>M4(0,0,z,[1,1,1],[tilt,0,0]),W=w(r0),W1_=w(r1),big=k===0?i%2===0:(i+k)%2===0,holes=big?[arch(0,k?22:.1,k?W*.62:50,k?96:92,.3,9)]:[arch(-W*.36,40,W*.34,66,.4,7),arch(W*.36,40,W*.34,66,.4,7)];
+ for(let i=0;i<N;i++){const t=torn(i,k);if(t!==1)place(i,r0,y0,()=>{const m=(z=0)=>M4(0,0,z,[1,1,1],[tilt,0,0]),W=w(r0),W1_=w(r1),big=k===0?i%2===0:(i+k)%2===0,holes=big?[/* doors reach below the ground, so that nobody stumbles over a sill */arch(0,k?22:-2.4,k?W*.62:50,k?96:94.5,.3,9)]:[arch(-W*.36,40,W*.34,66,.4,7),arch(W*.36,40,W*.34,66,.4,7)];
    let o=[[-W,-4],[-W1_,TIER],[W1_,TIER],[W,-4]];if(t===2){/* a torn edge */const h=jag(-W,W,x=>TIER*(.34+.3*sin(i*2.1+k)+.004*x*(i%2?1:-1)),26,W/3.4).map(([x,y])=>[x,min(TIER,y)]);o=[[-W,-4],...h,[W,-4]];holes.length=0}
    cut(o,holes,20,W1,BLOCK,m(-10));if(t===2)return;
    for(const h of holes){const x=(h[0][0]+h.at(-1)[0])/2,a=h.at(-1)[0]-h[0][0],y=h[0][1],hh=h[1][1]-y;cut([...arch(x,y,a,hh,big?.3:.4,9),...arch(x,y,a+(big?12:8),hh,big?.3:.4,9).reverse()],[],8,W3,CARVE,m(2));if(k)box(W3,CARVE,x,y-3+0,-tilt*0+4-((r0-r1)/TIER)*y,a+16,5,14)}
@@ -47,10 +47,11 @@ const yard=()=>{const A=flock(()=>at(0,0,0,0,()=>stone.carve('atlas',0,0,0,1,0),
  /* what fell out of the wound */
  for(let i=0;i<44;i++){const a=14.6/N*2*PI+rr(-.45,.45),r=rr(270,430);boulder(TOWER.x+sin(a)*r,TOWER.z+cos(a)*r,rr(5,17)*(1.2-(r-270)/260))}
  for(let i=0;i<260;i++){const a=rnd()*2*PI,r=rr(300,520),x=TOWER.x+sin(a)*r,z=TOWER.z+cos(a)*r;if(abs(x)<40&&z>TOWER.z||H(x,z)<16)continue;const k=rnd();(k<.4?bush:k<.7?pine:oak)(x,H(x,z)-.3,z,rr(1,2.6))}};
-/* water that comes out of the arches. side, height of the lip, width */
-const FALLS=[[2,430,24],[12,640,20],[7,220,30],[0,1060,16],[10,1270,13],[4,850,18]];
-const falls=()=>{chunk(()=>{const o=ST.noInk;ST.noInk=true;for(const[i,y,w]of FALLS){const a=i/N*2*PI,r=rad(y)+14,h=y-3;fall(TOWER.x+sin(a)*r,Y0+y+6,TOWER.z+cos(a)*r,w,h,a,rad(0)-rad(y)+34)}ST.noInk=o},2999);
- chunk(()=>{for(const[i,y,w]of FALLS){const a=i/N*2*PI,r=rad(0)+48;at(TOWER.x+sin(a)*r,Y0,TOWER.z+cos(a)*r,a,()=>{put(lathe([[34,-3],[44,-3],[44,5],[41,6.4],[37,6.4],[35,4.6],[34,4.6]],28),W3,CARVE);const n=ST.noInk;ST.noInk=true;soft(()=>put(new T.CircleGeometry(36,28).rotateX(-PI/2),'#0c2a28',STILL,M4(0,3.8,0)));ST.noInk=n})}},1200)};
+/* water that runs out of the great arches over a stone trough and falls into a basin at the foot. side, storey, width */
+const FOOT=312,FALLS=[[2,2,22],[11,3,18],[7,1,26],[1,5,15],[10,6,13],[4,4,18]];
+const falls=()=>{chunk(()=>{for(const[i,k,w]of FALLS){const a=i/N*2*PI,y=k*TIER+25.5,r=rad(y)+24;at(TOWER.x+sin(a)*r,Y0+y,TOWER.z+cos(a)*r,a,()=>spout(w,52,1.15))}},1500);
+ chunk(()=>{for(const[i]of FALLS){const a=i/N*2*PI;basin(TOWER.x+sin(a)*FOOT,Y0,TOWER.z+cos(a)*FOOT,24,6)}},1200);
+ chunk(()=>{for(const[i,k,w]of FALLS){const a=i/N*2*PI,y=k*TIER+25.5,r=rad(y)+24;fall(TOWER.x+sin(a)*r,Y0+y,TOWER.z+cos(a)*r,w,y-4.3,a,FOOT+2-r)}},2999)};
 /* ---------------- the palace on top ---------------- */
 const palace=()=>{const y=TOP+4,cx=TOWER.x,cz=TOWER.z,R=140;const on=(x,z,ry,f)=>at(cx+x,y,cz+z,ry,f);
  const SP=[[.2,150,20],[.9,210,24],[1.75,120,20],[2.5,170,22],[3.35,250,26],[4.1,110,20],[4.9,190,23],[5.7,90,20]];

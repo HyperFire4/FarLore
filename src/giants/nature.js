@@ -4,8 +4,9 @@ import {ST} from '../world/state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,rnd,rr,V} from '../world/palette.js';
 import {S,U,mat} from '../world/ink.js';
 import {C,M4,tag,put,soft} from '../world/kit.js';
-import {GR,GW,inGR,H,raw,out,paved,canal,beyond,across,narrow,ring,RING,OUTER,TOWER,STREET,LAKE,TARN,TARNY,PIT,RIM,WIDE,RIVER,CANAL,SPOKES} from './land.js';
-import {GROUND,STILL,CLIFF} from './kit.js';
+import {GR,GW,inGR,H,raw,out,paved,canal,beyond,across,away,narrow,ring,RING,OUTER,TOWER,STREET,LAKE,TARN,TARNY,PIT,RIM,WIDE,RIVER,CANAL} from './land.js';
+import {GROUND,STILL} from './kit.js';
+import {streams} from './falls.js';
 
 const grassy=(x,z,q,c1,c2,c3)=>q.copy(c1).lerp(c3,ss(-.3,.8,sin(x*.019+1)*cos(z*.021)+.3*sin(x*.05+z*.043))).lerp(c2,ss(.2,.9,sin(x*.037)*sin(z*.031+2)));
 const mesh=(p,n,u,cc,ix,k,c)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);tag(g,c,k);if(cc)g.setAttribute('color',new T.Float32BufferAttribute(cc,3));const m=new T.Mesh(g,mat);m.receiveShadow=true;S.add(m);return m};
@@ -45,9 +46,8 @@ export const drawWater=()=>{const s=8,x0=-256,x1=256,z0=-492,z1=328,nx=(x1-x0)/s
  mesh(p,n,u,null,ix,STILL,C('#0c2a28'));
  for(const[x,y,z,r]of[[TARN.x,TARNY,TARN.z,TARN.r-1],[PIT.x,PIT.deep+2.4,PIT.z,PIT.r]]){const g=new T.CircleGeometry(r,48).rotateX(-PI/2),q=g.attributes.uv,o=g.attributes.position;for(let i=0;i<q.count;i++)q.setXY(i,ss(r-5,r,hypot(o.getX(i),o.getZ(i))),0);tag(g,C('#0c2a28'),STILL);const m=new T.Mesh(g,mat);m.position.set(x,y,z);S.add(m)}
  /* canals of the outer city */
- {const s=12,p=[],n=[],u=[],ix=[],id=new Map,nx=410,add=(i,j)=>{const k=j*nx+i;let q=id.get(k);if(q===undefined){q=p.length/3;id.set(k,q);const x=-2460+i*s,z=-3372+j*s;p.push(x,CANAL,z);n.push(0,1,0);u.push(1-ss(0,3.6,CANAL-H(x,z)),0)}return q};
-  for(let j=0;j<520;j++)for(let i=0;i<nx-1;i++){const x=-2460+(i+.5)*s,z=-3372+(j+.5)*s;if(canal(x,z)>40||beyond(x,z)>-20||across(x,z)<WIDE+4)continue;ix.push(add(i,j),add(i,j+1),add(i+1,j),add(i+1,j),add(i,j+1),add(i+1,j+1))}mesh(p,n,u,null,ix,STILL,C('#0c2a28'))}
+ {const s=12,p=[],n=[],u=[],ix=[],id=new Map,nx=410,add=(i,j)=>{const k=j*nx+i;let q=id.get(k);if(q===undefined){q=p.length/3;id.set(k,q);let x=-2460+i*s,z=-3372+j*s;/* it ends in a clean line behind the sluices */const D=away(x,z)-RIM-WIDE-7;if(D<0){const h=hypot(x,z-RING.z);x-=x/h*D;z-=(z-RING.z)/h*D}p.push(x,CANAL,z);n.push(0,1,0);u.push(1-ss(0,3.6,CANAL-H(x,z)),0)}return q};
+  for(let j=0;j<520;j++)for(let i=0;i<nx-1;i++){const x=-2460+(i+.5)*s,z=-3372+(j+.5)*s;if(canal(x,z)>74||beyond(x,z)>-20||across(x,z)<WIDE-6)continue;const q=[[i,j],[i,j+1],[i+1,j],[i+1,j+1]].map(([a,b])=>[-2460+a*s,-3372+b*s]);if(q.every(([a,b])=>H(a,b)>CANAL+.5)||q.every(([a,b])=>away(a,b)<RIM+WIDE+7))continue;ix.push(add(i,j),add(i,j+1),add(i+1,j),add(i+1,j),add(i,j+1),add(i+1,j+1))}mesh(p,n,u,null,ix,STILL,C('#0c2a28'))}
+ streams(mesh);
  /* the river in the depths */
- {const p=[],n=[],u=[],ix=[],M=360,R=6;for(let i=0;i<=M;i++){const a=i/M*2*PI,b=ring(a,250),k=narrow(b.x,b.z);for(let j=0;j<=R;j++){const e=ring(a,RIM+mix(184,254,j/R)*k);p.push(e.x,RIVER,e.z);n.push(0,1,0);u.push(ss(.35,.9,abs(j/R*2-1)),0);if(i<M&&j<R){const k=i*(R+1)+j;ix.push(k,k+R+1,k+1,k+1,k+R+1,k+R+2)}}}mesh(p,n,u,null,ix,STILL,C('#0c2a28'))}};
-/* white water falling from x,y,z towards dir */
-export const fall=(x,y,z,w,h,dir=0,o=2)=>{const g=new T.PlaneGeometry(w,h,5,12),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++){const v=.5-p.getY(i)/h,X=p.getX(i)/w*2;p.setXYZ(i,p.getX(i)*(1+.25*v+.06*sin(v*9+X*3)),-v*h,o*Math.sqrt(max(0,v))+.5*(1-X*X)+.2);u.setXY(i,(X*.5+.5)*w/14,1-v*h/34)}g.computeVertexNormals();soft(()=>put(g,'#cfe6e2',40,M4(x,y,z,[1,1,1],[0,dir,0])))};
+ {const p=[],n=[],u=[],ix=[],M=720,R=8;for(let i=0;i<=M;i++){const a=i/M*2*PI,b=ring(a,250),k=narrow(b.x,b.z);for(let j=0;j<=R;j++){const e=ring(a,RIM+mix(172,266,j/R)*k);p.push(e.x,RIVER,e.z);n.push(0,1,0);u.push(1-ss(0,3.4,RIVER-H(e.x,e.z)),0);if(i<M&&j<R){const k=i*(R+1)+j;ix.push(k,k+R+1,k+1,k+1,k+R+1,k+R+2)}}}mesh(p,n,u,null,ix,STILL,C('#0c2a28'))}};

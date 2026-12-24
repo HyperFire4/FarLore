@@ -4,9 +4,9 @@ import * as T from 'three';
 import {ST,P,intent} from '../world/state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,rr,rnd,now} from '../world/palette.js';
 import {S,U} from '../world/ink.js';
-import {TOWER,LEDGE} from './land.js';
+import {TOWER,LEDGE,spot} from './land.js';
 import {rad,TOP} from './spire.js';
-import {spot} from './under.js';
+
 
 const spiral=()=>{const p=[],turns=2.6,n=60;for(let i=0;i<=n;i++){const t=i/n,y=60+(TOP+70-60)*t,a=.25+t*turns*2*PI,r=rad(min(1890,y))+mix(170,95,t);p.push([TOWER.x+sin(a)*r,TOWER.y+y,TOWER.z+cos(a)*r])}/* at the end it bends in over the palace and sets you down in the court */const l=p.at(-1),q=[TOWER.x+34,TOP+66,TOWER.z+86];p.push([mix(l[0],q[0],.55),TOP+92,mix(l[2],q[2],.55)],q);return p};
 /* name, colour, speed, points */
