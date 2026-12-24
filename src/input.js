@@ -1,5 +1,5 @@
 /* Keyboard, mouse, touch and gamepad. Everything ends up in state.js for the walking code to read. */
-import {ST,key,touchStick,gamepad} from './world/state.js';
+import {ST,key,touchStick,gamepad,dives} from './world/state.js';
 const $=i=>document.getElementById(i),{min,max,hypot,abs,sign}=Math;
 /* actions are filled in by main.js once the game is ready */
 export const act={jump(){},sit(){},view(){},time(){},menu(){},start(){},move(){},press(){},ability(){}};
@@ -19,7 +19,7 @@ export function initInput(){
     key[e.code]=1;if(e.repeat)return;
     if(e.code==='Space')act.jump();if(e.code==='KeyV')act.view();if(e.code==='KeyE')act.sit();if(e.code==='KeyT')act.time();if(e.code==='KeyC')ST.walkOn=!ST.walkOn;if(e.code==='KeyF')hold('key',true)});
   addEventListener('keyup',e=>{key[e.code]=0;if(e.code==='KeyF')hold('key',false)});
-  addEventListener('blur',()=>{for(const k in key)key[k]=0;hold('key',false);hold('mouse',false)});
+  addEventListener('blur',()=>{for(const k in key)key[k]=0;dives.clear();hold('key',false);hold('mouse',false)});
   /* the right mouse button holds the ability, and still turns the view */
   const right=e=>{if(e.pointerType==='mouse')hold('mouse',playing()&&(e.buttons&2)>0)};c.oncontextmenu=e=>e.preventDefault();
   c.onpointerdown=e=>{if(!playing())return;right(e);document.activeElement?.blur();c.setPointerCapture(e.pointerId);
@@ -29,7 +29,7 @@ export function initInput(){
     else if(drag&&e.pointerId===drag.id){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}};
   c.onpointerup=c.onpointercancel=e=>{right(e);if(e.pointerId===sid){sid=null;touchStick.on=false;$('stick').hidden=true}else if(drag&&e.pointerId===drag.id)drag=ST.drag=null};
   c.addEventListener('wheel',e=>{e.preventDefault();if(playing())ST.zoom=min(2.6,max(.5,ST.zoom*(1+e.deltaY*.001)))},{passive:false});
-  $('jump').onpointerdown=e=>{e.preventDefault();act.jump()};$('sit').onpointerdown=e=>{e.preventDefault();act.sit()};
+  $('jump').onpointerdown=e=>{e.preventDefault();act.jump()};{const b=$('sit');b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);dives.add('touch');act.sit()};b.onpointerup=b.onpointercancel=()=>dives.delete('touch');b.oncontextmenu=e=>e.preventDefault()}
   {const b=$('able');b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);hold('touch',true)};b.onpointerup=b.onpointercancel=()=>hold('touch',false);b.oncontextmenu=e=>e.preventDefault()}
 }
 
@@ -37,14 +37,14 @@ export function initInput(){
 const was={},dead=v=>abs(v)<.16?0:(v-sign(v)*.16)/.84;
 export function pollGamepad(dt){
   let g=null;for(const p of navigator.getGamepads?.()??[])if(p?.connected){g=p;break}
-  if(!g){hold('pad',false);gamepad.mx=gamepad.mz=0;gamepad.run=false;return}
+  if(!g){hold('pad',false);dives.delete('pad');gamepad.mx=gamepad.mz=0;gamepad.run=false;return}
   const b=i=>!!g.buttons[i]?.pressed,edge=(n,v)=>{const o=was[n];was[n]=v;return v&&!o};
   gamepad.mx=dead(g.axes[0]||0);gamepad.mz=dead(g.axes[1]||0);gamepad.run=b(10)||b(7);
   look(dead(g.axes[2]||0)*620*dt,dead(g.axes[3]||0)*480*dt);
   const go=edge('a',b(0)),side=ST.mode==='home'&&!ST.open,/* the start menu is a row, so left and right work too */
     up=edge('u',b(12)||(!playing()&&gamepad.mz<-.6)||side&&(b(14)||gamepad.mx<-.6)),dn=edge('d',b(13)||(!playing()&&gamepad.mz>.6)||side&&(b(15)||gamepad.mx>.6));
   if(playing()){if(go)act.jump()}else{if(go)act.press();if(up)act.move(-1);if(dn)act.move(1)}
-  hold('pad',playing()&&(b(5)||b(6)));
+  hold('pad',playing()&&(b(5)||b(6)));playing()&&b(1)?dives.add('pad'):dives.delete('pad');
   if(edge('y',b(3)))act.view();if(edge('x',b(2))&&playing())act.time();if(edge('b',b(1))&&playing())act.sit();
   if(edge('s',b(9)||(b(1)&&!playing())))act.menu();
 }

@@ -4,7 +4,7 @@ import {ST,P,intent,key} from './world/state.js';
 import {R,S,cam,sun} from './world/ink.js';
 import {leafFi} from './world/kit.js';
 import {AS} from './world/animation.js';
-import {step,warp,jump as hop,setView,size,SPOT as TOWN,ground} from './world/walk.js';
+import {step,canDive,warp,jump as hop,setView,size,SPOT as TOWN,ground} from './world/walk.js';
 import {sit as tryout} from './world/moves.js';
 import {WHO} from './world/hero.js';
 import {A,has,swap,abort,spec} from './world/region.js';
@@ -24,6 +24,7 @@ export {store,HEROES,heroNow};
 export const chooseHero=async id=>{if(await setHero(id)){store.set('hero',id);ST.onHero?.()}};
 export const lastHero=async()=>{const id=store.get('hero');if(id)try{await setHero(id)}catch(e){console.error(e)}};
 
+export {canDive};
 export const jump=()=>{if(ST.mode==='play'&&!ST.open&&!WHO.kit?.hop())hop()};
 /* the special ability of a character, held down for as long as it should last */
 export const ability=on=>{if(!on)WHO.kit?.release();else if(ST.mode==='play'&&!ST.open)WHO.kit?.press()};

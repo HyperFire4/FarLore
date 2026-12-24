@@ -23,6 +23,11 @@ cord(ys.map(y=>on(.0,y,1.5)),.46,DARK,wT,0,4);for(const y of[107,113,119,125,131
 /* two straps that cross on the chest */
 for(const s of[1,-1]){const P=[],N=[],n=40;for(let i=0;i<n;i++){const t=i/n;let a,y;if(t<.42){const u=t/.42;a=mix(-.66,1.12,u);y=mix(144,107,u)}else{const u=(t-.42)/.58;a=mix(1.12,TAU-.66,u);y=107+37*ss(.12,.98,u)}P.push(on(a*s,y,2.6+(s>0?.6:0)));N.push(nr2(a*s))}ribbon(P,N,s>0?1.75:1.45,.8,s>0?LEA:LEA2,wT,1)}
 {const q=on(-.36,137.6,4.4);buckle(q,4.6,4.4,[0,-.36,.72])}
+/* ---- the case of his wings: small and flat between the shoulder blades, with brass sockets where the wings come out. Its feather lids move, they are drawn in wings.js ---- */
+{const w=rig('Spine2'),o=[[5.6,142.6],[8.4,139],[8.6,130],[6.4,122],[2.4,118.4]],plate=(k,z,d)=>{const m=130.5,sh=new T.Shape([...o,...o.map(([x,y])=>[-x,y]).reverse()].map(([x,y])=>new T.Vector2(x*k,m+(y-m)*k)));return new T.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false}).translate(0,0,z)},disc=(r,h,x,y,z,n=16)=>new T.CylinderGeometry(r,r,h,n).rotateX(PI/2).translate(x,y,z);
+ add([[plate(1,-19.4,6),DARK],[plate(1.09,-17.2,1.5),BRASS2],[plate(.92,-20.2,1.2),EDGE]],w);
+ for(const s of[1,-1])add([[new T.CylinderGeometry(3.3,3.3,2.4,14).rotateZ(PI/2).translate(s*8.6,136.5,-17.4),BRASS],[new T.CylinderGeometry(2,2,3,10).rotateZ(PI/2).translate(s*8.8,136.5,-17.4),DARK],[xf(new T.SphereGeometry(.8,6,5),s*6.6,123.4,-17.6),STEEL]],w);
+ add([[box(1.5,18,1.6,0,130,-23),BRASS2],[disc(3.6,2.6,0,141.2,-22.6),BRASS],[disc(2.2,3.4,0,141.2,-22.8),BRASS2],[disc(1.1,4.2,0,141.2,-23,6),STEEL],[xf(new T.SphereGeometry(1,6,5),0,121,-23.4),STEEL]],w)}
 /* belts: a broad one with pouches, a thin one that hangs askew */
 hoop(97.4,103.6,2.6,LEA);hoop(103.4,104.4,2.9,LEA2);hoop(96.6,97.6,2.9,LEA2);hoop(91.4,94,4.4,LEA2,2.8);
 buckle(on(0,100.5,4.4),6.2,6,[0,0,0]);buckle(on(.5,92.6+1.3,6),3.4,3.4,[0,.5,0],BRASS);

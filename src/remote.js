@@ -2,13 +2,13 @@
 import Peer from 'peerjs';
 import QRCode from 'qrcode';
 import {PREFIX,peerOptions,iceServers,openRelay} from './link.js';
-import {ST,P,phone} from './world/state.js';
+import {ST,P,phone,dives} from './world/state.js';
 import {look,act,hold} from './input.js';
 const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),num=v=>Number.isFinite(+v)?+v:0;
 let conn=null,peer=null,relay=null,relayFrom=null,relayAt=-1e9,directAt=0,lastIn=0,on=false,hooks={};
 const direct=()=>!!conn?.open;
 const send=m=>{try{if(direct())conn.send(m);else if(on)relay?.send({...m,to:relayFrom})}catch(e){}};
-const drop=()=>{hold('phone',false);phone.mx=phone.mz=0;phone.run=false};
+const drop=()=>{hold('phone',false);dives.delete('phone');phone.mx=phone.mz=0;phone.run=false};
 const hello=()=>({t:'hello',mode:ST.mode,spots:hooks.spots?.()??[],groups:hooks.groups?.()??[],place:ST.place,heroes:hooks.heroes?.()??[]});
 function status(v){if(v===on)return;on=v;if(!v)drop();for(const e of document.querySelectorAll('[data-link]')){e.textContent=v?'Phone connected':'Waiting for your phone';e.classList.toggle('ok',v)}hooks.toast?.(v?'Phone connected':'Phone disconnected')}
 
@@ -20,7 +20,7 @@ function receive(d,via){
     const fresh=d.from!==relayFrom;relayFrom=d.from;relayAt=performance.now();if(!direct()){const was=on;status(true);if(fresh||!was||d.t==='join')relay.send({...hello(),to:relayFrom})}}
   switch(d.t){
     case'ping':{const m={t:'pong',ts:d.ts};via==='relay'?relay.send({...m,to:d.from}):conn?.send(m);break}
-    case'in':phone.mx=clamp(num(d.mx),-1,1);phone.mz=clamp(num(d.mz),-1,1);phone.run=!!d.run;hold('phone',!!d.ab);lastIn=performance.now();if(d.lx||d.ly)look(clamp(num(d.lx),-400,400),clamp(num(d.ly),-400,400));break;
+    case'in':phone.mx=clamp(num(d.mx),-1,1);phone.mz=clamp(num(d.mz),-1,1);phone.run=!!d.run;hold('phone',!!d.ab);d.dv?dives.add('phone'):dives.delete('phone');lastIn=performance.now();if(d.lx||d.ly)look(clamp(num(d.lx),-400,400),clamp(num(d.ly),-400,400));break;
     case'jump':act.jump();break;
     case'view':act.view();break;
     case'sit':act.sit();break;
@@ -37,7 +37,7 @@ setInterval(()=>{if(!on)return;
   if(performance.now()-lastIn>900)drop();                                           /* signal lost: stop walking */
   if(direct()&&performance.now()-directAt>6000){const c=conn;conn=null;try{c.close()}catch(e){}relayAt=-1e9}   /* phone locked, closed or out of range */
   if(!direct()&&performance.now()-relayAt>6000){status(false);return}
-  const able=hooks.ability?.()??'',s=[ST.mode,ST.place,airOf(),able].join('|');if(s!==told){told=s;send({t:'state',mode:ST.mode,place:ST.place,air:airOf(),able})}},120);
+  const able=hooks.ability?.()??'',dive=!!hooks.dive?.(),s=[ST.mode,ST.place,airOf(),able,dive].join('|');if(s!==told){told=s;send({t:'state',mode:ST.mode,place:ST.place,air:airOf(),able,dive})}},120);
 export const buzz=ms=>send({t:'buzz',ms});
 export const announce=()=>send(hello());
 

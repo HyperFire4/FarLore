@@ -148,7 +148,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  e('ap',air&&!P.gl&&P.wind<=0?(P.vy>0?-.13*min(1,P.vy/7):.17*min(1,-P.vy/8)):0,9);const curl=S.ap-max(-.2,min(.05,S.dip))*1.5+(st==='move'?.12*qn*rn*gnd:0);if(Math.abs(curl)>.004)for(const n of['Spine','Spine1'])twist(n,q1.setFromAxisAngle(v1.set(1,0,0),curl*.5));
  /* eyes on the road: the head stays level and steady while the shoulders work */
  e('gz',(st==='move'?mv*mix(.35,.8,rn):JUMP[st]?.6:0)*(1-S.gl),8);if(S.gz>.02&&!(KM&&S.low>.5)){v6.set(0,0,1).applyQuaternion(q2.copy(MQ[HEADI]).multiply(q3.copy(BQ[HEADI]).invert()));const a=Math.asin(max(-1,min(1,v6.y)))-(JUMP[st]&&P.vy<0?-.16:-.04),b=atan2(v6.x,v6.z);for(const[n,k]of[['Neck',.4],['Head',.6]]){twist(n,q1.setFromAxisAngle(v1.set(1,0,0),a*k*S.gz));twist(n,q1.setFromAxisAngle(v1.set(0,1,0),-b*k*S.gz))}}
- if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-pit*(FL?.40:.36),0,0)));
+ if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-(FL?FL.neck(S.gl):pit*.36),0,0)));
  if(S.dash>.02)ARM.forEach((A,s)=>{const k=s?-1:1,b=sin(S.ph*PI*4+s*PI)*3;v6.set(k*(24+b*.3),MP[A[0]].y-20+b,MP[A[0]].z-54);v6.lerp(MP[A[2]],1-S.dash*.85);reach(...A,v6)})
  if(Math.abs(S.look)>.01)for(const n of['Neck','Head'])twist(n,q1.setFromAxisAngle(v1.set(0,1,0),S.look*.5));
  /* feet: longer steps at speed, and each foot on its own bit of ground */
@@ -160,7 +160,8 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  const hx=MP[HI].x,hz=MP[HI].z,push=S.str-1,dn=(S.pel*w+S.dip)/HS;if(w>.02||Math.abs(S.dip)>.002){LP[HI].y+=dn-Math.abs(push)*3*w;for(let i=0;i<NM;i++)FKI(i);
   LEG.forEach((L,s)=>{const t=T_[s],al=(t.x-hx)*ds+(t.z-hz)*dc;t.x+=al*push*ds;t.z+=al*push*dc;{const K=S.lk[s];const kw=st==='move'?max(w,rn*gnd):w;t.x+=(K.ox*ca-K.oz*sa)*kw/HS;t.z+=(K.ox*sa+K.oz*ca)*kw/HS}t.y+=S.fy[s]*w/HS;reach(L[0],L[1],L[2],t);const g=S.tilt[s]*w*(1-ss(12,26,t.y-S.fy[s]/HS));if(Math.abs(g)>.01)twist(BN[L[2]],q1.setFromAxisAngle(v1.set(1,0,0),-g))})}
  /* arms along the wings */
- if(FL&&S.gl>.02){q3.copy(BQ[bi('Spine2')]).invert().premultiply(MQ[bi('Spine2')]);ARM.forEach((A,s)=>{FL.arm(s,v6).applyQuaternion(q3).multiplyScalar(50).add(MP[A[0]]);v6.lerp(MP[A[2]],1-S.gl);reach(...A,v6)})}
+ if(FL&&S.gl>.02){/* each part is turned out of the T-pose, as his chest sees it, so elbows and guns always lie the same way */
+  q3.copy(BQ[bi('Spine2')]).invert().premultiply(MQ[bi('Spine2')]);ARM.forEach((A,s)=>{for(const[k,i]of A.entries()){FL.arm(s,k,v6);q1.setFromUnitVectors(v5.set(s?-1:1,0,0),v6).premultiply(q3).multiply(BQ[i]);q2.copy(MQ[PAR[i]]).invert().multiply(q1);LQ[i].slerp(q2,S.gl);FKI(i)}refresh(A[2])})}
  /* hands on the ledge */
  const E=P.edge;e('hand',E&&S.f>9?1:0,E?9:16);if(E)S.E=E;if(S.hand>.02&&S.E){const E2=S.E;ARM.forEach((A,s)=>{const x=(s?-.2:.2),wx=E2.x+E2.nx*.07+E2.nz*x-P.x,wz=E2.z+E2.nz*.07-E2.nx*x-P.z;v6.set((wx*ca-wz*sa)/HS,(E2.top+.045-P.y)/HS,(wx*sa+wz*ca)/HS);v6.lerp(MP[A[2]],1-S.hand);reach(...A,v6)})}
  if(S.sw>.02&&K)ARM.forEach((A,s)=>{const h=K.hand(s,MP[A[0]],v6);if(!h)return;v6.lerp(MP[A[2]],1-S.sw*h);reach(...A,v6)});

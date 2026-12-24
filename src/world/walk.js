@@ -1,5 +1,5 @@
 /* Walking, swimming, gliding and the camera */
-import {ST,P,intent} from './state.js';
+import {ST,P,intent,diving} from './state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,calm,V,TIMES,WOODS,COL,NUM,now,tmp} from './palette.js';
 import {TOWNLAND,CZ,PZ,TREES,SW,FH,FR,mod,R0,R1,CAN,LB,H,BRG,brP,DECKS,WATER} from './land.js';
 import {TOWNLOOK,R,S,cam,sun,amb,U} from './ink.js';
@@ -68,19 +68,27 @@ const jump=()=>{if(P.ride){leave();return}if(letGo(true)||P.wind>0)return;if(P.t
 const fall=(d,g)=>{const n=Math.ceil(-d/.2);for(let i=0;i<n;i++){const ox=P.x,oy=P.y,oz=P.z;P.y=max(g,P.y+d/n);if(P.y<=g)return g;push(P,.3,.5);if(crosses(ox,oy,oz,P.x,P.y,P.z)){P.x=ox;P.y=oy;P.z=oz;return oy}if(P.x!==ox||P.z!==oz){g=floorY(P.x,P.z,P.y,.35);const W=WATER(P.x,P.z);if(g<W-1.1)g=W-1.1}}return g};
 const setView=f=>{ST.FPV=f;for(const m of WHO.head)m.visible=!f;cam.near=f?.06:.15;size()};
 const turn=(a,b,k)=>a+atan2(sin(b-a),cos(b-a))*k,lerpR=(o,x,y,z,k)=>{o.rotation.x+=(x-o.rotation.x)*k;o.rotation.y+=(y-o.rotation.y)*k;o.rotation.z+=(z-o.rotation.z)*k};let lastN='';ST.time=0,ST.frame=0;
+/* ---- the dive, for whoever flies on wings: hold it and he drops like a falcon, let go and the speed carries him on ----
+   It has to be pressed anew in every flight, so that somebody who jumps off a roof at a sprint does not dive by accident. Close to the
+   ground he pulls out by himself */
+let fresh=false,kick=0,nose=false,near=0;
+const canDive=()=>!!(P.gl&&!P.ride&&WHO.kit?.wings);
+const plunge=dt=>{const want=diving(),was=P.dive;if(!canDive()){fresh=P.dive=false;return}if(!want)fresh=true;
+  let go=want&&fresh;if(go){const k=P.v*.3,x=P.x+sin(P.a)*k,z=P.z+cos(P.a)*k,low=max(floorY(P.x,P.z,P.y,.35),floorY(x,z,P.y,.35),WATER(P.x,P.z),WATER(x,z));if(P.y-low<(was?max(5,-P.vy*.27+4):16)){go=false;if(was)fresh=false}}
+  P.dive=go;if(!go)return;const top=A.id==='giants'?82:64;if(!was){P.ds=hypot(P.v,min(0,P.vy));nose=true}P.ds=min(top,P.ds+(P.ds<30?44:27)*dt);P.da=max(.72,min(1.42,1.03+(ST.pitch-(ST.FPV?.85:.98))*.45));P.held=0};
 const move={move:0,air:0,left:0,back:false,side:0,floor:(x,z)=>floorY(x,z,P.y,.5)};
 function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
- const mx=-sin(ST.yaw)*f+cos(ST.yaw)*s,mz=-cos(ST.yaw)*f-sin(ST.yaw)*s,m=hypot(mx,mz),fast=run,top=P.gl?min(23,max(8,12+ST.pitch*13)):m>.05?ST.speed*(WHO.kit?.pace??1)*k*(P.swim?.5:fast?1.5:ST.walkOn?.27:1):0;const fast2=top>2.4;move.move=P.gl?0:top;
+ plunge(dt);const mx=-sin(ST.yaw)*f+cos(ST.yaw)*s,mz=-cos(ST.yaw)*f-sin(ST.yaw)*s,m=hypot(mx,mz),fast=run,top=P.dive?P.ds*cos(P.da):P.gl?min(23,max(8,12+ST.pitch*13)):m>.05?ST.speed*(WHO.kit?.pace??1)*k*(P.swim?.5:fast?1.5:ST.walkOn?.27:1):0;const fast2=top>2.4;move.move=P.gl?0:top;
  if(P.wind>0&&(P.wind-=dt)<=0){P.wind=0;if(P.gr){P.vy=9;P.gr=false}}
  if(!(P.ride&&ride(dt))&&!special(dt,mx,mz,m)){if(!P.turn&&!P.roll&&P.gr&&!P.swim&&!ST.FPV&&m>.05&&fast2&&P.v>3.2){const d=atan2(sin(atan2(mx,mz)-P.a),cos(atan2(mx,mz)-P.a));if(abs(d)>2.25)pivot(d)}
- if(!WHO.kit?.move(dt,mx,mz,m)&&!steer(dt,m)){P.v+=(top-P.v)*min(1,dt*(P.gl?1.6:P.gr?m>.05?(fast2?10:5):8:P.fling?.3:3));if(P.gl){ST.yaw-=s*dt*1.5;P.a=turn(P.a,ST.yaw+PI,min(1,dt*4))}else if(ST.FPV){P.a=turn(P.a,ST.yaw+PI,min(1,dt*18));if(m>.05)ST.mdir=atan2(mx,mz)}else if(m>.05)P.a=turn(P.a,atan2(mx,mz),min(1,dt*(P.fling&&!P.gr?2.4:12)));if(!ST.FPV||P.gl)ST.mdir=P.a}
+ if(!WHO.kit?.move(dt,mx,mz,m)&&!steer(dt,m)){P.v+=(top-P.v)*min(1,dt*(P.dive?5:P.gl?mix(1.6,.24,ss(19,28,P.v)):P.gr?m>.05?(fast2?10:5):8:P.fling?.3:3));if(P.gl){ST.yaw-=s*dt*1.5;P.a=turn(P.a,ST.yaw+PI,min(1,dt*4))}else if(ST.FPV){P.a=turn(P.a,ST.yaw+PI,min(1,dt*18));if(m>.05)ST.mdir=atan2(mx,mz)}else if(m>.05)P.a=turn(P.a,atan2(mx,mz),min(1,dt*(P.fling&&!P.gr?2.4:12)));if(!ST.FPV||P.gl)ST.mdir=P.a}
  if(P.v>.05){const n=Math.ceil(P.v*dt/.2),d=P.v*dt/n,L=P.gr?.86:.3;let moved=0;
   for(let i=0;i<n;i++){let ok=0;for(const o of[0,.6,-.6,1.2,-1.2]){const a=ST.mdir+o,nx=P.x+sin(a)*d*cos(o),nz=P.z+cos(a)*d*cos(o);if(ground(P.x+sin(a)*(d+.4),P.z+cos(a)*(d+.4),P.y)-P.y<L&&ground(nx,nz,P.y)-P.y<L){const ox=P.x,oz=P.z;P.x=nx;P.z=nz;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz;continue}ok=1;moved+=hypot(P.x-ox,P.z-oz);break}}if(!ok)break}
   if(P.gl&&moved<P.v*dt*.25){P.gl=false;P.v=0}else if(moved<P.v*dt*.3){P.v*=1-min(1,dt*6);if(P.swim&&m>.05)findEdge(floorY,ground)}}else{const ox=P.x,oz=P.z;push(P);if(crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz}}
  if(P.gr&&A.trees)rails();
  A.bound(P);
  let g=floorY(P.x,P.z,P.y,P.gr?.5:.35);const W=WATER(P.x,P.z);P.swim=g<W-1.1;if(P.swim)g=W-1.1+(A.swim?A.swim(P.x,P.z):calm?0:sin(ST.time*2)*.05);
- if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0;if(P.turn||P.roll)P.turn=P.roll=P.act=null}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.gl){const sk=-min(11,max(1.3,1.9+ST.pitch*8));P.vy+=(sk-P.vy)*(1-Math.exp(-3*dt*(1-(P.held||0))));P.held=0}else P.vy-=24*dt;P.vy=max(P.vy,-42);if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;P.imp=-P.vy;if(P.vy<-9)ST.onLand?.(-P.vy);if(P.vy<-15.5&&!P.swim){if(P.v>2.2&&move.move>0&&!ST.FPV)rollOut();else P.v*=.35}P.vy=0;P.gl=false}}
+ if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0;if(P.turn||P.roll)P.turn=P.roll=P.act=null}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.dive)P.vy+=(-P.ds*sin(P.da)-P.vy)*(1-Math.exp(-5*dt));else if(P.gl){/* after a dive the drop turns into speed, and with a look upwards the speed into height again */const o=P.vy,sk=-min(11,max(1.3,1.9+ST.pitch*8))*(1-.7*ss(24,34,P.v))+max(0,P.v-17)*.85*ss(.04,-.30,ST.pitch);P.vy+=(sk-P.vy)*(1-Math.exp(-mix(3,4.6,ss(-12,-20,o))*dt*(1-(P.held||0))));if(o<-12)P.v=min(A.id==='giants'?62:48,P.v+(P.vy-o)*.5);P.held=0}else P.vy-=24*dt;if(!P.dive)P.vy=max(P.vy,P.gl?-90:min(-42,P.vy+70*dt));if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;P.imp=-P.vy;if(P.vy<-9)ST.onLand?.(-P.vy);if(P.vy<-15.5&&!P.swim){if(P.v>2.2&&move.move>0&&!ST.FPV)rollOut();else P.v*=.35}P.vy=0;if(P.gl&&P.v>17&&!P.swim){if(!ST.FPV)rollOut();P.v=14}P.gl=false}}
  {const d=max(0,P.y-g);move.air=(P.vy+Math.sqrt(P.vy*P.vy+48*d))/24}}
  burn(dt);if(A.portals&&ST.mode==='play')for(const o of A.portals)if(inPortal(P,o)){ST.onPortal?.(o.to);break}
  /* what carries him along moves before he is drawn, never after, or he would trail it by a frame */
@@ -95,11 +103,15 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  PL.forEach((p,i)=>{const n=nr[i];p.intensity=n?(A.lampI??9)*now.night*(1-ss(16,26,n[0])):0;if(n){p.position.copy(n[1]);p.color.set(n[1].c??'#ffb045')}});
  A.update(dt,cam.position);
  /* camera */
- ST.lookT+=dt;if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.a+PI,min(1,dt*1.3))}
+ ST.lookT+=dt;
+ /* in a dive the view tips down with him, and up again afterwards, unless somebody turns it by hand */
+ if(!P.gl||ST.lookT<.4)nose=false;if(P.dive&&ST.lookT>.6)nose=true;if(nose&&!ST.drag){const t=P.dive?ST.FPV?.85:.98:.10;ST.pitch+=(t-ST.pitch)*(1-Math.exp(-dt*(P.dive?2.6:3.2)));if(!P.dive&&abs(t-ST.pitch)<.02)nose=false}
+ if(!calm){const t=P.gl&&WHO.kit?.wings?14*ss(22,62,hypot(P.v,P.vy)):0;kick+=(t-kick)*(1-Math.exp(-dt*4));if(abs(kick-(cam.kick||0))>.02||!t&&cam.kick&&kick<.05){cam.kick=!t&&kick<.05?0:kick;cam.fov=lens+cam.kick;cam.updateProjectionMatrix()}}
+if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.a+PI,min(1,dt*1.3))}
  {/* trails him by the same distance whether frames come evenly or not, so he never jitters on the screen */
   const E=Math.exp(-18*dt);if(hypot(P.x-lp.x,P.z-lp.z)>9){lp.x=P.x;lp.z=P.z}if(abs(P.y-lp.y)>5)lp.y=P.y;for(const a of['x','z']){const d=(P[a]-lp[a])/max(dt,1e-4)/18;tgt[a]=P[a]-d+(tgt[a]-lp[a]+d)*E;lp[a]=P[a]}
-  const d=(P.y-lp.y)/max(dt,1e-4)/9;tgt.y=P.y+1.75-d+(tgt.y-1.75-lp.y+d)*Math.exp(-9*dt);lp.y=P.y}
- camZ+=((P.gl?1.65:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
+  near+=((P.dive?1:0)-near)*(1-Math.exp(-dt*3));const r=9+40*near,d=(P.y-lp.y)/max(dt,1e-4)/r;tgt.y=P.y+1.75-d+(tgt.y-1.75-lp.y+d)*Math.exp(-r*dt);lp.y=P.y}
+ camZ+=((P.dive?.74:P.gl?1.65:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
  for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);if(P.swim)cam.position.y=max(cam.position.y,WATER(P.x,P.z)+.35);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17,K=WHO.kit,W=K?.wall?.on&&P.swing?K.wall:null;eyeY+=(q.y-eyeY)*min(1,dt*9);
@@ -117,6 +129,6 @@ const SPI=[0,.5,1],MISTC=tmp.clone().set('#8fd0e4');
 const lp={x:0,y:0,z:0},chose={f:-9,d:V(0,0,0),p:V(0,0,0)};let eyeY=1.66,eyeF=0,eyeW=V(0,0,0),nearLeaves=[],nr=[],camZ=1;
 /* the last safe place to stand. Touching lava puts you back there */
 let safe=[0,0,5],safeT=0;const burn=dt=>{if(!A.lava||ST.mode!=='play')return;const l=A.lava(P.x,P.z);if(l!==null&&P.y<l+.25){warp(safe[0],safe[2],ST.yaw,safe[1]+.05);ST.onBurn?.();return}if((safeT+=dt)>.4&&P.gr&&!P.swim){safeT=0;for(let i=0;i<8;i++)if(A.lava(P.x+cos(i*.785)*2.5,P.z+sin(i*.785)*2.5)!==null&&P.y<l+3)return;safe=[P.x,P.y,P.z]}};
-const size=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(ST.pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=(w<h?72:56)+(ST.FPV?16:0);cam.updateProjectionMatrix();U.res.value.set(w*ST.pr,h*ST.pr);U.px.value=ST.pr;U.w.value=3*ST.pr*min(1,max(.6,w/900));U.wh.value=U.w.value*.58};addEventListener('resize',size);
+let lens=56;const size=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(ST.pr);R.setSize(w,h,false);cam.aspect=w/h;lens=(w<h?72:56)+(ST.FPV?16:0);cam.fov=lens+(cam.kick||0);cam.updateProjectionMatrix();U.res.value.set(w*ST.pr,h*ST.pr);U.px.value=ST.pr;U.w.value=3*ST.pr*min(1,max(.6,w/900));U.wh.value=U.w.value*.58};addEventListener('resize',size);
 
-export {step,ground,floorY,warp,jump,setView,size,SPOT,TR,tgt};
+export {step,canDive,ground,floorY,warp,jump,setView,size,SPOT,TR,tgt};

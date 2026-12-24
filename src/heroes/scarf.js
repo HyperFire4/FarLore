@@ -6,7 +6,7 @@ import {ramp,cam} from '../world/ink.js';
 import {HS,bi,BP,BQ} from '../world/hero.js';
 import {MP,MQ} from '../world/animation.js';
 
-const N=9,ends=[{l:.115,w:.082,x:9,z:-17.5},{l:.085,w:.074,x:2,z:-19}].map((e,k)=>({...e,k,p:Array.from({length:N},()=>V(0,0,0)),d:Array.from({length:N},()=>V(0,-1,0)),s:V(1,0,0),on:false}));
+const N=9,ends=[{l:.115,w:.082,x:14.5,z:-20.5},{l:.085,w:.074,x:19,z:-22.5}].map((e,k)=>({...e,k,p:Array.from({length:N},()=>V(0,0,0)),d:Array.from({length:N},()=>V(0,-1,0)),s:V(1,0,0),on:false}));
 const geo=()=>{const g=new T.BufferGeometry(),n=2*N*2;g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));const ix=[];for(let e=0;e<2;e++)for(let i=0;i<N-1;i++){const a=e*N*2+i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}g.setIndex(ix);return g};
 const cloth=new T.Mesh(geo(),new T.MeshToonMaterial({color:'#b52a37',gradientMap:ramp,side:T.DoubleSide})),edge=new T.Mesh(geo(),new T.MeshBasicMaterial({side:T.DoubleSide}));edge.material.color=now.ink;edge.material.polygonOffset=true;edge.material.polygonOffsetFactor=2;edge.material.polygonOffsetUnits=2;
 cloth.frustumCulled=edge.frustumCulled=false;cloth.castShadow=true;export const scarfParts=[cloth,edge];

@@ -14,6 +14,8 @@ export const touchStick={on:false,dx:0,dy:0};
 export const phone={mx:0,mz:0,run:false};
 export const gamepad={mx:0,mz:0,run:false};
 /* one movement request for the walking code. f forward, s sideways, k how far the stick is pushed */
+/* somebody holds the button for a dive */
+export const dives=new Set();export const diving=()=>ST.mode==='play'&&!ST.open&&(dives.size>0||!!(key.ShiftLeft||key.ShiftRight||gamepad.run));
 export const intent=()=>{
   if(ST.mode!=='play'||ST.open)return{f:0,s:0,k:1,run:false};
   for(const p of[phone,gamepad])if(Math.hypot(p.mx,p.mz)>.08)return{f:-p.mz,s:p.mx,k:Math.min(1,Math.hypot(p.mx,p.mz)),run:p.run};
