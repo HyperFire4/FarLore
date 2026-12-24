@@ -4,6 +4,8 @@ An open world drawn in ink. Bold outlines, hard shadows and bright colour, by da
 
 The first region is a town between three colossal trees, joined by root bridges, with canals, a market, a grand library and a sky harbour.
 
+The Grove of Portals, among the great trees west of the town, leads to the other places: the Flame Kingdom, the City of the Giants and the Water Kingdom, a city under glass domes on the sea floor.
+
 ## Run it
 
 ```
@@ -30,6 +32,7 @@ Use the main address (`farlore.vercel.app`) for the phone controller. Vercel's l
 | Sprint | Hold Shift | Push past the ring | Press left stick |
 | Jump, then glide | Space, Space again | Jump, then Glide | A, A again |
 | First person | V | View | Y |
+| Swim in the open sea | Look where you want to go, Space up, E down | Jump up, Dive down | A up, B down |
 | Time of day | T | Time | X |
 | Walk slowly | C | Push gently | Push gently |
 | Menu | Esc | Menu | Start |
