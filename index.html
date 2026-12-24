@@ -23,6 +23,7 @@
   <nav id="menu" aria-label="Main menu">
     <button id="bPlay" class="main">Play</button>
     <button id="bFresh" hidden>Start at the gate</button>
+    <button data-open="heroes">Characters</button>
     <button data-open="places">Places</button>
     <button data-open="phone" class="ph small">Phone</button>
     <button data-open="controls">Controls</button>
@@ -37,15 +38,16 @@
 <div id="hud">
   <p id="place"><b id="name"></b><span id="hint"></span></p>
   <div id="tools"><button id="hTime">Day</button><button id="hView">First person</button><button id="hMenu">Menu</button></div>
-  <button id="sit">Sit</button><button id="jump">Jump</button>
+  <button id="sit">Sit</button><button id="able" hidden>Swing</button><button id="jump">Jump</button>
 </div>
 <div id="stick" hidden><i></i></div>
 
 <div id="sheetBg" hidden>
   <section id="sheet" role="dialog" aria-modal="true" aria-label="Menu">
     <header><div role="tablist" id="tabs">
-      <button role="tab" data-tab="places">Places</button><button role="tab" data-tab="phone" class="ph">Phone</button><button role="tab" data-tab="controls">Controls</button><button role="tab" data-tab="settings">Settings</button></div>
+      <button role="tab" data-tab="heroes">Characters</button><button role="tab" data-tab="places">Places</button><button role="tab" data-tab="phone" class="ph">Phone</button><button role="tab" data-tab="controls">Controls</button><button role="tab" data-tab="settings">Settings</button></div>
       <button id="sheetX" aria-label="Close menu">Close</button></header>
+    <div class="pane" data-pane="heroes"><h2>Who do you want to be?</h2><p>Everyone can run, climb, swim and glide.</p><div id="heroes"></div></div>
     <div class="pane" data-pane="places"><h2>Where to?</h2><p>Pick a place to go there at once.</p><div id="spots"></div></div>
     <div class="pane" data-pane="phone"><h2>Use your phone as the controller</h2>
       <div class="qr"><canvas data-qr width="260" height="260" role="img" aria-label="QR code that opens the phone controller"></canvas>
@@ -58,11 +60,12 @@
       <tr><th>Sprint</th><td>Hold Shift</td><td>Push past the ring</td><td>Press left stick</td></tr>
       <tr><th>Jump</th><td>Space</td><td>Jump</td><td>A or ✕</td></tr>
       <tr><th>Glide</th><td>Space in the air</td><td>Glide, in the air</td><td>A or ✕ in the air</td></tr>
+      <tr><th>Swing <small>(Assassin)</small></th><td>Hold F or the right mouse button</td><td>Hold Swing</td><td>Hold RB or R1</td></tr>
       <tr><th>Climb out of water</th><td>Swim to the edge</td><td>Swim to the edge</td><td>Swim to the edge</td></tr>
       <tr><th>Sit</th><td>E, by a seat</td><td>Sit</td><td>B or ○</td></tr>
       <tr><th>First person</th><td>V</td><td>View</td><td>Y or △</td></tr>
       <tr><th>Time of day</th><td>T</td><td>Time</td><td>X or □</td></tr>
-      <tr><th>Walk slowly</th><td>C</td><td>Push gently</td><td>Push gently</td></tr>
+      <tr><th>Walk or sneak</th><td>C</td><td>Push gently</td><td>Push gently</td></tr>
       <tr><th>Menu</th><td>Esc</td><td>Menu</td><td>Start</td></tr></tbody></table>
       <p>While gliding, look down to go faster and up to slow down.</p></div>
     <div class="pane" data-pane="settings"><h2>Settings</h2>

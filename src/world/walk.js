@@ -24,7 +24,7 @@ import {moveShips,moveSmoke,skyM,sky,PL} from './ships.js';
 import {A,finish} from './region.js';
 import {TP,GP} from './townportal.js';
 import {inPortal} from './portal.js';
-import {hero,GL,HS,headM} from './hero.js';
+import {hero,GL,HS,WHO} from './hero.js';
 import {MP,HEADI,v1,v2,animate} from './animation.js';
 import {moveDust} from './dust.js';
 import {special,findEdge,letGo,useFloor,steer,pivot,rollOut} from './moves.js';
@@ -62,18 +62,18 @@ finish({id:'town',title:'Town of the great trees',land:TOWNLAND,times:TIMES.slic
 
 const tgt=V(0,1.5,5),tmp2=tmp.clone();
 /* move somewhere at once */
-const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,a:w+PI,sit:null,edge:null,climb:null,turn:null,roll:null,act:null,wind:0,swim:false,ride:null});ST.yaw=w;ST.pitch=-.03;safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);lp.x=x;lp.z=z;ST.frame=0};
+const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,a:w+PI,sit:null,edge:null,climb:null,turn:null,roll:null,act:null,wind:0,swim:false,ride:null,swing:null,flip:0,fling:0});WHO.kit?.reset();ST.yaw=w;ST.pitch=-.03;safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);lp.x=x;lp.z=z;ST.frame=0};
 const jump=()=>{if(P.ride){leave();return}if(letGo(true)||P.wind>0)return;if(P.turn)P.turn=P.act=null;if(P.gr&&!P.swim&&P.v<1.2&&move.move<.05){P.wind=.14;return}if(P.gr){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-floorY(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
 /* fall in small steps: slide off anything too steep to stand on, and stop if wedged between two of them */
 const fall=(d,g)=>{const n=Math.ceil(-d/.2);for(let i=0;i<n;i++){const ox=P.x,oy=P.y,oz=P.z;P.y=max(g,P.y+d/n);if(P.y<=g)return g;push(P,.3,.5);if(crosses(ox,oy,oz,P.x,P.y,P.z)){P.x=ox;P.y=oy;P.z=oz;return oy}if(P.x!==ox||P.z!==oz){g=floorY(P.x,P.z,P.y,.35);const W=WATER(P.x,P.z);if(g<W-1.1)g=W-1.1}}return g};
-const setView=f=>{ST.FPV=f;for(const m of headM)m.visible=!f;cam.near=f?.06:.15;size()};
+const setView=f=>{ST.FPV=f;for(const m of WHO.head)m.visible=!f;cam.near=f?.06:.15;size()};
 const turn=(a,b,k)=>a+atan2(sin(b-a),cos(b-a))*k,lerpR=(o,x,y,z,k)=>{o.rotation.x+=(x-o.rotation.x)*k;o.rotation.y+=(y-o.rotation.y)*k;o.rotation.z+=(z-o.rotation.z)*k};let lastN='';ST.time=0,ST.frame=0;
 const move={move:0,air:0,left:0,back:false,side:0,floor:(x,z)=>floorY(x,z,P.y,.5)};
 function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
- const mx=-sin(ST.yaw)*f+cos(ST.yaw)*s,mz=-cos(ST.yaw)*f-sin(ST.yaw)*s,m=hypot(mx,mz),fast=run,top=P.gl?min(23,max(8,12+ST.pitch*13)):m>.05?ST.speed*k*(P.swim?.5:fast?1.5:ST.walkOn?.27:1):0;const fast2=top>2.4;move.move=P.gl?0:top;
+ const mx=-sin(ST.yaw)*f+cos(ST.yaw)*s,mz=-cos(ST.yaw)*f-sin(ST.yaw)*s,m=hypot(mx,mz),fast=run,top=P.gl?min(23,max(8,12+ST.pitch*13)):m>.05?ST.speed*(WHO.kit?.pace??1)*k*(P.swim?.5:fast?1.5:ST.walkOn?.27:1):0;const fast2=top>2.4;move.move=P.gl?0:top;
  if(P.wind>0&&(P.wind-=dt)<=0){P.wind=0;if(P.gr){P.vy=9;P.gr=false}}
  if(!(P.ride&&ride(dt))&&!special(dt,mx,mz,m)){if(!P.turn&&!P.roll&&P.gr&&!P.swim&&!ST.FPV&&m>.05&&fast2&&P.v>3.2){const d=atan2(sin(atan2(mx,mz)-P.a),cos(atan2(mx,mz)-P.a));if(abs(d)>2.25)pivot(d)}
- if(!steer(dt,m)){P.v+=(top-P.v)*min(1,dt*(P.gl?1.6:P.gr?m>.05?(fast2?10:5):8:3));if(P.gl){ST.yaw-=s*dt*1.5;P.a=turn(P.a,ST.yaw+PI,min(1,dt*4))}else if(ST.FPV){P.a=turn(P.a,ST.yaw+PI,min(1,dt*18));if(m>.05)ST.mdir=atan2(mx,mz)}else if(m>.05)P.a=turn(P.a,atan2(mx,mz),min(1,dt*12));if(!ST.FPV||P.gl)ST.mdir=P.a}
+ if(!WHO.kit?.move(dt,mx,mz,m)&&!steer(dt,m)){P.v+=(top-P.v)*min(1,dt*(P.gl?1.6:P.gr?m>.05?(fast2?10:5):8:P.fling?.3:3));if(P.gl){ST.yaw-=s*dt*1.5;P.a=turn(P.a,ST.yaw+PI,min(1,dt*4))}else if(ST.FPV){P.a=turn(P.a,ST.yaw+PI,min(1,dt*18));if(m>.05)ST.mdir=atan2(mx,mz)}else if(m>.05)P.a=turn(P.a,atan2(mx,mz),min(1,dt*(P.fling&&!P.gr?2.4:12)));if(!ST.FPV||P.gl)ST.mdir=P.a}
  if(P.v>.05){const n=Math.ceil(P.v*dt/.2),d=P.v*dt/n,L=P.gr?.86:.3;let moved=0;
   for(let i=0;i<n;i++){let ok=0;for(const o of[0,.6,-.6,1.2,-1.2]){const a=ST.mdir+o,nx=P.x+sin(a)*d*cos(o),nz=P.z+cos(a)*d*cos(o);if(ground(P.x+sin(a)*(d+.4),P.z+cos(a)*(d+.4),P.y)-P.y<L&&ground(nx,nz,P.y)-P.y<L){const ox=P.x,oz=P.z;P.x=nx;P.z=nz;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz;continue}ok=1;moved+=hypot(P.x-ox,P.z-oz);break}}if(!ok)break}
   if(P.gl&&moved<P.v*dt*.25){P.gl=false;P.v=0}else if(moved<P.v*dt*.3){P.v*=1-min(1,dt*6);if(P.swim&&m>.05)findEdge(floorY,ground)}}else{const ox=P.x,oz=P.z;push(P);if(crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz}}
@@ -86,7 +86,7 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  /* what carries him along moves before he is drawn, never after, or he would trail it by a frame */
  A.carry?.(dt);ST.hover?.(dt);
  /* pose */
- ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl;GL.rotation.set(-.1,0,-ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;{let d=ST.FPV&&!P.gl&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);moveDust(dt);
+ ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl;GL.rotation.set(-.1,0,-ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;{let d=ST.FPV&&!P.gl&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);WHO.kit?.after(dt);moveDust(dt);if(P.gr||P.gl)P.fling=0;
  /* time of day */
  if(ST.auto&&(ST.clock+=dt)>35){ST.clock=0;ST.tod=(ST.tod+1)%3;ST.onTime?.()}const w=TIMES[ST.tod],b=1-Math.exp(-dt*(ST.auto?.35:ST.ease||3)),md=A.mood?.(P)??0,wd=WOODS[ST.tod];for(const c of COL){tmp.set(w[c]);if(md)tmp.lerp(tmp2.set(wd[c]),md);now[c].lerp(tmp,b)}for(const n of NUM)now[n]+=(mix(w[n],wd[n],md)-now[n])*b;
  U.spi.value+=((A.aurora||A.mist?SPI[ST.tod]:1)-U.spi.value)*b;if(A.mist){/* mist that fills the whole valley from a fixed height */U.mist.value+=(A.mist[ST.tod]-U.mist.value)*b;U.mistY.value=A.mistY;U.mistC.value.copy(now.low)}else{U.mist.value=A.aurora?U.spi.value**2*min(1,md*1.15):0;U.mistY.value+=(H(P.x,P.z)-U.mistY.value)*min(1,dt*1.5);U.mistC.value.copy(now.low).lerp(MISTC,.16)}
@@ -99,12 +99,12 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  {/* trails him by the same distance whether frames come evenly or not, so he never jitters on the screen */
   const E=Math.exp(-18*dt);if(hypot(P.x-lp.x,P.z-lp.z)>9){lp.x=P.x;lp.z=P.z}if(abs(P.y-lp.y)>5)lp.y=P.y;for(const a of['x','z']){const d=(P[a]-lp[a])/max(dt,1e-4)/18;tgt[a]=P[a]-d+(tgt[a]-lp[a]+d)*E;lp[a]=P[a]}
   const d=(P.y-lp.y)/max(dt,1e-4)/9;tgt.y=P.y+1.75-d+(tgt.y-1.75-lp.y+d)*Math.exp(-9*dt);lp.y=P.y}
- camZ+=((P.gl?1.65:1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
+ camZ+=((P.gl?1.65:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
  for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);if(P.swim)cam.position.y=max(cam.position.y,WATER(P.x,P.z)+.35);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17;eyeY+=(q.y-eyeY)*min(1,dt*9);cam.position.set(P.x+q.x*.8-sin(ST.yaw)*k,P.y+eyeY+.09,P.z+q.z*.8-cos(ST.yaw)*k);cam.lookAt(cam.position.x-sin(ST.yaw)*cos(ST.pitch),cam.position.y-sin(ST.pitch),cam.position.z-cos(ST.yaw)*cos(ST.pitch))}/* where one sees for kilometres the nearest things may be cut a little earlier, or far walls would flicker */const cn=ST.FPV?.06:A.sight&&ST.camD>3.4?.5:.15;if(cam.near!==cn){cam.near=cn;cam.updateProjectionMatrix()}if(ST.cine)ST.cine(cam,dt);sky.position.copy(cam.position);
  const nm=P.ride?'Riding the wind':P.gl&&ST.mode==='play'?'Gliding':A.name();if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
- if(ST.frame%5===2)prepare(P.x,P.z);/* what to draw is chosen every fifth frame, and at once when the view swings round or moves on quickly */
+ if(ST.frame%5===2)prepare(P.x,P.z,WHO.kit?.reach);/* what to draw is chosen every fifth frame, and at once when the view swings round or moves on quickly */
  cam.getWorldDirection(v1);ST.frame++;if(ST.frame%5===1||ST.frame-chose.f>1&&(v1.dot(chose.d)<.993||cam.position.distanceToSquared(chose.p)>9)){chose.f=ST.frame;chose.d.copy(v1);chose.p.copy(cam.position);cam.updateMatrixWorld();sortLeaves();sortVars();sortFlocks();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius,F=c.far;if(c.twin&&useTwin(c,d)){c.i.visible=c.m.visible=false;continue}(c.i||c.g).visible=d<F;if(c.spi){/* pure light: no outline, no shadow, and nothing at all by day */c.i.visible=c.m.castShadow=false;c.m.visible=d<F&&U.spi.value>.02;continue}if(c.m){c.m.castShadow=d<(A.cast??70);c.m.visible=c.far>=300||d<F*1.5}if(c.lo){const f=d>c.swap;c.lo.m.visible=c.lo.i.visible=f;c.lo.m.castShadow=false;if(f)c.m.visible=c.i.visible=false}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
 /* how much of the spirit world shows by day, at dusk and at night */
 const SPI=[0,.5,1],MISTC=tmp.clone().set('#8fd0e4');

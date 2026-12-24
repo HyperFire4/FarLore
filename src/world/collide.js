@@ -25,7 +25,7 @@ export const useWorld=w=>{const o={grid,all,leafGrid};if(w)({grid,all,leafGrid}=
 /* build the heaviest search trees while the loading screen is up */
 export const prebuild=(n=15000)=>{for(const o of all)if(!o.src.bvh&&o.src.g.attributes.position.count/3>n)tree(o)};
 /* build a few search trees ahead of time while the player moves about */
-export const prepare=(x,z)=>{let b=null,d=70;for(const o of all){if(o.src.bvh)continue;const q=hypot(o.x-x,o.z-z)-o.r;if(q<d){d=q;b=o}}if(b)tree(b)};
+export const prepare=(x,z,reach=70)=>{let b=null,d=reach;for(const o of all){if(o.src.bvh)continue;const q=hypot(o.x-x,o.z-z)-o.r;if(q<d){d=q;b=o}}if(b)tree(b)};
 
 const seg=new T.Line3,bb=new T.Box3,ca=V(),cb=V(),a=V(),dir=V(),ray=new T.Ray;
 /* push a standing body out of anything it overlaps. Returns how deep it was */
@@ -39,11 +39,17 @@ export const push=(p,r=.3,lo=.8,hi=1.45)=>{gather(p.x,p.z);let worst=0;
   for(const o of hard){if(p.y>o.top-.1||p.y+1.8<o.bot)continue;const dx=p.x-o.x,dz=p.z-o.z;if(o.hx===undefined){const d=hypot(dx,dz)||1e-3,R=o.r+r;if(d<R){p.x+=dx/d*(R-d);p.z+=dz/d*(R-d);worst=max(worst,R-d)}continue}
     let u=dx*o.c-dz*o.s,w=dx*o.s+dz*o.c;const A=o.hx+r-abs(u),B=o.hz+r-abs(w);if(A>0&&B>0){if(A<B)u+=A*(u<0?-1:1);else w+=B*(w<0?-1:1);p.x=o.x+u*o.c+w*o.s;p.z=o.z-u*o.s+w*o.c;worst=max(worst,min(A,B))}}
   return worst};
+const line=(o,x,y,z,dx,dy,dz,best,up)=>{let ok=false;ca.set(o.x-x,o.y-y,o.z-z);const t=max(0,min(best,ca.x*dx+ca.y*dy+ca.z*dz));if(hypot(ca.x-dx*t,ca.y-dy*t,ca.z-dz*t)>o.r)return best;ray.origin.set(x,y,z);ray.direction.set(dx,dy,dz);let s=1;if(o.inv){/* some are stretched in height, so one metre in there depends on the direction */ray.origin.applyMatrix4(o.inv);const e=o.inv.elements,d=ray.direction;d.set(e[0]*dx+e[4]*dy+e[8]*dz,e[1]*dx+e[5]*dy+e[9]*dz,e[2]*dx+e[6]*dy+e[10]*dz);s=1/d.length();d.multiplyScalar(s)}
+    const soft=o.src.soft;tree(o).shapecast({intersectsBounds:q=>{const h=ray.intersectBox(q,ca);return!!h&&(q.containsPoint(ray.origin)||h.distanceTo(ray.origin)*s<best)},intersectsTriangle:(q,i)=>{if(soft&&soft[i])return false;const h=ray.intersectTriangle(q.a,q.b,q.c,false,ca);if(!h)return false;const d=h.distanceTo(ray.origin)*s;if(d<best){if(up&&abs(q.getNormal(cb).y)<.62)return false;best=d;ok=true}return false}});return best};
 /* nearest thing along a line, as a distance, or Infinity. up: only count surfaces you can stand on */
-export const cast=(x,y,z,dx,dy,dz,len,up=false)=>{gather(x,z);let best=len,ok=false;
-  for(const o of here){ca.set(o.x-x,o.y-y,o.z-z);const t=max(0,min(best,ca.x*dx+ca.y*dy+ca.z*dz));if(hypot(ca.x-dx*t,ca.y-dy*t,ca.z-dz*t)>o.r)continue;ray.origin.set(x,y,z);ray.direction.set(dx,dy,dz);let s=1;if(o.inv){/* some are stretched in height, so one metre in there depends on the direction */ray.origin.applyMatrix4(o.inv);const e=o.inv.elements,d=ray.direction;d.set(e[0]*dx+e[4]*dy+e[8]*dz,e[1]*dx+e[5]*dy+e[9]*dz,e[2]*dx+e[6]*dy+e[10]*dz);s=1/d.length();d.multiplyScalar(s)}
-    const soft=o.src.soft;tree(o).shapecast({intersectsBounds:q=>{const h=ray.intersectBox(q,ca);return!!h&&(q.containsPoint(ray.origin)||h.distanceTo(ray.origin)*s<best)},intersectsTriangle:(q,i)=>{if(soft&&soft[i])return false;const h=ray.intersectTriangle(q.a,q.b,q.c,false,ca);if(!h)return false;const d=h.distanceTo(ray.origin)*s;if(d<best){if(up&&abs(q.getNormal(cb).y)<.62)return false;best=d;ok=true}return false}})}
-  return ok?best:Infinity};
+export const cast=(x,y,z,dx,dy,dz,len,up=false)=>{gather(x,z);let best=len;for(const o of here)best=line(o,x,y,z,dx,dy,dz,best,up);return best<len?best:Infinity};
+/* the same for long lines, such as a thrown rope: first pick everything round the thrower, then look along as many lines as needed.
+   Only uses search trees that are already there, so a throw never makes the picture stutter */
+let far=[],crowns=[];
+export const lookRound=(x,y,z,len)=>{far=all.filter(o=>o.src.bvh&&hypot(o.x-x,o.y-y,o.z-z)<o.r+len);crowns=FOL.filter(o=>o.s>1.6&&hypot(o.x-x,o.y-y,o.z-z)<o.s+len)};
+export const castFar=(x,y,z,dx,dy,dz,len)=>{let best=len;for(const o of far)best=line(o,x,y,z,dx,dy,dz,best,false);
+  for(const o of crowns){const k=o.s/o.sy,ox=x-o.x,oy=(y-o.y)*k,oz=z-o.z,ey=dy*k,a=dx*dx+ey*ey+dz*dz,b=ox*dx+oy*ey+oz*dz,c=ox*ox+oy*oy+oz*oz-o.s*o.s*.7,q=b*b-a*c;if(c<0||q<0)continue;const t=(-b-Math.sqrt(q))/a;if(t>0&&t<best)best=t}
+  return best<len?best:Infinity};
 /* true when the straight line from one chest position to the next goes through something solid */
 export const crosses=(x,y,z,X,Y,Z)=>{const dx=X-x,dy=Y-y,dz=Z-z,L=hypot(dx,dy,dz);return L>1e-4&&cast(x,y+1.1,z,dx/L,dy/L,dz/L,L+.02)<Infinity};
 /* top of whatever is under this point, at most h above y. -Infinity when there is nothing */

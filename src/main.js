@@ -8,9 +8,10 @@ let G=null,tab='places';
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
 
 /* ---- moving between home and play ---- */
-const hint=()=>{$('hint').textContent=coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
+const hint=()=>{const able=G.heroNow().ability;$('hint').textContent=able?coarse?'Hold Swing to fly on your ropes, let go to leap. Jump twice to glide.':'Hold F or the right mouse button to swing, let go to leap. C to sneak.':coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
 async function play(spot){if(!G)return;const was=ST.mode;if(was==='travel')return;close();const go=G.play(spot);B.add('play');document.activeElement?.blur();await go;if(ST.mode!=='play'){B.remove('play');return}if(was!=='play')hint();announce();sync()}
 function home(){close();G.goHome();B.remove('play','nohud');labels();announce();$('bPlay').focus({preventScroll:true})}
+function hero(){const n=G.heroNow();for(const b of all('#heroes button'))b.setAttribute('aria-pressed',b.dataset.id===n.id);const a=$('able');a.hidden=!n.ability;if(n.ability)a.textContent=n.ability;announce()}
 function labels(){const s=!!G.saved();$('bPlay').textContent=s?'Continue':'Play';$('bFresh').hidden=!s}
 
 /* ---- the menu ---- */
@@ -44,21 +45,30 @@ addEventListener('keydown',e=>{if(!G||(ST.mode==='play'&&!ST.open)||e.target.typ
 const groups=()=>['town','wild','flame','giants'].map(id=>({title:id==='wild'?'Spirit Forest and Great Lake':REGIONS[id].title,list:G.SPOT.map((s,i)=>i).filter(i=>(G.SPOT[i][7]??G.SPOT[i][5])===id)}));
 
 initInput();
-initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],groups:()=>G?groups():[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)}});
+initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],groups:()=>G?groups():[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)},
+  heroes:()=>G?G.HEROES.map(h=>({name:h.name,on:h===G.heroNow()})):[],hero:i=>{const h=G?.HEROES[i];if(h)choose(h)},ability:()=>G?.heroNow().ability});
+
+/* choosing a character: his own files are fetched the first time */
+let busy=false;
+async function choose(h){if(busy||ST.mode==='travel')return;busy=true;const b=document.querySelector(`#heroes [data-id=${h.id}]`);b?.classList.add('wait');
+  try{await G.chooseHero(h.id);if(ST.mode==='play'){close();hint()}}catch(e){console.error(e);toast(h.name+' did not load. Check your connection and try again.')}b?.classList.remove('wait');busy=false}
 
 /* let the home screen paint first: building the world keeps the browser busy for a few seconds */
 const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
 (async()=>{
   await Promise.race([document.fonts.load('46px "Lilita One"'),new Promise(r=>setTimeout(r,1500))]);await paint();
   G=await import('./game.js');
-  Object.assign(act,{jump:G.jump,sit:()=>{if(G.sit()===false)toast('Nothing to sit on here. Try a bench, a step or a low wall.')},view:G.toggleView,time:()=>{if(ST.mode==='play'){G.nextTime();toast(G.TIMES_OF_DAY[ST.tod])}},menu:()=>{if(ST.open)close();else if(ST.mode==='play')open()},start:()=>{if(ST.mode==='home')play()}});
+  Object.assign(act,{jump:G.jump,ability:G.ability,sit:()=>{if(G.sit()===false)toast('Nothing to sit on here. Try a bench, a step or a low wall.')},view:G.toggleView,time:()=>{if(ST.mode==='play'){G.nextTime();toast(G.TIMES_OF_DAY[ST.tod])}},menu:()=>{if(ST.open)close();else if(ST.mode==='play')open()},start:()=>{if(ST.mode==='home')play()}});
   $('hTime').onclick=e=>{G.nextTime();e.currentTarget.blur()};$('hView').onclick=e=>{G.toggleView();e.currentTarget.blur()};
+  for(const h of G.HEROES){const b=document.createElement('button'),i=new Image(),n=document.createElement('b'),t=document.createElement('span');b.dataset.id=h.id;i.loading='lazy';i.alt='';i.width=400;i.height=440;i.src=`./heroes/${h.id}.webp`;n.textContent=h.name;t.textContent=h.text;b.append(i,n,t);b.onclick=()=>choose(h);$('heroes').append(b)}
+  ST.onHero=hero;ST.onNoHook=()=>toast('Nothing for your hooks to grab here. Try near houses, trees or cliffs.');
   ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
   for(const g of groups()){const h=document.createElement('h3');h.textContent=g.title;$('spots').append(h,...g.list.map(i=>{const s=G.SPOT[i],b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}))}
   /* the loading screen between regions */
   ST.onTravel=o=>{const e=$('travel');if(o.on){e.style.setProperty('--tint',o.tint);$('tName').textContent=o.title;B.remove('open');e.hidden=false;void e.offsetWidth;e.classList.add('on');announce()}if(o.text)$('tText').textContent=o.text;if(o.p!==undefined)$('tBar').style.transform=`scaleX(${Math.max(.03,o.p)})`;if(o.on===false){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},500);if(o.failed)toast('That place did not load. Check your connection and try again.');announce();sync()}};
   ST.onBurn=()=>{toast('Too hot! Back to safe ground.');buzz(160);const w=$('burn');w.classList.remove('go');void w.offsetWidth;w.classList.add('go')};
   const old=G.store.get('settings');if(old){for(const k of['sens','speed'])if(Number.isFinite(old[k]))set[k]=old[k];set.flip=!!old.flip;if(['auto','low','high'].includes(old.quality))set.quality=old.quality}
+  await G.lastHero();hero();
   apply();G.run();if(set.quality!=='auto')G.setQuality(set.quality);labels();sync();announce();
   B.remove('loading');$('bPlay').focus({preventScroll:true});window.READY=true;
   /* the night picture fades, and then the day breaks */

@@ -147,4 +147,8 @@ const FT=[faceTex(0),faceTex(1)],faceM=new T.MeshToonMaterial({gradientMap:ramp,
 for(const m of[bodyM[0],headM[0],headM[2]])m.castShadow=m.receiveShadow=true;headM[2].receiveShadow=false;
 rigG.scale.setScalar(HS);
 
-export {hero,GL,AN,HS,BN,bi,BP,BQ,PAR,NM,CH,BONES,headM,FT,faceM};
+/* who is being played. kit: what this character can do beyond walking, climbing and gliding (see src/heroes). body, head: what is drawn */
+export const WHO={id:'rider',kit:null,body:bodyM,head:headM,faceM,FT};
+/* the tailor's tools, for the clothes of the other characters. into: which collection the next pieces go to */
+export const TOOLS={add,into:B=>{TO=B},xf,gridG,out,cr,tubeR,sheet,cord,ribbon,hoop,on,nr2,TA,lin,rig,wT,wA,wL,wF,wC,wH,HR,lock,pol,faceG,ramp};
+export {rigG,skin,buf,mkBuf,inkH,hero,GL,AN,HS,BN,bi,BP,BQ,PAR,NM,CH,BONES,headM};

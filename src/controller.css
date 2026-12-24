@@ -28,6 +28,7 @@ button[aria-pressed=true]{background:var(--gold)}
 #bSit{background:#ffd23f}
 #bJump{width:118px;height:118px;background:var(--roof);color:#fff;font:400 23px/1 "Lilita One";box-shadow:0 7px 0 var(--ink);text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #bJump.glide{background:#2fb04a}
+#bAble{width:98px;height:98px;background:#c2303c;color:#fff;font:400 20px/1 "Lilita One";box-shadow:0 6px 0 var(--ink);text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d2eb0}
 #start button{font:400 26px/1 "Lilita One";min-height:76px;padding:0 34px;background:var(--gold);box-shadow:0 7px 0 var(--ink);border-width:4px}
 #spots{position:fixed;left:50%;top:calc(var(--t) + 54px);transform:translateX(-50%);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - var(--t) - 54px - var(--b));overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:12px;background:var(--gold);border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);touch-action:pan-y;z-index:3}
@@ -46,4 +47,5 @@ button:disabled{opacity:.6}
 :focus-visible{outline:4px solid #6fd0ff;outline-offset:2px}
 @media(orientation:portrait){#top{flex-wrap:wrap}#spots{top:calc(var(--t) + 136px);max-height:calc(100dvh - var(--t) - 136px - var(--b))}#stat{flex:1 0 100%}#rot{display:block}#move,#look{width:50%}#ring{top:62%}#btns{flex-direction:column;align-items:flex-end;bottom:calc(var(--b) + 26px)}#move .lbl{padding:0 10px}}
 @media(max-width:720px) and (orientation:landscape){#top button{padding:0 10px}#lat{display:none}}
-@media(max-height:330px){#bJump{width:96px;height:96px;font-size:19px}#bView,#bSit{width:66px;height:66px}#ring{width:116px;height:116px;margin:-58px}}
+@media(max-height:330px){#bJump{width:96px;height:96px;font-size:19px}#bView,#bSit{width:66px;height:66px}#bAble{width:82px;height:82px;font-size:17px}#ring{width:116px;height:116px;margin:-58px}}
+#btns:has(#bAble:not([hidden])){gap:12px}#look:has(~#btns #bAble:not([hidden])) .lbl{display:none}
