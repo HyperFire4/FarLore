@@ -1,6 +1,6 @@
 /* The upper town on both sides of the valley: towers, temples, bones, the Pit, and the giant who is not a statue */
 import {ST,P} from '../world/state.js';
-import {PI,sin,cos,abs,min,max,hypot,floor,atan2,mix,ss,rnd,rr,pick,now,calm} from '../world/palette.js';
+import {PI,sin,cos,abs,min,max,hypot,floor,atan2,mix,ss,rnd,rr,reseed,pick,now,calm} from '../world/palette.js';
 import {S,U,mat,inkM} from '../world/ink.js';
 import {inkShell,lump,soft,clump} from '../world/kit.js';
 import {buildGeo} from '../world/instancing.js';
@@ -35,7 +35,7 @@ const bones=()=>{const c='#c9c8b0';for(let i=0;i<8;i++){const z=i*15-52,r=[30,36
 const camp=(x,z,ry)=>chunk(()=>on(x,z,ry,()=>{for(const[u,v,r]of[[0,0,.3],[4.6,1.2,-.8]])at(u,0,v,r,()=>{const g=new T.BufferGeometry(),w=1.6,l=2,h=2.1,q=[[-w,0,l],[0,h,l],[0,h,-l],[-w,0,l],[0,h,-l],[-w,0,-l],[w,0,l],[0,h,-l],[0,h,l],[w,0,l],[w,0,-l],[0,h,-l],[-w,0,-l],[0,h,-l],[w,0,-l]].flat();g.setAttribute('position',new T.Float32BufferAttribute(q,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(30).fill(0),2));g.computeVertexNormals();put(g,u?'#c8a15a':'#b5583c',0);for(const s of[-1,1])limb('#5b4936',3,[V(0,0,s*l),V(0,h*.5,s*l),V(0,h+.3,s*l)],[.05,.05],3,5)});
  for(let i=0;i<9;i++)put(new T.DodecahedronGeometry(.26),'#8a8d7a',0,M4(2+cos(i*.698)*.85,.1,4.4+sin(i*.698)*.85));for(let i=0;i<3;i++)limb('#4a3524',3,[V(2+cos(i*2.1)*.6,.05,4.4+sin(i*2.1)*.6),V(2,.5,4.4),V(2,.7,4.4)],[.09,.07],3,5);for(let i=0;i<4;i++)put(new T.ConeGeometry(.26-.03*i,.8+.1*i,5),i%2?'#ffd257':'#ff9330',5,M4(2+cos(i*1.6)*.16,.6,4.4+sin(i*1.6)*.16));
  box('#7a5a3c',3,-2.6,.4,2.2,.9,.8,.8,.3);box('#8a6a48',3,-2.2,.3,3.4,.7,.6,.7,-.2);limb('#7a5a3c',3,[V(-.6,.25,5.8),V(.9,.27,6.2),V(2.4,.25,6.1)],[.24,.24],4,7)}),240);
-export const CAMPS=[[26,452,.4],[-342,-690,2],[330,284,-1],[-70,-586,.2],[-420,34,2.6]];
+export const CAMPS=[[26,452,.4],[-342,-690,2],[-70,-586,.2],[-420,34,2.6]];
 
 export const upper=()=>{
  /* towers in the west, and a few alone */
@@ -61,7 +61,7 @@ export const upper=()=>{
  /* the bell that fell from its tower, beside a small dark lake */
  chunk(()=>on(-318,-690,.4,()=>{const o=ST.base;ST.base=o.clone().multiply(M4(0,9,0,[1,1,1],[1.05,0,.35]));put(lathe([[0,34],[5,33.6],[11,30],[13.4,22],[15,12],[19,3],[22,-1],[21,-2.4],[17.4,1],[13,12],[11,22],[8,28],[0,31]],30),'#6e7a68',CARVE);for(const[y,r]of[[2,19.9],[12,15.4],[25,13]])put(new T.TorusGeometry(r,.8,6,34).rotateX(PI/2),'#8b947f',CARVE,M4(0,y,0));for(let i=0;i<14;i++)put(new T.TorusGeometry(1.7,.45,5,12),'#8b947f',CARVE,M4(sin(i*.4488)*17.4,7,cos(i*.4488)*17.4,[1,1,1],[0,i*.4488,0]));put(new T.TorusGeometry(4.4,1.4,7,16),'#6e7a68',CARVE,M4(0,37,0));put(new T.SphereGeometry(5,12,9),'#5c6656',CARVE,M4(4,-1,0));ST.base=o}),700);
  for(let i=0;i<7;i++){const a=i*.9+2;pine(TARN.x+cos(a)*(TARN.r+8),H(TARN.x+cos(a)*(TARN.r+8),TARN.z+sin(a)*(TARN.r+8)),TARN.z+sin(a)*(TARN.r+8),rr(1,1.6))}
- for(const c of CAMPS)camp(...c);
+ for(const c of CAMPS)camp(...c);reseed(1030356045);/* one camp was taken away. All that follows stays where it was */
  /* two legs that still stand, and what stood on them */
  raise('legs',-470,H(-470,196)+9,196,6.4,1.1,320);chunk(()=>on(-470,196,1.1,()=>{box(W2,BLOCK,0,3,0,44,14,34);box(W3,CARVE,0,9.4,0,48,2.4,38);drapes(-20,20,9.6,19.4,5,1)}),600);leaning('bust',-420,H(-420,150)-40,150,6.4,.3,.75,.5,320);
  /* buried to the chest */

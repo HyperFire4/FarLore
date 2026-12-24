@@ -80,9 +80,11 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  if(P.gr&&A.trees)rails();
  A.bound(P);
  let g=floorY(P.x,P.z,P.y,P.gr?.5:.35);const W=WATER(P.x,P.z);P.swim=g<W-1.1;if(P.swim)g=W-1.1+(A.swim?A.swim(P.x,P.z):calm?0:sin(ST.time*2)*.05);
- if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0;if(P.turn||P.roll)P.turn=P.roll=P.act=null}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.gl){const sk=-min(11,max(1.3,1.9+ST.pitch*8));P.vy+=(sk-P.vy)*min(1,dt*3)}else P.vy-=24*dt;P.vy=max(P.vy,-42);if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;P.imp=-P.vy;if(P.vy<-9)ST.onLand?.(-P.vy);if(P.vy<-15.5&&!P.swim){if(P.v>2.2&&move.move>0&&!ST.FPV)rollOut();else P.v*=.35}P.vy=0;P.gl=false}}
+ if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0;if(P.turn||P.roll)P.turn=P.roll=P.act=null}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.gl){const sk=-min(11,max(1.3,1.9+ST.pitch*8));P.vy+=(sk-P.vy)*(1-Math.exp(-3*dt*(1-(P.held||0))));P.held=0}else P.vy-=24*dt;P.vy=max(P.vy,-42);if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;P.imp=-P.vy;if(P.vy<-9)ST.onLand?.(-P.vy);if(P.vy<-15.5&&!P.swim){if(P.v>2.2&&move.move>0&&!ST.FPV)rollOut();else P.v*=.35}P.vy=0;P.gl=false}}
  {const d=max(0,P.y-g);move.air=(P.vy+Math.sqrt(P.vy*P.vy+48*d))/24}}
  burn(dt);if(A.portals&&ST.mode==='play')for(const o of A.portals)if(inPortal(P,o)){ST.onPortal?.(o.to);break}
+ /* what carries him along moves before he is drawn, never after, or he would trail it by a frame */
+ A.carry?.(dt);
  /* pose */
  ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl;GL.rotation.set(-.1,0,-ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;{let d=ST.FPV&&!P.gl&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);moveDust(dt);
  /* time of day */
@@ -95,8 +97,8 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  /* camera */
  ST.lookT+=dt;if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.a+PI,min(1,dt*1.3))}
  {/* trails him by the same distance whether frames come evenly or not, so he never jitters on the screen */
-  const E=Math.exp(-18*dt);if(hypot(P.x-lp.x,P.z-lp.z)>3){lp.x=P.x;lp.z=P.z}for(const a of['x','z']){const d=(P[a]-lp[a])/max(dt,1e-4)/18;tgt[a]=P[a]-d+(tgt[a]-lp[a]+d)*E;lp[a]=P[a]}}
- tgt.y+=(P.y+1.75-tgt.y)*min(1,dt*9);
+  const E=Math.exp(-18*dt);if(hypot(P.x-lp.x,P.z-lp.z)>3){lp.x=P.x;lp.z=P.z}if(abs(P.y-lp.y)>5)lp.y=P.y;for(const a of['x','z']){const d=(P[a]-lp[a])/max(dt,1e-4)/18;tgt[a]=P[a]-d+(tgt[a]-lp[a]+d)*E;lp[a]=P[a]}
+  const d=(P.y-lp.y)/max(dt,1e-4)/9;tgt.y=P.y+1.75-d+(tgt.y-1.75-lp.y+d)*Math.exp(-9*dt);lp.y=P.y}
  camZ+=((P.gl?1.65:1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
  for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
@@ -106,7 +108,7 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  cam.getWorldDirection(v1);ST.frame++;if(ST.frame%5===1||ST.frame-chose.f>1&&(v1.dot(chose.d)<.993||cam.position.distanceToSquared(chose.p)>9)){chose.f=ST.frame;chose.d.copy(v1);chose.p.copy(cam.position);cam.updateMatrixWorld();sortLeaves();sortVars();sortFlocks();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius,F=c.far;if(c.twin&&useTwin(c,d)){c.i.visible=c.m.visible=false;continue}(c.i||c.g).visible=d<F;if(c.spi){/* pure light: no outline, no shadow, and nothing at all by day */c.i.visible=c.m.castShadow=false;c.m.visible=d<F&&U.spi.value>.02;continue}if(c.m){c.m.castShadow=d<(A.cast??70);c.m.visible=c.far>=300||d<F*1.5}if(c.lo){const f=d>c.swap;c.lo.m.visible=c.lo.i.visible=f;c.lo.m.castShadow=false;if(f)c.m.visible=c.i.visible=false}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
 /* how much of the spirit world shows by day, at dusk and at night */
 const SPI=[0,.5,1],MISTC=tmp.clone().set('#8fd0e4');
-const lp={x:0,z:0},chose={f:-9,d:V(0,0,0),p:V(0,0,0)};let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;
+const lp={x:0,y:0,z:0},chose={f:-9,d:V(0,0,0),p:V(0,0,0)};let eyeY=1.66,nearLeaves=[],nr=[],camZ=1;
 /* the last safe place to stand. Touching lava puts you back there */
 let safe=[0,0,5],safeT=0;const burn=dt=>{if(!A.lava||ST.mode!=='play')return;const l=A.lava(P.x,P.z);if(l!==null&&P.y<l+.25){warp(safe[0],safe[2],ST.yaw,safe[1]+.05);ST.onBurn?.();return}if((safeT+=dt)>.4&&P.gr&&!P.swim){safeT=0;for(let i=0;i<8;i++)if(A.lava(P.x+cos(i*.785)*2.5,P.z+sin(i*.785)*2.5)!==null&&P.y<l+3)return;safe=[P.x,P.y,P.z]}};
 const size=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(ST.pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=(w<h?72:56)+(ST.FPV?16:0);cam.updateProjectionMatrix();U.res.value.set(w*ST.pr,h*ST.pr);U.px.value=ST.pr;U.w.value=3*ST.pr*min(1,max(.6,w/900));U.wh.value=U.w.value*.58};addEventListener('resize',size);

@@ -48,7 +48,7 @@ export const STEPS=[
    shots:[{at:['',0,628,0],tod:0,from:[-2.2,1.1,-7],to:[-1.4,1.9,-5.4],look:[-1.2,7.5,16]},{at:['',0,372,0],tod:1,from:[-2.2,1.6,-6.6],to:[-1.3,2.6,-5],look:[-1.2,4,16]},{at:['',-268,-262,1.31],tod:2,from:[-2.2,1.4,-6.8],to:[-1.3,2.2,-5.2],look:[-1.2,11.5,16]},{at:['',0,-872,0,44.2],tod:0,from:[-2.1,1.4,-6.6],to:[-1.3,2.4,-5.2],look:[-1.2,5.4,16]}],
    mist:[.62,.75,.85],mistY:0,mistK:[90,1000,9,.16],reach:110,cast:240,
    bound:p=>{p.x=min(760,max(-760,p.x));p.z=min(960,max(-1130,p.z))},
-   swim:lift,update:(dt,cp)=>{D.moveBoat(dt);moveWater(dt,D.BOAT);Q.moveSleeper(dt,cp);F.lift(dt);moveMeadow()},
+   swim:lift,carry:dt=>{D.moveBoat(dt);F.lift(dt)},update:(dt,cp)=>{moveWater(dt,D.BOAT);Q.moveSleeper(dt,cp);moveMeadow()},
    /* whoever falls into the gorge is set back on safe ground */
    lava:(x,z)=>L.out(x,z)>60&&L.H(x,z)<-20?-70:null})}],
  ['Opening the way',()=>prebuild(9000)]];
