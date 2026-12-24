@@ -112,8 +112,11 @@ export const dress=()=>{const B=mkBuf(),D=mkBuf();into(B);body();into(D);head();
   for(const m of[b[0],h[0],f])m.castShadow=m.receiveShadow=true;f.receiveShadow=false;
   /* k: 0 in the light, 1 a shadow in which only the eyes glow */
   const shade=k=>{paint.color.copy(LIT).lerp(DIM,k);faceM.color.copy(paint.color);faceM.emissiveIntensity=faceM.map===FT[1]?0:.15+.85*k};
-  /* through his own eyes the shoulder plates, and on the ropes the upper arms too, would fill the picture: leave them out. 0 all, 1 no plates, 2 no upper arms */
-  const PARTS=['LeftShoulder','LeftArm','RightShoulder','RightArm'].map(bi),IX=[1,2].map(k=>b.map(m=>{const g=m.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,ix=[];
-    for(let i=0;i<p.count;i+=3){let w=0,far=0;for(let j=i;j<i+3;j++){for(let n=0;n<4;n++)if(PARTS.includes(si.getComponent(j,n)))w+=sw.getComponent(j,n)/3;far+=hypot(p.getY(j)-143.4,p.getZ(j)+7)/3}if(!(w>.5&&(k>1||far>8.9)))ix.push(i,i+1,i+2)}return new T.Uint32BufferAttribute(ix,1)}));
+  /* through his own eyes the shoulder plates, and on the ropes the upper arms too, would fill the picture: leave them out. 0 all, 1 no plates, 2 only the arms in front of him and his legs */
+  const UP=['LeftShoulder','LeftArm','RightShoulder','RightArm'].map(bi),TRUNK=[...UP,...['Hips','Spine','Spine1','Spine2','Neck'].map(bi)],IX=[1,2].map(k=>b.map(m=>{const g=m.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,ix=[];
+    for(let i=0;i<p.count;i+=3){let w=0,far=0;for(let j=i;j<i+3;j++){for(let n=0;n<4;n++)if((k>1?TRUNK:UP).includes(si.getComponent(j,n)))w+=sw.getComponent(j,n)/3;far+=hypot(p.getY(j)-143.4,p.getZ(j)+7)/3}if(!(w>.5&&(k>1||far>8.9)))ix.push(i,i+1,i+2)}return new T.Uint32BufferAttribute(ix,1)}));
+  /* the hooks on his guns. While one is out on its rope, its corners are drawn together inside the barrel, so that the gun is empty */
+  const HOOK=['LeftForeArm','RightForeArm'].map((n,s)=>b.map(m=>{const p=m.geometry.attributes.position,si=m.geometry.attributes.skinIndex,j=bi(n),ix=[];for(let i=0;i<p.count;i++)if(si.getX(i)===j&&p.getX(i)*(s?-1:1)>73&&p.getY(i)>148.5)ix.push(i);return{p,ix,old:ix.map(i=>[p.getX(i),p.getY(i),p.getZ(i)]),x:s?-70:70}})),out=[false,false];
+  const hook=(s,o)=>{if(out[s]===o)return;out[s]=o;for(const{p,ix,old,x}of HOOK[s]){ix.forEach((i,k)=>o?p.setXYZ(i,x,154.4,-7):p.setXYZ(i,...old[k]));p.addUpdateRange(ix[0]*3,(ix[ix.length-1]-ix[0]+1)*3);p.needsUpdate=true}};
   let now=0;const eyes=k=>{if(k!==now){now=k;b.forEach((m,i)=>m.geometry.setIndex(k?IX[k-1][i]:null))}};
-  return{body:b,head:h,faceM,FT,shade,eyes}};
+  return{body:b,head:h,faceM,FT,shade,eyes,hook,paint}};

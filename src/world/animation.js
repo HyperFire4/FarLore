@@ -136,7 +136,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  /* the whole body: lean into turns, with speeding up and with braking, and into the glide */
  const tr=wrap(P.a-S.la)/max(dt,.001);S.la=P.a;const gnd=P.gr&&!P.swim&&!act?1:0;e('lean',max(-.2-.1*qn,min(.2+.1*qn,-tr*(.04+.015*qn)))*rn*gnd,7);e('look',max(-.5,min(.5,tr*.09))*gnd,6);e('acc',max(-.17,min(.15+.09*ss(4,7,c.move),(v-S.pv)/max(dt,.001)*.0075))*gnd,9);
  S.dv+=(-S.dip*170-S.dv*22)*min(dt,.03);S.dip+=S.dv*min(dt,.03);
- e('gp',ss(9,21,v),3);const pit=S.gl*(.22+.62*S.gp)+S.acc;q1.setFromEuler(eu.set(pit,0,S.lean-S.gl*ST.turnV*.4));LQ[HI].premultiply(q1);LP[HI].y+=mix(0,101-LP[HI].y,S.gl);LP[HI].x+=(S.lean*-60);
+ e('gp',ss(9,21,v),3);const FL=WHO.kit?.wings;/* on wings he lies on the air, under a leaf he hangs from it */const pit=S.gl*(FL?FL.pitch():.22+.62*S.gp)+S.acc;q1.setFromEuler(eu.set(pit,0,S.lean+S.gl*ST.turnV*(FL?.62:.4),FL?'ZXY':'XYZ'));LQ[HI].premultiply(q1);LP[HI].y+=mix(0,101-LP[HI].y,S.gl);LP[HI].x+=(S.lean*-60);
  /* the assassin: hangs along his ropes, holds his arms straight back in a sprint, and sneaks */
  const K=WHO.kit,low=K?K.low(c):0,dash=K&&KM.sprint&&st==='move'?qn*rn*gnd:0;e('dash',dash,8);e('low',low*gnd,7);e('sw',P.swing?1:0,9);if(K)S.wall=min(S.sw*1.6,S.wall);
  if(S.sw>.01&&K){const t=K.tilt(P);LQ[HI].premultiply(q1.identity().slerp(q2.setFromUnitVectors(v1.set(0,1,0),t),S.sw*(1-S.wall)))}
@@ -148,7 +148,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  e('ap',air&&!P.gl&&P.wind<=0?(P.vy>0?-.13*min(1,P.vy/7):.17*min(1,-P.vy/8)):0,9);const curl=S.ap-max(-.2,min(.05,S.dip))*1.5+(st==='move'?.12*qn*rn*gnd:0);if(Math.abs(curl)>.004)for(const n of['Spine','Spine1'])twist(n,q1.setFromAxisAngle(v1.set(1,0,0),curl*.5));
  /* eyes on the road: the head stays level and steady while the shoulders work */
  e('gz',(st==='move'?mv*mix(.35,.8,rn):JUMP[st]?.6:0)*(1-S.gl),8);if(S.gz>.02&&!(KM&&S.low>.5)){v6.set(0,0,1).applyQuaternion(q2.copy(MQ[HEADI]).multiply(q3.copy(BQ[HEADI]).invert()));const a=Math.asin(max(-1,min(1,v6.y)))-(JUMP[st]&&P.vy<0?-.16:-.04),b=atan2(v6.x,v6.z);for(const[n,k]of[['Neck',.4],['Head',.6]]){twist(n,q1.setFromAxisAngle(v1.set(1,0,0),a*k*S.gz));twist(n,q1.setFromAxisAngle(v1.set(0,1,0),-b*k*S.gz))}}
- if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-pit*.36,0,0)));
+ if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-pit*(FL?.40:.36),0,0)));
  if(S.dash>.02)ARM.forEach((A,s)=>{const k=s?-1:1,b=sin(S.ph*PI*4+s*PI)*3;v6.set(k*(24+b*.3),MP[A[0]].y-20+b,MP[A[0]].z-54);v6.lerp(MP[A[2]],1-S.dash*.85);reach(...A,v6)})
  if(Math.abs(S.look)>.01)for(const n of['Neck','Head'])twist(n,q1.setFromAxisAngle(v1.set(0,1,0),S.look*.5));
  /* feet: longer steps at speed, and each foot on its own bit of ground */
@@ -159,6 +159,8 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  if(!act)S.pel+=(max(lo,min(...S.fy))-S.pel)*(1-Math.exp(-dt*12));else S.pel*=1-min(1,dt*8);
  const hx=MP[HI].x,hz=MP[HI].z,push=S.str-1,dn=(S.pel*w+S.dip)/HS;if(w>.02||Math.abs(S.dip)>.002){LP[HI].y+=dn-Math.abs(push)*3*w;for(let i=0;i<NM;i++)FKI(i);
   LEG.forEach((L,s)=>{const t=T_[s],al=(t.x-hx)*ds+(t.z-hz)*dc;t.x+=al*push*ds;t.z+=al*push*dc;{const K=S.lk[s];const kw=st==='move'?max(w,rn*gnd):w;t.x+=(K.ox*ca-K.oz*sa)*kw/HS;t.z+=(K.ox*sa+K.oz*ca)*kw/HS}t.y+=S.fy[s]*w/HS;reach(L[0],L[1],L[2],t);const g=S.tilt[s]*w*(1-ss(12,26,t.y-S.fy[s]/HS));if(Math.abs(g)>.01)twist(BN[L[2]],q1.setFromAxisAngle(v1.set(1,0,0),-g))})}
+ /* arms along the wings */
+ if(FL&&S.gl>.02){q3.copy(BQ[bi('Spine2')]).invert().premultiply(MQ[bi('Spine2')]);ARM.forEach((A,s)=>{FL.arm(s,v6).applyQuaternion(q3).multiplyScalar(50).add(MP[A[0]]);v6.lerp(MP[A[2]],1-S.gl);reach(...A,v6)})}
  /* hands on the ledge */
  const E=P.edge;e('hand',E&&S.f>9?1:0,E?9:16);if(E)S.E=E;if(S.hand>.02&&S.E){const E2=S.E;ARM.forEach((A,s)=>{const x=(s?-.2:.2),wx=E2.x+E2.nx*.07+E2.nz*x-P.x,wz=E2.z+E2.nz*.07-E2.nx*x-P.z;v6.set((wx*ca-wz*sa)/HS,(E2.top+.045-P.y)/HS,(wx*sa+wz*ca)/HS);v6.lerp(MP[A[2]],1-S.hand);reach(...A,v6)})}
  if(S.sw>.02&&K)ARM.forEach((A,s)=>{const h=K.hand(s,MP[A[0]],v6);if(!h)return;v6.lerp(MP[A[2]],1-S.sw*h);reach(...A,v6)});
