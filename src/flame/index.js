@@ -41,5 +41,6 @@ export const STEPS=[
   finish({id:'flame',title:'Flame Kingdom',land:{H:L.H,paved:L.paved,WATER:L.WATER},times:TIMES,look:LOOK,spots:FLAME,arrive:FLAME[0],ground,name,lava:L.lava,lampI:5,portals:[{...C.PORTAL,to:'town'}],
    bound:p=>{p.x=min(540,max(-540,p.x));p.z=min(236,max(-1220,p.z))},
    update:(dt,cp)=>{N.moveNature(dt,cp);moveBeasts(cp);moveSun(cp)},
-   shots:[{at:['',0,30,0],tod:0,from:[-2.2,1.5,-6.6],to:[-1.4,2.4,-5],look:[-1.2,4.4,16]},{at:['',0,-128,0],tod:1,from:[-2.1,1.6,-6.4],to:[-1.3,2.5,-5],look:[-1.2,5,16]},{at:['',-6,-214,0],tod:2,from:[-2,1.4,-6.2],to:[-1.3,2.4,-5],look:[-1.2,5.4,16]}]})}],
+   /* where the giant letters stand when the home screen is opened from here */
+   letters:{at:[0,66,0,46],far:140,foot:27,s:3.7,from:[-6,7.5,-14],look:[-5.5,2.6,20],tall:{s:2.6,foot:29,from:[-1.6,6,-16],look:[-1.6,3.4,20]}}})}],
  ['Opening the gates',()=>prebuild(9000)]];

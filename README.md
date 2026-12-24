@@ -48,7 +48,7 @@ Optional: for faster direct links on strict networks, add TURN details as enviro
 |---|---|
 | `index.html`, `src/style.css`, `src/main.js` | Home screen, menus and start-up |
 | `src/game.js` | Game loop, play and home, picture quality, saving your place |
-| `src/shots.js` | The moving scenes behind the home screen |
+| `src/shots.js`, `src/world/title.js` | The start screen: the giant letters, the hero on the leaf, night to day |
 | `src/input.js` | Keyboard, mouse, touch and gamepad |
 | `src/remote.js`, `src/link.js` | Phone link, game side, and the shared connection code |
 | `controller.html`, `src/controller.js`, `src/controller.css` | The phone controller page |

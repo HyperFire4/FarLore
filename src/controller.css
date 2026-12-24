@@ -1,4 +1,4 @@
-@import '@fontsource/lemon/latin-400.css';
+@import '@fontsource/lilita-one/latin-400.css';
 @import '@fontsource/baloo-2/latin-700.css';
 @import '@fontsource/baloo-2/latin-800.css';
 :root{--ink:#0b0d2e;--night:#16206b;--panel:#26339a;--paper:#fffdf4;--roof:#ff6a1f;--gold:#ffc51f;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom));color-scheme:dark}
@@ -19,26 +19,26 @@ button[aria-pressed=true]{background:var(--gold)}
 #top{position:fixed;left:var(--l);right:var(--r);top:var(--t);display:flex;gap:8px;align-items:center;pointer-events:none}
 #top button{pointer-events:auto;flex:none}
 #stat{margin:0 auto 0 0;display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
-#place{font:400 17px/1.3 "Lemon";overflow:hidden;text-overflow:ellipsis}
+#place{font:400 17px/1.3 "Lilita One";overflow:hidden;text-overflow:ellipsis}
 #dot{width:13px;height:13px;flex:none;border-radius:50%;border:3px solid var(--ink);background:#ff5a4a}#dot.ok{background:#3fe07c}
 #lat{opacity:.8;font-size:13px}
 #btns{position:fixed;right:calc(var(--r) + 8px);bottom:calc(var(--b) + 12px);display:flex;gap:20px;align-items:flex-end}
 #btns button{border-radius:50%;border-width:4px;padding:0;touch-action:none}
 #bView,#bSit{width:76px;height:76px;background:#6fd0ff;box-shadow:0 5px 0 var(--ink);font-size:17px}
 #bSit{background:#ffd23f}
-#bJump{width:118px;height:118px;background:var(--roof);color:#fff;font:400 23px/1 "Lemon";box-shadow:0 7px 0 var(--ink);text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
+#bJump{width:118px;height:118px;background:var(--roof);color:#fff;font:400 23px/1 "Lilita One";box-shadow:0 7px 0 var(--ink);text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #bJump.glide{background:#2fb04a}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d2eb0}
-#start button{font:400 26px/1 "Lemon";min-height:76px;padding:0 34px;background:var(--gold);box-shadow:0 7px 0 var(--ink);border-width:4px}
+#start button{font:400 26px/1 "Lilita One";min-height:76px;padding:0 34px;background:var(--gold);box-shadow:0 7px 0 var(--ink);border-width:4px}
 #spots{position:fixed;left:50%;top:calc(var(--t) + 54px);transform:translateX(-50%);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - var(--t) - 54px - var(--b));overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:12px;background:var(--gold);border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);touch-action:pan-y;z-index:3}
 #spots button{min-height:52px}
-#spots h3{grid-column:1/-1;position:sticky;top:-12px;z-index:1;margin:0 -12px;padding:9px 12px 7px;background:var(--gold);color:var(--ink);font:400 17px/1.1 "Lemon"}
+#spots h3{grid-column:1/-1;position:sticky;top:-12px;z-index:1;margin:0 -12px;padding:9px 12px 7px;background:var(--gold);color:var(--ink);font:400 17px/1.1 "Lilita One"}
 #spots h3:first-child{margin-top:-12px}
 #rot{display:none;position:fixed;left:0;right:0;top:calc(var(--t) + 104px);text-align:center;margin:0;pointer-events:none}
 #ios{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);padding:16px;text-align:center;background:var(--paper);color:var(--ink);border:4px solid var(--ink);z-index:4}
 #gate{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:var(--night);z-index:5;overflow:auto;touch-action:pan-y}
 #form{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;width:100%;max-width:360px}
-#form h1{font:400 clamp(40px,12vh,64px)/1 "Lemon";margin:0;color:var(--gold);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 var(--ink));transform:rotate(-3deg)}
+#form h1{margin:0;line-height:0}#form h1 img{width:clamp(72px,24vh,132px);height:auto}
 #form p{margin:0;font-size:17px;min-height:1.3em}
 #code{font:800 30px/1 "Baloo 2";letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;text-align:center;width:240px;min-height:58px;color:var(--ink);background:var(--paper);border:4px solid var(--ink);border-radius:0;user-select:text;-webkit-user-select:text}
 #bGo{width:240px;min-height:56px;background:var(--roof);color:var(--ink);font-size:20px;box-shadow:0 5px 0 var(--ink)}

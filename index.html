@@ -5,34 +5,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Farlore</title>
 <meta name="description" content="An open world drawn in ink. Walk the lantern town, climb the great trees and glide home on a leaf. Plays in the browser, with your phone as the controller.">
-<meta name="theme-color" content="#14141f">
+<meta name="theme-color" content="#1b2550">
 <meta property="og:title" content="Farlore">
 <meta property="og:description" content="An open world drawn in ink. Walk it, climb it, glide over it.">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="icon" href="./icon-64.png" type="image/png" sizes="64x64">
+<link rel="icon" href="./icon-512.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="./icon-touch.png">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body class="loading">
 <canvas id="c" aria-label="The world of Farlore"></canvas>
-<div id="wipe" aria-hidden="true"></div>
-<div id="frame" aria-hidden="true"></div>
+<picture id="dawn"><source media="(max-aspect-ratio: 6/5)" srcset="./title/night-tall.webp"><source media="(max-aspect-ratio: 16/9)" srcset="./title/night-mid.webp"><img src="./title/night-wide.webp" alt="" fetchpriority="high"></picture>
 
 <main id="home">
-  <h1 class="logo" data-t="Farlore">Farlore</h1>
-  <p class="tag">An open world drawn in ink. <br>Walk it, climb it, glide over it.</p>
-  <p id="load" role="status"><span></span>Inking the world</p>
+  <h1 class="unseen">Farlore</h1>
+  <p id="load" role="status"><span>Waiting for sunrise</span><i></i></p>
   <nav id="menu" aria-label="Main menu">
     <button id="bPlay" class="main">Play</button>
     <button id="bFresh" hidden>Start at the gate</button>
     <button data-open="places">Places</button>
-    <button data-open="phone" class="ph">Phone controller</button>
+    <button data-open="phone" class="ph small">Phone</button>
     <button data-open="controls">Controls</button>
     <button data-open="settings">Settings</button>
   </nav>
+  <button id="pair" class="ph" data-open="phone">
+    <canvas data-qr width="260" height="260" role="img" aria-label="QR code that opens the phone controller"></canvas>
+    <span class="say"><b>Play with your phone</b><span>Scan this and it becomes the controller.</span><em data-link>Waiting for your phone</em></span>
+  </button>
 </main>
-<aside id="pair" class="ph">
-  <canvas data-qr width="260" height="260" role="img" aria-label="QR code that opens the phone controller"></canvas>
-  <div><b>Play with your phone</b><span>Scan this, and your phone becomes the controller.</span><em data-link>Waiting for your phone</em></div>
-</aside>
 
 <div id="hud">
   <p id="place"><b id="name"></b><span id="hint"></span></p>

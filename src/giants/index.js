@@ -59,7 +59,8 @@ export const STEPS=[
  ['Hanging the moss',K.root],
  ['Opening the way',()=>{
   finish({id:'giants',title:'City of the Giants',land:{H:L.H,paved:L.paved,WATER:L.WATER},times:TIMES,look:LOOK,spots:GIANTS,arrive:GIANTS[0],ground:(x,z,y)=>max(L.H(x,z),D.deck(x,z,y)),name,lampI:5,portals:[{...L.PORTAL,to:'town'}],
-   shots:[{at:['',0,628,0],tod:0,from:[-2.2,1.1,-7],to:[-1.4,1.9,-5.4],look:[-1.2,7.5,16]},{at:['',0,372,0],tod:1,from:[-2.2,1.6,-6.6],to:[-1.3,2.6,-5],look:[-1.2,4,16]},{at:['',-268,-262,1.31],tod:2,from:[-2.2,1.4,-6.8],to:[-1.3,2.2,-5.2],look:[-1.2,11.5,16]},{at:['',0,-872,0,44.2],tod:0,from:[-2.1,1.4,-6.6],to:[-1.3,2.4,-5.2],look:[-1.2,5.4,16]}],
+/* where the giant letters stand when the home screen is opened from here */
+   letters:{at:[0,762,0,52],far:146,foot:22,s:3.95,from:[-6,7.5,-14],look:[-5.5,4.4,20],tall:{s:2.75,foot:22,from:[-1.6,6,-16],look:[-1.6,3.4,20]}},
    mist:[.46,.62,.8],mistY:0,mistK:[140,3000,9,.05],reach:110,cast:240,
    bound:p=>{for(let i=0;i<4;i++){const o=L.beyond(p.x,p.z)-(Math.abs(p.x)<80&&p.z>0&&p.y>490?50:34);if(o<=0)break;const e=L.oring(Math.atan2(p.x/L.OUTER.rx,(p.z-L.OUTER.z)/L.OUTER.rz));p.x-=e.nx*o;p.z-=e.nz*o}},sight:11000,deep:1,
    swim:lift,carry:dt=>{D.moveBoat(dt);F.lift(dt)},update:(dt,cp)=>{N.moveGround(cp);UN.moveUnder();moveWater(dt,D.BOAT);Q.moveSleeper(dt,cp);moveMeadow()},})}],

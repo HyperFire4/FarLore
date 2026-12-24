@@ -9,12 +9,12 @@ import {sit as tryout} from './world/moves.js';
 import {A,has,swap,abort,spec} from './world/region.js';
 import {TIMES,COL,NUM,now} from './world/palette.js';
 import {FLAME,GIANTS,REGIONS} from './places.js';
-import {startShots,stopShots,nextShot} from './shots.js';
+import {startShots,stopShots,daybreak} from './shots.js';
 import {pollGamepad} from './input.js';
 
 /* every place in the menu, in all regions */
 export const SPOT=[...TOWN,...FLAME,...GIANTS];
-export {setView,warp,ground};
+export {setView,warp,ground,daybreak};
 export const TIMES_OF_DAY=['Day','Dusk','Night'];
 const store={get(k){try{return JSON.parse(localStorage.getItem('farlore.'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('farlore.'+k,JSON.stringify(v))}catch(e){}}};
 export {store};
@@ -39,7 +39,7 @@ const watch=ms=>{if(ST.quality!=='auto'||document.visibilityState!=='visible'||m
 export const setQuality=q=>{ST.quality=q;lvl=0;settleQuality();ST.pr=q==='low'?Math.min(1,FULL*.8):Math.min(devicePixelRatio,q==='high'?2:1.5);leafFi.visible=q!=='low';ST.dim=q==='low';shadows(q==='low'?1024:2048);size()};
 
 /* ---- home screen and play ---- */
-export const goHome=()=>{save();ST.mode='home';ST.open=false;setView(false);ST.onView?.();startShots()};
+export const goHome=sunrise=>{save();ST.mode='home';ST.open=false;setView(false);ST.onView?.();startShots(sunrise)};
 export const saved=()=>{const s=store.get('place');return s&&[s.x,s.y,s.z,s.a].every(Number.isFinite)?{...s,r:REGIONS[s.r]?s.r:'town'}:null};
 export const play=spot=>{
   if(busy)return;const s0=saved(),want=spot?spot[5]:s0?s0.r:'town';if(want!==A.id)return travel(want,spot??['',s0.x,s0.z,s0.a-Math.PI,s0.y]);
@@ -64,5 +64,5 @@ ST.onPortal=id=>travel(id);
 let last=0;
 export const frame=ms=>{if(busy)return;pollGamepad(Math.min(.05,ms/1000));step(Math.min(.05,ms/1000));ST.onFrame?.();R.render(S,cam)};
 const loop=n=>{const ms=Math.max(0,n-last);last=n;frame(ms);watch(ms);requestAnimationFrame(loop)};
-export const run=()=>{size();goHome();frame(16);if(!window.HOLD)requestAnimationFrame(n=>{last=n;loop(n)})};
-if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={ST,P,key,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,sit,AS,intent,setView,setTime,nextShot};
+export const run=()=>{size();goHome(true);frame(16);if(!window.HOLD)requestAnimationFrame(n=>{last=n;loop(n)})};
+if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={setTitle:o=>{A.letters=o},ST,P,key,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,sit,AS,intent,setView,setTime,daybreak};

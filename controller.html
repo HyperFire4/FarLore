@@ -12,7 +12,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Farlore">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="icon" href="./icon-64.png" type="image/png" sizes="64x64">
+<link rel="icon" href="./icon-512.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="./icon-touch.png">
 <link rel="stylesheet" href="./src/controller.css">
 </head>
 <body>
@@ -28,7 +30,7 @@
 <p id="rot">Turn your phone sideways</p>
 <div id="ios" hidden><p>For full screen on iPhone, tap Share, then Add to Home Screen, and open Farlore from that icon.</p><button id="iosX">OK</button></div>
 <div id="gate"><form id="form">
-  <h1>Farlore</h1>
+  <h1><img src="./icon-512.png" alt="Farlore" width="112" height="112"></h1>
   <p>Type the 6-letter code from your game screen.</p>
   <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code">
   <button id="bGo">Connect</button>
