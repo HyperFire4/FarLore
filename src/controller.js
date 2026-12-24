@@ -16,7 +16,7 @@ function hear(d){if(!d||typeof d!=='object')return;
   if(d.t==='buzz')tap(clamp(+d.ms||60,10,200));
   if(d.t==='hello'||d.t==='state'){if(d.place)$('place').textContent=d.place;$('start').hidden=d.mode!=='home'}
   if(d.t==='state'){const b=$('bJump');b.textContent=['Jump','Glide','Let go','Climb','Stand'][d.air]||'Jump';b.classList.toggle('glide',d.air===1)}
-  if(d.t==='hello'&&Array.isArray(d.spots))places(d.spots.slice(0,80),d.groups)}
+  if(d.t==='hello'&&Array.isArray(d.spots))places(d.spots.slice(0,140),d.groups)}
 /* the places list, under a heading for each part of the world */
 function places(names,groups){const s=$('spots'),at=s.scrollTop,left=new Set(names.keys());
   const button=i=>{left.delete(i);const b=document.createElement('button');b.textContent=String(names[i]);b.onclick=()=>{send({t:'travel',i});s.hidden=true;tap()};return b};

@@ -2,7 +2,7 @@
 import {ST} from '../world/state.js';
 import {PI,sin,cos,abs,min,max,hypot,floor,atan2,mix,ss,rnd,rr,pick} from '../world/palette.js';
 import {chunk,chunks} from '../world/blocks.js';
-import {RING,ring,GATE,BRIDGE,SHELF,COURT,H,PORTAL} from './land.js';
+import {RING,ring,GATE,BRIDGE,SHELF,COURT,H,OLDGATE} from './land.js';
 import {T,V,C,M4,put,box,cyl,lathe,at,W1,W2,W3,CV,DK,FL,BLOCK,CARVE,COLUMN,RUNE,CLIFF,jag,arch,cut,ruin,voussoir,shaft,column,steps,drapes,drape,creeper,rubble,heap,carve,raise,bush,pine} from './kit.js';
 
 /* equal steps along the wall. a: angle, h: how much of the wall still stands there */
@@ -91,6 +91,6 @@ export const bridge=()=>{const{z0,z1,y,w}=BRIDGE,L=z1-z0,mid=(z0+z1)/2;
  chunk(()=>{for(const z of[z0+4,z1-4])for(const s of[-1,1])at(s*(w+3),y,z,0,()=>{box(W2,BLOCK,0,-14,0,11,44,13);box(W3,CARVE,0,8.6,0,13,2,15);cut([[-3.6,9],[-2.6,34],[0,39],[2.6,34],[3.6,9]],[],6,W1,CARVE);for(const f of[1,-1])runes(0,22,f*3.1,3.2,20,1.6,f>0?0:PI);drapes(-5,5,9,7.8,2,.9)})},600);
  for(let i=0;i<14;i++)rubble(pick([-1,1])*rr(8,w-3),y+.5,rr(z0,z1),rr(.25,.6))};
 /* the portal on its cliff */
-export const portalPlace=()=>{const{x,z,y,ry}=PORTAL;for(const s of[-1,1]){chunk(()=>at(x+s*30,H(x+s*30,z-6),z-6,0,()=>column(4.6,58,s>0?0:34)),700)}
+export const portalPlace=()=>{const{x,z,y}=OLDGATE;for(const s of[-1,1]){chunk(()=>at(x+s*30,H(x+s*30,z-6),z-6,0,()=>column(4.6,58,s>0?0:34)),700)}
  chunk(()=>{at(x,y,z+15,0,()=>{ruin(-34,34,-3,u=>30-abs(u)*.35+(u>8?-12:0),5,[arch(0,-2.9,15,14,.2)],5,W1);voussoir(0,-3,15,14,6.4,0);drapes(-30,30,u=>20-abs(u)*.3,-3,5,1.1,PI);drapes(-8,8,20,2.8,3,.9)})},600);
  heap(H,x-24,z+8,12,8,.8);heap(H,x+26,z-2,14,9,.9)};

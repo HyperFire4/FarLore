@@ -28,5 +28,7 @@ export const farInk=inkM.clone();farInk.color=inkM.color;farInk.onBeforeCompile=
 const batch=(list,m)=>{let v=0,i=0;for(const[,g]of list){v+=g.attributes.position.count;i+=g.index?.count??0}const B=new T.BatchedMesh(list.length,v,i||undefined,m);B.sortObjects=false;B.frustumCulled=false;for(const[c,g,k]of list){const id=B.addInstance(B.addGeometry(g));B.setMatrixAt(id,ONE);B.setVisibleAt(id,false);c.twin[k]=id}S.add(B);return B},ONE=new T.Matrix4();
 export const buildTwins=chunks=>{const A=[],B=[];for(const c of chunks){if(!c.m||c.spi||c.lo||c.far>=3000||!c.m.geometry.attributes.uv)continue;const r=c.c.radius,swap=min(c.far*.92,max(170,r*4+110)),q=simple(c,max(.24,swap*.0016));if(!q)continue;c.twin={swap,a:-1,b:-1};A.push([c,q[0],'a']);if(q[1])B.push([c,q[1],'b'])}
  if(!A.length)return;const a=batch(A,mat),b=B.length?batch(B,farInk):null;a.receiveShadow=true;for(const c of chunks)if(c.twin){c.twin.A=a;c.twin.B=b;c.twin.on=c.twin.ink=false}};
+/* what looks smaller than this is left out */
+export const FAR={cut:.003};
 /* true when the twin stands in for the real thing. d: distance to its edge */
-export const useTwin=(c,d)=>{const t=c.twin,on=d>t.swap,show=on&&c.c.radius>d*.003,ink=show&&d<340;if(show!==t.on){t.on=show;t.A.setVisibleAt(t.a,show)}if(t.b>=0&&ink!==t.ink){t.ink=ink;t.B.setVisibleAt(t.b,ink)}return on};
+export const useTwin=(c,d)=>{const t=c.twin,on=d>t.swap,show=on&&c.c.radius>d*FAR.cut,ink=show&&d<340;if(show!==t.on){t.on=show;t.A.setVisibleAt(t.a,show)}if(t.b>=0&&ink!==t.ink){t.ink=ink;t.B.setVisibleAt(t.b,ink)}return on};
