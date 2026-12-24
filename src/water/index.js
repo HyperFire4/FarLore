@@ -31,7 +31,7 @@ const TIMES=[
 const c=(r,g,b)=>new T.Color().setRGB(r,g,b);
 const LOOK={pave1:c(.62,.60,.52),pave2:c(.52,.52,.48),rock1:c(.13,.20,.30),rock2:c(.085,.135,.225),ash:c(.1,.1,.1)};
 const near=(x,z,r)=>hypot(P.x-x,P.z-z)<r;
-const name=()=>{const d=L.domeAt(P.x,P.z);if(d&&L.inside(d,P.x,P.y,P.z)>0)return d.name;if(L.inHall(P.x,P.y+1,P.z))return'Hall of the first light';if(near(0,L.TERR.z,L.TERR.r+10)&&P.y<80)return'Gate of the tides';if(d)return'Above the '+d.name[0].toLowerCase()+d.name.slice(1);return P.y<-150?'In the dark clefts':P.y>430?'Under the waves':'Open sea'};
+const name=()=>{const d=L.domeAt(P.x,P.z);if(d&&L.inside(d,P.x,P.y,P.z)>0){if(d.id==='crown'){const q=hypot(P.x,P.z);if(q<74&&P.y>19&&P.y<40)return'Heart of the palace';if(q<90&&P.y>24)return P.y>205?'Crown of the palace':'Shell gallery'}return d.name}if(L.inHall(P.x,P.y+1,P.z))return'Hall of the first light';if(near(0,L.TERR.z,L.TERR.r+10)&&P.y<80)return'Gate of the tides';if(d)return'Above the '+d.name[0].toLowerCase()+d.name.slice(1);return P.y<-150?'In the dark clefts':P.y>430?'Under the waves':'Open sea'};
 const ready=PA.stone.load();ready.catch(()=>{});
 export const STEPS=[
  ['Going down into the blue',()=>{reseed(61);begin({H:L.H,paved:L.paved,WATER:L.WATER});L.fill(0,260)}],['Going down into the blue',()=>L.fill(260,521)],
@@ -40,7 +40,7 @@ export const STEPS=[
  ['Waking the statues',()=>ready.catch(()=>PA.stone.load())],['Planning the streets',()=>{reseed(64);design();reefDesign()}],['Lighting the hall',()=>{reseed(63);gate()}],['Building the city',()=>{reseed(65);CI.crown()}],['Building the city',()=>{reseed(66);CI.quarters()}],['Building the city',()=>{reseed(68);sights()}],['Planting the reef',()=>{reseed(69);grow()}],['Laying the tunnels',()=>{reseed(67);drawRails()}],['Calling the whales',()=>{reseed(70);drawWays();makeLife()}],['Winding up the palace',()=>{reseed(62);PA.palace();PA.statues()}],
  ['Opening the gate',()=>{finishFlocks();finishVars();finishBodies();finishLeaves()}],
  ['Opening the gate',()=>finish({id:'water',title:'Water Kingdom',land:{H:L.H,paved:L.paved,WATER:L.WATER},times:TIMES,look:LOOK,spots:PLACES,arrive:PLACES[0],ground:(x,z)=>L.H(x,z),name,lampI:0,portals:[{...L.PORTAL,to:'town'}],
-  letters:{at:[0,250,0,40],far:120,foot:24,s:3.4,from:[-6,7.5,-14],look:[-5.5,3.4,20],tall:{s:2.4,foot:24,from:[-1.6,6,-16],look:[-1.6,3.4,20]}},
+  letters:{at:[0,590,0,88],swim:true,far:150,foot:62,s:3.7,from:[-6,7.5,-14],look:[-5.5,5.4,20],tall:{s:2.55,foot:62,from:[-1.6,6,-16],look:[-1.6,4.4,20]}},
   sight:3200,reach:100,cast:200,bloom:1,ceil:L.TOPY-24,sea:L.sea,onSkin:B.onSkin,
   bound:p=>{const q=hypot(p.x,p.z);if(q>1330){p.x*=1330/q;p.z*=1330/q}},
   flow,ride:()=>true,leave:leaveTrain,carry:dt=>moveTrains(dt),

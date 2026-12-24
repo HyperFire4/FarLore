@@ -5,7 +5,7 @@ import {initInput,act} from './input.js';
 import {initRemote,buzz,announce} from './remote.js';
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],B=document.body.classList,coarse=matchMedia('(pointer:coarse)').matches;
 let G=null,tab='places';
-const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+const toast=(t,ms=2600)=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)};
 
 /* ---- moving between home and play ---- */
 const hint=()=>{const able=G.heroNow().ability;$('hint').textContent=able?coarse?'Hold Swing to fly on your ropes, let go to leap. Look up or down to aim them. Jump twice to glide, then hold Dive.':'Hold F or the right mouse button to swing, let go to leap. Look up or down to aim. While gliding, hold Shift to dive.':coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
@@ -66,6 +66,8 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   for(const g of groups()){const h=document.createElement('h3');h.textContent=g.title;$('spots').append(h,...g.list.map(i=>{const s=G.SPOT[i],b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}))}
   /* the loading screen between regions */
   ST.onTravel=o=>{const e=$('travel');if(o.on){e.style.setProperty('--tint',o.tint);$('tName').textContent=o.title;B.remove('open');e.hidden=false;void e.offsetWidth;e.classList.add('on');announce()}if(o.text)$('tText').textContent=o.text;if(o.p!==undefined)$('tBar').style.transform=`scaleX(${Math.max(.03,o.p)})`;if(o.on===false){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},500);if(o.failed)toast('That place did not load. Check your connection and try again.');announce();sync()}};
+  /* the first dive of a visit, the first ride */let dived=false,rode=false;ST.onSea=()=>{if(dived)return;dived=true;toast(coarse?'You breathe here. Swim where you look. Hold Jump to rise, Dive to sink.':'You breathe here. W swims where you look, Space rises, E sinks, Shift is fast, F dashes.',5200)};
+  ST.onTrain=on=>{if(!on||rode)return;rode=true;toast(coarse?'All aboard! Press Jump to get out, anywhere.':'All aboard! Press Space to get out, anywhere.',4200)};
   ST.onBurn=()=>{toast('Too hot! Back to safe ground.');buzz(160);const w=$('burn');w.classList.remove('go');void w.offsetWidth;w.classList.add('go')};
   const old=G.store.get('settings');if(old){for(const k of['sens','speed'])if(Number.isFinite(old[k]))set[k]=old[k];set.flip=!!old.flip;if(['auto','low','high'].includes(old.quality))set.quality=old.quality}
   await G.lastHero();hero();

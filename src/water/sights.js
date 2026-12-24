@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {ST} from '../world/state.js';
 import {PI,sin,cos,abs,min,max,hypot,mix,rr,rnd,pick,V} from '../world/palette.js';
-import {S,mat,inkM} from '../world/ink.js';
+import {S,U,mat,inkM} from '../world/ink.js';
 import {chunk} from '../world/blocks.js';
 import {place,buildGeo} from '../world/instancing.js';
 import {plant} from '../forest/flock.js';
@@ -53,7 +53,8 @@ const stars=()=>{const d=D.star,Y=d.y+44;chunk(()=>at(d.x,d.y,d.z,0,()=>{put(lat
 /* pearl quarter: an open shell with a pearl as big as a house */
 const pearl=()=>{const d=D.pearl,x=d.x+52,z=d.z-6;chunk(()=>at(x,d.y,z,-PI/2,()=>{const half=(k,s)=>{const R=[];for(let i=0;i<=36;i++){const a=(i/36-.5)*3.0,rb=(i%4<2?.6:-.6),o=[];for(let j=0;j<=10;j++){const t=j/10,q=25*Math.pow(t,.8)*(1-.12*abs(a)),b=rb*t;o.push([sin(a)*(q+b),0,cos(a)*(q+b)-9,t])}R.push(o)}
    const f=([X,,Z,t],th)=>{const y=9*sin(Math.pow(t,.8)*PI*.86)-(k?0:2)+th;if(!k)return[X,3.6-y*.42,Z];const c=cos(1.05),q=sin(1.05),zz=Z+9;return[X,4+zz*q+y*c*.9,-9+zz*c-y*q*.9]};put(loft(R.map(r=>r.map(p=>f(p,.7))),{close:false}),'#ffe4dc',K.pearl);put(loft(R.map(r=>r.map(p=>f(p,-.5))).reverse(),{close:false}),'#f8c9d0',K.pearl);wire(GOLD,K.gold,R.filter((_,i)=>i%2===0).map(r=>V(...f(r[10],.1))),.5,60,6)};half(0);half(1);put(lathe([[20,-1],[20,.5],[18,1.2],[17,.4]],48),PEARL,K.pearl,M4(0,0,3))}),2000);
- const p=mesh(()=>bare(()=>put(new T.SphereGeometry(7.4,28,20),'#8fc0cc',K.glow)),x-3,d.y+9.6,z);MOVE.push(t=>{p.position.y=d.y+10.2+.7*sin(t*.7);p.scale.setScalar(1+.015*sin(t*1.7))})};
+ /* the pearl: milk white, with colours that slide over it and a soft light within */
+ const p=new T.Mesh(new T.SphereGeometry(7.4,40,28),new T.ShaderMaterial({uniforms:{uT:U.time,uBl:U.bl,uGlow:U.glow},vertexShader:'varying vec3 n,e;void main(){vec4 w=modelMatrix*vec4(position,1.);n=normal;e=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:'uniform float uT,uBl,uGlow;varying vec3 n,e;void main(){vec3 N=normalize(n),v=normalize(e);float f=1.-max(0.,dot(N,v)),l=dot(N,normalize(vec3(-.4,.85,.35)));vec3 c=mix(vec3(.62,.72,.80),vec3(.96,.97,.98),smoothstep(-.35,.45,l));c+=.13*cos(vec3(0.,2.1,4.2)+f*6.+N.y*2.5+uT*.25)*(.35+f);c=mix(c,vec3(.55,.95,1.),pow(f,2.5)*.75);float s=smoothstep(.955,.965,dot(reflect(-v,N),normalize(vec3(-.35,.8,.45))));c=mix(c,vec3(1.),s);gl_FragColor=vec4(c*mix(1.,uBl,.18*uGlow+.35*s+.25*pow(f,3.)),1.);\n#include <colorspace_fragment>\n}'}));p.position.set(x-3,d.y+9.6,z);S.add(p);{const o=new T.Mesh(new T.SphereGeometry(7.52,28,20),inkM);p.add(o)}MOVE.push(t=>{p.position.y=d.y+10.2+.7*sin(t*.7);p.scale.setScalar(1+.015*sin(t*1.7))})};
 /* coral quarter: a coral as tall as a church, grown through golden rings */
 const corals=()=>{const d=D.coral;chunk(()=>at(d.x,d.y,d.z-60,0,()=>{for(let i=0;i<9;i++){const a=i/9*TAU,l=rr(30,46),b=rr(.25,.42),c=[PINK,ORANGE,'#ff5fa8'][i%3],P=[V(sin(a)*2,-1,cos(a)*2),V(sin(a)*l*b*.5,l*.4,cos(a)*l*b*.5),V(sin(a+.4)*l*b*.8,l*.75,cos(a+.4)*l*b*.8),V(sin(a+.7)*l*b,l,cos(a+.7)*l*b)];const f=(P,r,n)=>{limb(c,K.coral,P,r,n,7,.12);const g=ST.bin.at(-1),u=g.attributes.uv,p=g.attributes.position;for(let q=0;q<u.count;q++)u.setXY(q,u.getX(q),min(1,max(0,(p.getY(q)-(ST.base.elements[13]))/44)))};f(P,[3.2,2.2,1.5,.7],14);for(const[t,o]of[[.45,1.1],[.65,-1],[.8,.8]]){const p=P[1].clone().lerp(P[3],t);f([p.clone(),p.clone().add(V(sin(a+o)*5,6,cos(a+o)*5)),p.clone().add(V(sin(a+o*1.3)*8,13,cos(a+o*1.3)*8))],[1.2,.9,.4],7)}}
   for(const[r,y,q]of[[15,14,.2],[18,27,-.18]]){put(new T.TorusGeometry(r,.6,6,60).rotateX(PI/2+q),GOLD,K.gold,M4(0,y,0));bare(()=>put(new T.TorusGeometry(r+.9,.18,4,60).rotateX(PI/2+q),SEAG,K.glow,M4(0,y,0)))}put(lathe([[16,-1],[16,1],[14.6,1.5],[13.8,.6],[0,.6]],40),PEARL,K.pearl)}),2000)};
