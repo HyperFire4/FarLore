@@ -2,7 +2,7 @@
 import {ST,P,key,touchStick,gamepad,dives,rises} from './world/state.js';
 const $=i=>document.getElementById(i),{min,max,hypot,abs,sign}=Math;
 /* actions are filled in by main.js once the game is ready */
-export const act={jump(){},sit(){},view(){},time(){},menu(){},start(){},move(){},press(){},ability(){}};
+export const act={jump(){},sit(){},take(){},view(){},time(){},menu(){},start(){},move(){},press(){},ability(){}};
 /* the ability button is held down. Several things can hold it, so remember which */
 const holds=new Set();export const hold=(who,on)=>{const was=holds.size;on?holds.add(who):holds.delete(who);if(!was!==!holds.size)act.ability(holds.size>0)};
 export const look=(dx,dy)=>{if(ST.mode!=='play'||ST.open)return;ST.yaw-=dx*.005*ST.sens;ST.pitch=min(ST.FPV?1.4:1.2,max(ST.FPV?-1.3:P.sea?-1.2:-.6,ST.pitch+dy*.004*ST.sens*(ST.flip?-1:1)));ST.lookT=0};
@@ -16,7 +16,7 @@ export function initInput(){
     if(!playing())return;
     if(/BUTTON|INPUT|A/.test(document.activeElement?.tagName))document.activeElement.blur();
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
-    key[e.code]=1;if(e.repeat)return;
+    key[e.code]=1;ST.pad=false;if(e.repeat)return;
     if(e.code==='Space')act.jump();if(e.code==='KeyV')act.view();if(e.code==='KeyE')act.sit();if(e.code==='KeyT')act.time();if(e.code==='KeyC')ST.walkOn=!ST.walkOn;if(e.code==='KeyF')hold('key',true)});
   addEventListener('keyup',e=>{key[e.code]=0;if(e.code==='KeyF')hold('key',false)});
   addEventListener('blur',()=>{for(const k in key)key[k]=0;dives.clear();rises.clear();hold('key',false);hold('mouse',false)});
@@ -30,6 +30,7 @@ export function initInput(){
   c.onpointerup=c.onpointercancel=e=>{right(e);if(e.pointerId===sid){sid=null;touchStick.on=false;$('stick').hidden=true}else if(drag&&e.pointerId===drag.id)drag=ST.drag=null};
   c.addEventListener('wheel',e=>{e.preventDefault();if(playing())ST.zoom=min(2.6,max(.5,ST.zoom*(1+e.deltaY*.001)))},{passive:false});
   {const b=$('jump');b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);rises.add('touch');act.jump()};b.onpointerup=b.onpointercancel=()=>rises.delete('touch');b.oncontextmenu=e=>e.preventDefault()}{const b=$('sit');b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);dives.add('touch');act.sit()};b.onpointerup=b.onpointercancel=()=>dives.delete('touch');b.oncontextmenu=e=>e.preventDefault()}
+  {const b=$('offer');b.onpointerdown=e=>{e.preventDefault();act.take()};b.oncontextmenu=e=>e.preventDefault()}
   {const b=$('able');b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);hold('touch',true)};b.onpointerup=b.onpointercancel=()=>hold('touch',false);b.oncontextmenu=e=>e.preventDefault()}
 }
 
@@ -39,7 +40,7 @@ export function pollGamepad(dt){
   let g=null;for(const p of navigator.getGamepads?.()??[])if(p?.connected){g=p;break}
   if(!g){hold('pad',false);dives.delete('pad');rises.delete('pad');gamepad.mx=gamepad.mz=0;gamepad.run=false;return}
   const b=i=>!!g.buttons[i]?.pressed,edge=(n,v)=>{const o=was[n];was[n]=v;return v&&!o};
-  gamepad.mx=dead(g.axes[0]||0);gamepad.mz=dead(g.axes[1]||0);gamepad.run=b(10)||b(7);
+  if(g.buttons.some(q=>q.pressed))ST.pad=true;gamepad.mx=dead(g.axes[0]||0);gamepad.mz=dead(g.axes[1]||0);gamepad.run=b(10)||b(7);
   look(dead(g.axes[2]||0)*620*dt,dead(g.axes[3]||0)*480*dt);
   const go=edge('a',b(0)),side=ST.mode==='home'&&!ST.open,/* the start menu is a row, so left and right work too */
     up=edge('u',b(12)||(!playing()&&gamepad.mz<-.6)||side&&(b(14)||gamepad.mx<-.6)),dn=edge('d',b(13)||(!playing()&&gamepad.mz>.6)||side&&(b(15)||gamepad.mx>.6));

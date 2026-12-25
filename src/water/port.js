@@ -1,11 +1,11 @@
 /* Leviathan Harbour: a white quay bent like a bay, piers with sweeping towers, ships in the shape of whales in their berths, a hall of glass and a lighthouse.
    All of it stands under water, one swims through it or walks on it. Built round its middle: +z is the open side, the quay lies round the back.
-   One ship is always on its way: it leaves its berth, goes round the harbour, turns in the bay and backs in again */
+   The ships themselves, their tour of the city and the way on board are in tour.js */
 import * as T from 'three';
 import {ST} from '../world/state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,V} from '../world/palette.js';
 import {glow} from './reactor.js';
-import {chunk} from '../world/blocks.js';
+import {chunk,chunks} from '../world/blocks.js';
 import {at} from '../world/kit.js';
 import {HARB} from './land.js';
 import {TAKEN,LIT} from './taken.js';
@@ -16,9 +16,11 @@ import {H,domeAt} from './land.js';
 import {CORALS,WEED} from './reef.js';
 import {BIGLAMP} from './parts.js';
 import {beast,bubbles} from './beast.js';
+import {terminal,MODEL} from './terminal.js';
+import {SH,planTour,DOCK,LIE,SHIPS,BERTH} from './tour.js';
 import {K,TAU,PEARL,PEARL2,GOLD,TEAL,SEAG,WARM,M4,put,box,cyl,lathe,loft,wire,bare,soft,cupola,finial,archPlate,archLine,archPane,oriel,rail,limb} from './kit.js';
 
-const FL=HARB.floor-HARB.y-3,R0=100,R1=116,SPANB=1.65,PIER=[-1.4,-.84,-.28,.28,.84,1.4],BERTH=[-1.12,-.56,0,.56,1.12];
+const FL=HARB.floor-HARB.y-3,R0=100,R1=116,SPANB=1.65,PIER=[-1.4,-.84,-.28,.28,.84,1.4];
 /* the builder at angle b of the bay, r from its middle. There z points to the middle and x along the quay */
 const F=(b,r,y,f)=>at(sin(b)*r,y,-cos(b)*r,-b,f);
 const P=(b,r,y)=>V(sin(b)*r,y,-cos(b)*r);
@@ -53,7 +55,7 @@ const quay=()=>{const n=30,st=2*SPANB/n;for(let part=0;part<3;part++)chunk(()=>a
   /* the lower walk, and the gallery behind it with a second walk on its roof */put(bend(b0,b1,10,[[R0-1,-1.8],[R0-1,0],[R1+1,0],[R1+1,-1.8]]),PEARL,K.pearl);put(bend(b0,b1,10,[[R0+6.4,9.6],[R0+6.4,11],[R1+1,11],[R1+1,9.6]]),PEARL,K.pearl);
   for(const[r,y,w]of[[R0-1.05,-.35,.22],[R1+1.05,-.35,.22],[R0+6.3,10.7,.2],[R1+1.05,10.7,.2]])wire(GOLD,K.gold,curve(b0,b1,20,r,y),w,20,5);
   bare(()=>wire(SEAG,K.wire,curve(b0,b1,20,R0-1.1,-1.1),.11,20,4));
-  for(let i=i0;i<i1;i++){const b=-SPANB+(i+.5)*st;for(const[r,y,h,o,k,t]of[[R0+.8,FL,-FL-1.7,.66,.84,3],[R1-.8,FL,-FL-1.7,.66,.84,3],[R0+8,-.1,9.8,.70,.76,1.6],[R1-.4,-.1,9.8,.70,.76,1.6]]){const w=2*r*Math.tan(st/2)+.12;F(b,r,0,()=>{archPlate(PEARL,K.pearl,0,y,0,w,h,w*o,h*k,t,0,6);const f=r<R0+9?1:-1;archLine(GOLD,0,y,f*(t/2+.08),w*o+.3,h*k+.2,.17,0)})}}
+  for(let i=i0;i<i1;i++){const b=-SPANB+(i+.5)*st;for(const[r,y,h,o,k,t]of[[R0+.8,FL,-FL-1.7,.66,.84,3],[R1-.8,FL,-FL-1.7,.66,.84,3],[R0+8,-.1,9.8,.70,.76,1.6],[R1-.4,-.1,9.8,.70,.76,1.6]]){/* one wide arch in the middle leads to the halls */const mid=y>-1&&(i===14||i===15);if(mid&&i===15)continue;const w=2*r*Math.tan(mid?st:st/2)+.12;F(mid?0:b,r,0,()=>{archPlate(PEARL,K.pearl,0,y,0,w,h,w*o,h*k,t,0,6);const f=r<R0+9?1:-1;archLine(GOLD,0,y,f*(t/2+.08),w*o+.3,h*k+.2,.17,0)})}}
   rail(curve(b0,b1,10,R0+6.8,11),1.2,2.6);rail(curve(b0,b1,10,R1+.6,11),1.2,2.6);
   /* low rail on the edge of the water, open where the piers begin */for(let i=i0*2;i<i1*2;i++){const a=-SPANB+i*st/2,b=a+st/2,m=(a+b)/2;if(PIER.some(p=>abs(p-m)<.062))continue;rail([P(a,R0-.5,0),P(b,R0-.5,0)],1.1,2.8)}
   for(let i=i0;i<i1;i+=2){const b=-SPANB+(i+1)*st;if(PIER.some(p=>abs(p-b)<.06))continue;F(b,R0+6.6,0,()=>{cyl(GOLD,K.gold,0,8.6,.6,.08,.08,1.2,5);bare(()=>put(new T.OctahedronGeometry(.6),WARM,K.glow,M4(0,8.1,.6,[1,1.5,1])))});}
@@ -64,8 +66,8 @@ const lathePost=(x,y,z,h)=>{put(lathe([[.95,0],[.9,.35],[.45,.8],[.26,1.6],[.2,h
 /* ---- a pier with its sweeping tower. The builder stands at its root, z to the middle of the bay ---- */
 const LEN=50;
 const pier=(b,k)=>chunk(()=>at(HARB.x,HARB.y,HARB.z,HARB.ry,()=>F(b,R0,0,()=>{box(PEARL,K.pearl,0,-.9,LEN/2-1,9,1.8,LEN+2);
- for(const e of[-1,1]){box(GOLD,K.gold,e*4.52,-.35,LEN/2,.2,.4,LEN-1);for(let i=0;i<4;i++){archPlate(PEARL,K.pearl,e*3.5,FL,6+i*11.6,11.7,-FL-1.7,7.6,(-FL-1.7)*.84,1.8,PI/2,6);archLine(GOLD,e*4.5,FL,6+i*11.6,7.9,(-FL-1.7)*.84+.2,.17,PI/2)}rail([V(e*4.2,0,5),V(e*4.2,0,LEN-1.5)],1.1,3);
-  /* bollards for the chains */for(const z of[14,30,42]){put(lathe([[.75,0],[.6,.3],[.42,.5],[.42,1.1],[.7,1.3],[.6,1.6],[0,1.7]],10),GOLD,K.gold,M4(e*3.3,0,z))}}
+ for(const e of[-1,1]){box(GOLD,K.gold,e*4.52,-.35,LEN/2,.2,.4,LEN-1);for(let i=0;i<4;i++){archPlate(PEARL,K.pearl,e*3.5,FL,6+i*11.6,11.7,-FL-1.7,7.6,(-FL-1.7)*.84,1.8,PI/2,6);archLine(GOLD,e*4.5,FL,6+i*11.6,7.9,(-FL-1.7)*.84+.2,.17,PI/2)}/* open where a bridge leads on board */if(e<0?k>0&&k<4:k>2&&k<5){rail([V(e*4.2,0,5),V(e*4.2,0,40.2)],1.1,3)}else rail([V(e*4.2,0,5),V(e*4.2,0,LEN-1.5)],1.1,3);
+  /* bollards for the chains */for(const z of[14,30,37.6]){put(lathe([[.75,0],[.6,.3],[.42,.5],[.42,1.1],[.7,1.3],[.6,1.6],[0,1.7]],10),GOLD,K.gold,M4(e*3.3,0,z))}}
  put(lathe([[7.4,FL],[6.6,FL+4],[6.4,-3],[7.0,-1.8],[7.0,.03],[0,.03]],28),PEARL,K.pearl,M4(0,0,LEN+1));put(new T.TorusGeometry(7.05,.2,5,32).rotateX(PI/2),GOLD,K.gold,M4(0,-.35,LEN+1));rail(Array.from({length:13},(_,i)=>{const a=-2.2+i/12*4.4;return V(sin(a)*6.6,0,LEN+1+cos(a)*6.6)}),1.1,2.4);lathePost(0,0,LEN+2.5,7.4);bare(()=>put(new T.TorusGeometry(4.6,.1,4,36).rotateX(PI/2),SEAG,K.glow,M4(0,.08,LEN+1)));
  /* the tower: a tall head over the quay whose front sweeps down along the pier. Arches let the walks through */
  const TW=5.2,sh=new T.Shape(),OUT=[[-17,0],[-17.4,20],[-17.2,31],[-15.6,36],[-11.6,39],[-6.4,39.2],[-2.2,37],[.8,32.5],[3.2,26.5],[6.6,20.0],[11.6,13.6],[18,8.2],[26,4.2],[34,2.2],[40,1.5],[40,0]];
@@ -82,15 +84,13 @@ const pier=(b,k)=>chunk(()=>at(HARB.x,HARB.y,HARB.z,HARB.ry,()=>F(b,R0,0,()=>{bo
  })),2600);
 /* chains from the bollards to the ship that lies in berth b */
 const chain=(a,c,sag)=>{const Q=[];for(let i=0;i<=6;i++){const t=i/6;Q.push(a.clone().lerp(c,t).add(V(0,-sag*4*t*(1-t),0)))}const cv=new T.CatmullRomCurve3(Q),n=Math.round(cv.getLength()/.95);for(let i=0;i<=n;i++){const p=cv.getPointAt(i/n),d=cv.getTangentAt(i/n),q=new T.Quaternion().setFromUnitVectors(V(0,1,0),d).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),i%2*PI/2));put(new T.TorusGeometry(.42,.13,4,7),'#8a6c3a',K.gold,new T.Matrix4().compose(p,q,V(1,1.45,1)))}};
-const SHIPS=1.2,LIE=-3.2,DOCK=70;/* scale, height of the ship's middle in its berth, distance from the middle of the bay */
 const moor=k=>chunk(()=>at(HARB.x,HARB.y,HARB.z,HARB.ry,()=>{const b=BERTH[k],o=P(b,DOCK,LIE);for(const e of[-1,1]){const B=PIER[k+(e>0?1:0)];for(const z of[14,30]){/* bollard z metres down the pier, on the side of the berth */const r=R0-z,q=P(B,r,1.0),t=V(cos(B),0,sin(B)).multiplyScalar(-e*3.3),a=q.add(t);const back=(r-DOCK)/SHIPS,zz=max(-14,min(13,-back+(z>20?3:-3)*.5)),h=HV((22-zz)/44,e*1.05,0).multiplyScalar(SHIPS);/* ship: its z to the middle, its x along the quay */const w=V(o.x+cos(b)*h.x-sin(b)*h.z,LIE+h.y,o.z+sin(b)*h.x+cos(b)*h.z);chain(a,w,2.2)}}}),700);
-/* ---- the hall of glass behind the quay ---- */
-const station=()=>chunk(()=>at(HARB.x,HARB.y,HARB.z,HARB.ry,()=>{const hall=(b,r,q,h,main)=>F(b,r,0,()=>{put(lathe([[q+2,FL-2],[q+1.6,-3],[q+2.6,-1.4],[q+2.6,.02],[q,.02],[q,h-.6],[q+1.2,h-.2],[q+1.6,h+.6],[q+.6,h+1.2],[0,h+1.2]],56),PEARL,K.pearl);for(const[a,y]of[[q+2.65,-.6],[q+1.65,h+.5]])put(new T.TorusGeometry(a,.24,5,60).rotateX(PI/2),GOLD,K.gold,M4(0,y,0));const n=main?18:10;for(let i=0;i<n;i++){const a=(i+.5)/n*TAU;if(main&&abs(a-0)<.45||main&&abs(a-TAU)<.45)continue;oriel(WARM,PEARL2,sin(a)*(q+.35),1.2,cos(a)*(q+.35),TAU*q/n*.56,h*.74,a,{dep:1.2,r:.2,cell:1.4})}
-   cupola(TEAL,K.pane,0,h+1.1,0,q,.92,main?26:18,main?48:32);const m=main?16:10;for(let i=0;i<m;i++){const a=i/m*TAU,Q=[];for(let j=0;j<=8;j++){const t=j/8*1.5;Q.push(V(sin(a)*(q+.1)*cos(t),h+1.1+(q*.92+.1)*sin(t),cos(a)*(q+.1)*cos(t)))}wire(GOLD,K.gold,Q,main?.34:.24,16,5,.14)}for(const t of[.45,.95])put(new T.TorusGeometry((q+.1)*cos(t),main?.26:.2,5,60).rotateX(PI/2),GOLD,K.gold,M4(0,h+1.1+q*.92*sin(t),0));
-   put(lathe([[q*.17,0],[q*.2,q*.05],[q*.12,q*.1],[q*.12,q*.2],[q*.17,q*.22],[0,q*.4]],16),GOLD,K.gold,M4(0,h+.7+q*.92*.985,0));finial(0,h+q*1.27,0,main?1.4:.8)});
-  hall(0,154,24,15,true);hall(-.34,150,13,10);hall(.34,150,13,10);
-  /* the way between: a barrel of glass on low walls, golden hoops, and the portal over the quay */F(0,133,0,()=>{box(PEARL,K.pearl,0,FL/2-.4,0,17,-FL+.8,24);for(const e of[-1,1])box(PEARL,K.pearl,e*7.6,2,0,1.4,4,24);const arc=(r,y)=>Array.from({length:13},(_,i)=>{const a=(i/12-.5)*PI;return[sin(a)*r,y+cos(a)*r*1.12]});const A=arc(8.1,4),B=arc(7.8,4).reverse();bare(()=>put(loft([-11.6,-4,4,11.6].map(z=>[...A,...B].map(([x,y])=>[x,y,z]))),'#7fe9e4',K.pane));for(let z=-10.5;z<=10.6;z+=5.25)wire(GOLD,K.gold,arc(8.25,4).map(([x,y])=>V(x,y,z)),.3,24,5);for(const i of[2,4,6,8,10])wire(GOLD,K.gold,[-11.6,0,11.6].map(z=>V(A[i][0]*1.01,A[i][1]*1.005,z)),.14,3,4)});
-  F(0,R1+2.4,0,()=>{archPlate(PEARL,K.pearl,0,-.1,0,21,25,11,19,4,0,10);archLine(GOLD,0,-.1,2.1,11.4,19.4,.42,0);archLine(GOLD,0,-.1,2.1,14.2,22.2,.26,0);archPane('#6ff0e8',K.pane,0,0,-1.2,11.2,19.1,0,1.7);const Q=[];for(let i=0;i<=16;i++){const a=(i/16-.5)*PI;Q.push(V(sin(a)*10.9,24.5+cos(a)*8.6,0))}put(loft(Q.map((v,i)=>{const n=V(sin((i/16-.5)*PI),cos((i/16-.5)*PI),0);return[[v.x-n.x*1.2,v.y-n.y*1.2,2.4],[v.x+n.x,v.y+n.y,1.6],[v.x+n.x,v.y+n.y,-1.6],[v.x-n.x*1.2,v.y-n.y*1.2,-2.4]]}),{caps:true}),GOLD,K.gold);{const s=[];for(let i=0;i<=16;i++){const a=(i/16-.5)*PI;s.push([sin(a)*10.4,24.4+cos(a)*8.1])}s.push([10.4,24.2],[-10.4,24.2]);put(loft([-1.6,1.6].map(z=>s.map(([x,y])=>[x,y,z])),{caps:true,hard:true}),PEARL,K.pearl)}
+/* the way on board: an arch of gold on the pier, and a bridge from there to the side of the ship */
+const gang=k=>chunk(()=>at(HARB.x,HARB.y,HARB.z,HARB.ry,()=>{const b=BERTH[k],o=P(b,DOCK-11,0);at(o.x,0,o.z,-b,()=>{/* x along the quay, z to the middle of the bay */const e=k>2?-1:1,a=13.1,c=6.2,n=8,y=t=>.04+1.1*sin(t*PI*.5),R=[];for(let i=0;i<=n;i++){const x=mix(a,c,i/n)*e,h=y(i/n);R.push([[x,h-.5,-1.5],[x,h,-1.5],[x,h,1.5],[x,h-.5,1.5]])}put(loft(R,{caps:true,hard:true}),PEARL,K.pearl);
+  for(const s of[-1,1]){const Q=R.map(r=>V(r[1][0],r[1][1]+1.1,s*1.45));wire(GOLD,K.gold,Q,.1,12,5);for(let i=0;i<=n;i+=2)cyl(GOLD,K.gold,R[i][1][0],R[i][1][1]+.5,s*1.45,.05,.07,1.1,5);bare(()=>wire(SEAG,K.glow,R.map(r=>V(r[1][0],r[1][1]+.03,s*1.2)),.06,10,4))}
+  archPlate(PEARL,K.pearl,11.3*e,-.1,0,5.4,6.2,3,4.6,.8,PI/2,8);for(const s of[-1,1]){archLine(GOLD,(11.3+s*.45)*e,-.1,0,3.3,4.8,.15,PI/2);bare(()=>put(new T.OctahedronGeometry(.4),SEAG,K.glow,M4((11.3+s*.5)*e,5.4,0,[.6,1.3,1])))}finial(11.3*e,6.1,0,.5)})}),900);
+/* ---- the portal between the quay and the dry halls (terminal.js) ---- */
+const station=()=>chunk(()=>at(HARB.x,HARB.y,HARB.z,HARB.ry,()=>{F(0,R1+2.4,0,()=>{archPlate(PEARL,K.pearl,0,-.1,0,21,25,11,19,4,0,10);archLine(GOLD,0,-.1,2.1,11.4,19.4,.42,0);archLine(GOLD,0,-.1,2.1,14.2,22.2,.26,0);const Q=[];for(let i=0;i<=16;i++){const a=(i/16-.5)*PI;Q.push(V(sin(a)*10.9,24.5+cos(a)*8.6,0))}put(loft(Q.map((v,i)=>{const n=V(sin((i/16-.5)*PI),cos((i/16-.5)*PI),0);return[[v.x-n.x*1.2,v.y-n.y*1.2,2.4],[v.x+n.x,v.y+n.y,1.6],[v.x+n.x,v.y+n.y,-1.6],[v.x-n.x*1.2,v.y-n.y*1.2,-2.4]]}),{caps:true}),GOLD,K.gold);{const s=[];for(let i=0;i<=16;i++){const a=(i/16-.5)*PI;s.push([sin(a)*10.4,24.4+cos(a)*8.1])}s.push([10.4,24.2],[-10.4,24.2]);put(loft([-1.6,1.6].map(z=>s.map(([x,y])=>[x,y,z])),{caps:true,hard:true}),PEARL,K.pearl)}
    bare(()=>put(new T.SphereGeometry(2.3,16,10),SEAG,K.glow,M4(0,28,1.6,[1,1.3,.35])));put(new T.TorusGeometry(2.4,.32,6,28),GOLD,K.gold,M4(0,28,1.7,[1,1.3,1]));for(const e of[-1,1]){for(const[y,s]of[[7,1.5],[13,1.2],[18.4,1]]){bare(()=>put(new T.SphereGeometry(1,10,7),SEAG,K.glow,M4(e*8.4,y,2,[.8*s,1.3*s,.3])));put(new T.TorusGeometry(1.05,.16,5,20),GOLD,K.gold,M4(e*8.4,y,2.05,[.8*s,1.3*s,1]))}put(lathe([[1.9,FL],[1.7,-.2],[1.4,1],[1.3,23.4],[1.9,24.4],[1.9,25.4],[.9,27],[.2,32],[0,32.2]],12),PEARL,K.pearl,M4(e*11.4,0,1));for(const y of[1.2,23.6])put(new T.TorusGeometry(1.5,.22,5,18).rotateX(PI/2),GOLD,K.gold,M4(e*11.4,y,1));finial(e*11.4,31.4,1,.7)}finial(0,34,0,1.7)})}),2600);
 /* ---- the viaduct, and the lighthouse at its end ---- */
 const LB=2.42,LR=108,TOP=62;
@@ -111,26 +111,18 @@ const beam=()=>{const g=new T.CylinderGeometry(15,1.6,170,24,10,true).translate(
 
 /* ---- the ships that lie in their berths, and those under way ---- */
 let W,BB;const BUB=[],G=new T.Matrix4(),M=new T.Matrix4(),Q4=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),v1=V(),v2=V(),sc=V();
-const OUTW=[[0,LIE,-DOCK],[0,-2.4,-44],[-3,1,-8],[-16,8,60],[-26,18,140],[20,30,232],[120,38,268],[214,42,214],[258,44,90],[262,46,-60],[210,48,-190],[90,50,-262],[-60,50,-262],[-200,46,-196],[-250,40,-60],[-224,30,80],[-140,20,150],[-52,10,112],[-14,1,52],[0,LIE,4]];
-const BACK=[[0,LIE,4],[0,LIE,-20],[0,LIE,-50],[0,LIE,-DOCK]];let RO,RL;
-export const cyc={t:0};export const SHIP={x:0,y:0,z:0};
 const local=(x,y,z,o)=>o.set(x,y,z).applyMatrix4(G);
-export const port=()=>{TAKEN.push([HARB.x,HARB.z,196]);G.compose(V(HARB.x,HARB.y,HARB.z),Q4.setFromAxisAngle(V(0,1,0),HARB.ry),V(1,1,1));quay();PIER.forEach(pier);for(const k of[0,1,3,4])moor(k);station();light();
+export const port=()=>{TAKEN.push([HARB.x,HARB.z,196]);const first=chunks.length;G.compose(V(HARB.x,HARB.y,HARB.z),Q4.setFromAxisAngle(V(0,1,0),HARB.ry),V(1,1,1));quay();PIER.forEach(pier);for(let k=0;k<5;k++){if(k!==2)moor(k);gang(k)};station();light();/* the plainer version takes over a little sooner: from the halls one sees all of it at once */for(let i=first;i<chunks.length;i++){chunks[i].near=min(chunks[i].far*.9,105);chunks[i].cell=.26}
  {const p=P(LB,LR,57);local(p.x,p.y,p.z,lampAt);beams=beam()}
  for(const b of PIER)for(const[r,s]of[[46,1],[100,.7]]){const p=local(sin(b)*r,0,-cos(b)*r,v1);LIT.push([p.x,p.z,34,'#ffce86',s])}{const p=local(0,0,-140,v1);LIT.push([p.x,p.z,60,'#5fe8ff',.9]);LIT.push([lampAt.x,lampAt.z,60,'#ffd890',1])}
  /* two rows of lamps on the ground show the way out of the bay. Corals and weed grow round the feet of the piers */
  for(let i=0;i<9;i++)for(const e of[-1,1]){const p=local(e*(25+i*1.2)-i*2.2,0,10+i*21,v1),y=H(p.x,p.z);place(BIGLAMP,p.x,y,p.z,0,1.25)}
  for(let i=0;i<330;i++){const b=rr(-2.9,2.9),r=i%3?rr(40,190):PIER[i%6]!==undefined&&i%2?rr(44,58):rr(118,186),a=i%3===0&&r<60?PIER[i%6]+rr(-.13,.13):b,p=local(sin(a)*r+rr(-2,2),0,-cos(a)*r,v1);if(hypot(p.x-HARB.x,p.z-HARB.z)<36||domeAt(p.x,p.z,30))continue;if(abs(r-108)<14&&abs(a)<2.6||hypot(p.x-lampAt.x,p.z-lampAt.z)<20)continue;const y=H(p.x,p.z);if(abs(H(p.x+2,p.z)-y)>1.5)continue;if(i%5===0)for(let k=0;k<4;k++)plant(WEED,p.x+rr(-4,4),y-1,p.z+rr(-4,4),rnd()*6,rr(.25,.55),pick(['#2fd6a0','#2fb7a0','#8ae05a']));else plant(pick(CORALS),p.x,y-.4,p.z,rnd()*6,rr(1.2,4),pick(['#ff7ab0','#ff9a50','#a884ff','#7ad8ff','#ffd060','#6fe0a0']))}
- W=beast(whaleShip,8,'',{shadow:true});RO=new T.CatmullRomCurve3(OUTW.map(p=>V(...p)),false,'centripetal');RO.arcLengthDivisions=600;RL=RO.getLength();/* nothing tall may grow on its way */for(let i=0;i<=44;i++){RO.getPointAt(i/44,v1);if(hypot(v1.x,v1.z)>150){local(v1.x,v1.y,v1.z,v2);TAKEN.push([v2.x,v2.z,24])}}cyc.t=0;BUB.length=0;
- BB=bubbles(160)};
-const REST=16,PACE=19,TURN=11,INN=17;let drop=0;
-/* where the travelling ship is, t seconds into its round: [place, heading, pitch, speed] */
-const where=t=>{const go=RL/PACE+8;if(t<REST)return[v1.set(0,LIE,-DOCK),0,0,0];t-=REST;if(t<go){/* slow out of the berth, slow into the bay */const u=t/go,e=u<.12?u*u/.24:u>.88?1-(1-u)**2/.24:u-.06,k=max(0,min(1,(e)/.94*1)),s=u<.12?u/.12:u>.88?(1-u)/.12:1,q=min(1,u<.12||u>.88?(u<.12?e/.88:1-(1-u)**2/.24/.88):(u-.06)/.88);RO.getPointAt(q,v1);RO.getTangentAt(q,v2);return[v1,atan2(v2.x,v2.z),-Math.asin(max(-1,min(1,v2.y))),s*PACE]}t-=go;
- const end=atan2(RO.getTangentAt(1,v2).x,v2.z);if(t<TURN){const k=ss(0,1,t/TURN);return[v1.set(0,LIE,4),mix(end<0?end+TAU:end,TAU,k),0,1.2]}t-=TURN;const k=ss(0,1,min(1,t/INN));return[v1.set(0,LIE,mix(4,-DOCK,k)),0,0,-2]};
-export const TRIP=()=>REST+RL/PACE+8+TURN+INN;
-export const movePort=(dt,cp)=>{const t=ST.time,far=hypot(cp.x-HARB.x,cp.z-HARB.z);if(beams){beams.rotation.y=t*.32;beams.visible=far<900}cyc.t=(cyc.t+dt)%TRIP();let n=0;
- const set=(x,y,z,h,p,r,s)=>{M.compose(v2.set(x,y,z),Q4.setFromEuler(E.set(p,h,r)),sc.set(s,s,s)).premultiply(G);W.set(n++,M)};
- if(far<1000){BERTH.forEach((b,k)=>{if(k===2)return;const p=P(b,DOCK,LIE+.16*sin(t*.6+k*2));set(p.x,p.y,p.z,-b,.008*sin(t*.5+k),.014*sin(t*.43+k*1.7),SHIPS)})}
- const[p,h,pi,v]=where(cyc.t);const x=p.x,y=p.y+.2*sin(t*.6),z=p.z;set(x,y,z,h,pi+.01*sin(t*.5),v>12?.03*sin(t*.3):.012*sin(t*.4),SHIPS);local(x,y,z,v1);SHIP.x=v1.x;SHIP.y=v1.y;SHIP.z=v1.z;
- /* bubbles stream out of its engines and climb */drop+=dt*(v>2?26:v>0?6:v<0?8:0);while(drop>1){drop--;const e=BUB.length%2?1:-1,c=cos(h),s=sin(h),ox=e*3.4*SHIPS+(Math.random()-.5)*1.6,oz=-11*SHIPS+(Math.random()-.5)*3;local(x+ox*c+oz*s,y+.2+(Math.random()-.5)*1.4,z-ox*s+oz*c,v2);const b=BUB.length<150?BUB[BUB.push({})-1]:BUB[(cyc.b=((cyc.b??0)+1)%150)];Object.assign(b,{x:v2.x,y:v2.y,z:v2.z,t:0,s:.14+Math.random()*.42,p:Math.random()*9,l:5+Math.random()*4})}
+ W=beast(whaleShip,7,'',{shadow:true});planTour();BUB.length=0;
+ BB=bubbles(160);terminal()};
+let drop=0;
+export const movePort=(dt,cp)=>{const t=ST.time,far=hypot(cp.x-HARB.x,cp.z-HARB.z);if(beams){beams.rotation.y=t*.32;beams.visible=far<900}let n=0;
+ for(const o of SH){const d=hypot(o.x-cp.x,o.y-cp.y,o.z-cp.z);if(d>1050)continue;M.compose(v2.set(o.x,o.y,o.z),Q4.setFromEuler(E.set(o.p,o.a,o.r)),sc.set(SHIPS,SHIPS,SHIPS));W.set(n++,M);
+  /* bubbles stream out of the engines and climb */if(o.v&&d<420){drop+=dt*(o.v>2?26:o.v>0?6:8);while(drop>1){drop--;const e=BUB.length%2?1:-1,c=cos(o.a),s=sin(o.a),ox=e*3.4*SHIPS+(Math.random()-.5)*1.6,oz=-11*SHIPS+(Math.random()-.5)*3;const b=BUB.length<150?BUB[BUB.push({})-1]:BUB[(BUB.b=((BUB.b??0)+1)%150)];Object.assign(b,{x:o.x+ox*c+oz*s,y:o.y+.2+(Math.random()-.5)*1.4,z:o.z-ox*s+oz*c,t:0,s:.14+Math.random()*.42,p:Math.random()*9,l:5+Math.random()*4})}}}
+ /* the model in the terminal turns slowly */if(hypot(MODEL.x-cp.x,MODEL.z-cp.z)<420){M.compose(v2.set(MODEL.x,MODEL.y+.25*sin(t*.5),MODEL.z),Q4.setFromEuler(E.set(.03*sin(t*.4),t*.06,0)),sc.set(MODEL.s,MODEL.s,MODEL.s));W.set(n++,M)}
  let k=0;for(const b of BUB){b.t+=dt;if(b.t>b.l)continue;const u=b.t,o=min(1,u*3)*min(1,(b.l-u)*1.2)*b.s*(1+u*.12);M.compose(v2.set(b.x+.5*sin(u*1.7+b.p),b.y+u*1.7+.12*u*u,b.z+.5*cos(u*1.5+b.p)),Q4.identity(),sc.set(o,o,o));BB.set(k++,M)}BB.done(k);W.done(n)};

@@ -26,6 +26,8 @@ button[aria-pressed=true]{background:var(--gold)}
 #btns button{border-radius:50%;border-width:4px;padding:0;touch-action:none}
 #bView,#bSit{width:76px;height:76px;background:#6fd0ff;box-shadow:0 5px 0 var(--ink);font-size:17px}
 #bSit{background:#ffd23f}
+#bSit.offer{background:#36e0c8;animation:ask 1s ease-in-out infinite alternate}
+@keyframes ask{to{transform:scale(1.08)}}
 #bJump{width:118px;height:118px;background:var(--roof);color:#fff;font:400 23px/1 "Lilita One";box-shadow:0 7px 0 var(--ink);text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #bJump.glide{background:#2fb04a}
 #bAble{width:98px;height:98px;background:#c2303c;color:#fff;font:400 20px/1 "Lilita One";box-shadow:0 6px 0 var(--ink);text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}

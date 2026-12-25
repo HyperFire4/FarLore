@@ -36,6 +36,9 @@ export const jump=()=>{if(ST.mode==='play'&&!ST.open&&!WHO.kit?.hop())hop()};
 /* the special ability of a character, held down for as long as it should last */
 export const ability=on=>{if(P.sea){if(on&&ST.mode==='play'&&!ST.open)dash();else WHO.kit?.release();return}if(!on)WHO.kit?.release();else if(ST.mode==='play'&&!ST.open)WHO.kit?.press()};
 export const sit=()=>ST.mode!=='play'||ST.open||P.gl||P.sea||!P.gr?null:tryout();
+/* what a place offers him right where he stands, such as entering a train: its own button, and the one that sits down */
+let said='';const offer=()=>ST.mode==='play'&&!ST.open&&!busy?A?.offer?.()??null:null;export const offered=()=>offer()?.text??'';
+export const take=()=>{const o=offer();if(!o)return false;o.go();return true};
 export const toggleView=()=>{if(ST.mode==='play'){setView(!ST.FPV);ST.onView?.()}};
 export const setTime=t=>{ST.auto=t==='auto';ST.clock=0;if(!ST.auto)ST.tod=+t;ST.onTime?.()};
 export const nextTime=()=>setTime((ST.tod+1)%3);
@@ -85,7 +88,7 @@ ST.onPortal=id=>travel(id);
 R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(ST.mode==='play')save();ST.onLost?.(again(ST.going??A?.id??'town','graphics'))});
 
 let last=0;
-export const frame=ms=>{if(busy)return;pollGamepad(Math.min(.05,ms/1000));step(Math.min(.05,ms/1000));ST.onFrame?.();draw(S,cam,A.bloom)};
+export const frame=ms=>{if(busy)return;pollGamepad(Math.min(.05,ms/1000));step(Math.min(.05,ms/1000));ST.onFrame?.();{const t=offered()+(ST.pad?'|':'');if(t!==said){said=t;ST.onOffer?.(offered())}}draw(S,cam,A.bloom)};
 const loop=n=>{const ms=Math.max(0,n-last);last=n;frame(ms);watch(ms);requestAnimationFrame(loop)};
 export const run=async()=>{size();await EARLY.done();goHome(true);frame(16);if(!window.HOLD)requestAnimationFrame(n=>{last=n;loop(n)});early()};
 if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={setHero,WHO,ability,setTitle:o=>{A.letters=o},ST,P,key,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,sit,AS,intent,setView,setTime,daybreak};

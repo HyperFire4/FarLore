@@ -1,45 +1,56 @@
-/* The sea trains: three rings of glass tunnel that join the domes. Inside a dome the line runs over slender arches and stops at a platform.
-   The cars are closed. Walk up to an open door and he steps in, then the view follows the train from outside like in a film. Walk to get out at a stop, jump to get out anywhere */
+/* The sea trains: glass tunnels that join all the domes. Inside a dome the line runs over slender arches and stops at a platform.
+   The cars are closed. A button at the open door lets him in, then the view follows the train from outside like in a film (film.js). The same button lets him out at a stop, a jump anywhere */
 import * as T from 'three';
 import {ST,P} from '../world/state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,V} from '../world/palette.js';
 import {mat,inkM} from '../world/ink.js';
-import {chunk} from '../world/blocks.js';
-import {buildGeo} from '../world/instancing.js';
+import {chunk,chunks} from '../world/blocks.js';
+import {buildGeo,mkVar,place} from '../world/instancing.js';
 import {at,imesh,fwd,view} from '../world/kit.js';
 import {coarse,farInk} from '../world/far.js';
 import {D,domeAt,inside,raw} from './land.js';
-import {cast} from '../world/collide.js';
 import {glassOf} from './glass.js';
 import {K,TAU,PEARL,PEARL2,GOLD,TEAL,SEAG,WARM,C,M4,put,box,cyl,lathe,loft,wire,bare,soft,pillar,rail,finial,scallop,archLine,archPane} from './kit.js';
 
 export const UP=12;
-/* [dome, first angle, last angle, distance from the middle, height]: 0 is south, 90 east */
+/* [dome, first angle, last angle, distance from the middle, height, angle of the platform]: 0 is south, 90 east. The angles fall where the line passes with the
+   dome on its other hand. [null, x, z, height] is a point out in the sea. Three rings join the city, the great ring goes round all of it and past the gate, and a line
+   in the east and one in the west join the harbour and the arena with the nearest quarters */
 const ARCS=[
- [['market',118,190,140],['garden',10,143,124],['pearl',-37,26,94],['crown',206,299,266]],
- [['harbour',-118,-190,140],['star',-10,-143,116],['coral',37,-26,94],['crown',-206,-299,266]],
- [['pearl',72,126,96,26],['tide',-54,54,84],['coral',-126,-72,96,26]]];
+ [['market',118,190,140],['garden',10,122,124,UP,77],['pearl',-22,26,94,UP,-6],['crown',206,299,266]],
+ [['harbour',-118,-190,140],['star',-10,-122,116,UP,-77],['coral',22,-26,94,UP,6],['crown',-206,-299,266]],
+ [['pearl',72,126,96,26],['tide',-54,54,84],['coral',-126,-72,96,26]],
+ [['g1',195,95,45,7],[null,-135,775,-12],[null,0,815,-8],[null,135,775,-12],['g2',265,165,45,7],[null,500,800,-20],[null,730,850,-24],['port',-26,72,58,UP,2],[null,1030,480,-32],['g4',90,150,45,7],['star',100,150,120],['coral',95,160,96,26],['tide',150,210,88],['pearl',200,265,96,26],['garden',210,260,132],['g3',210,270,45,7],[null,-850,380,-24],['arena',275,350,113,UP,315]],
+ [['harbour',58,98,140],[null,735,-52,-16],['g4',-100,-40,45,7],[null,915,300,-20],['port',156,212,58,UP,182],[null,790,522,-26]],
+ [['market',262,300,140],[null,-572,470,-10],['arena',160,194,113],[null,-776,420,-20],['g3',42,100,45,7],[null,-735,-52,-16]]];
 const rad=PI/180;
-/* a point every 2 metres */
-export const LINES=ARCS.map((A,li)=>{const pts=[],mids=[];for(const[id,a,b,q,up=UP]of A){const d=D[id],n=max(6,Math.round(abs(b-a)/16));for(let i=0;i<=n;i++){const w=mix(a,b,i/n)*rad;pts.push(V(d.x+sin(w)*q,d.y+up,d.z+cos(w)*q))}const m=(a+b)/2*rad;mids.push([d,V(d.x+sin(m)*q,d.y+up,d.z+cos(m)*q),m,q,up])}
- const cv=new T.CatmullRomCurve3(pts,true,'centripetal');cv.arcLengthDivisions=1600;const L=cv.getLength(),n=Math.round(L/2),pt=[],dir=[];for(let i=0;i<n;i++){pt.push(cv.getPointAt(i/n));dir.push(cv.getTangentAt(i/n))}
+/* arcs in the domes, joined by smooth curves that leave and arrive in the direction of the track */
+const track=A=>{const S=[],mids=[];for(const[id,a,b,q,up=UP,mid=(a+b)/2]of A){if(!id){S.push({p:[V(a,q,b)]});continue}const d=D[id],n=Math.round(abs(b-a)*rad*q/2),p=[];for(let i=0;i<=n;i++){const w=mix(a,b,i/n)*rad;p.push(V(d.x+sin(w)*q,d.y+up,d.z+cos(w)*q))}const t=w=>V(cos(w*rad),0,-sin(w*rad)).multiplyScalar(b>a?1:-1),m=mid*rad;S.push({p,t0:t(a),t1:t(b)});mids.push([d,V(d.x+sin(m)*q,d.y+up,d.z+cos(m)*q),m,q,up,b>a?1:-1])}
+ const N=S.length,pts=[];S.forEach((s,i)=>{if(!s.t0)s.t0=s.t1=S[(i+1)%N].p[0].clone().sub(S[(i+N-1)%N].p.at(-1)).normalize()});
+ S.forEach((s,i)=>{const o=S[(i+1)%N],a=s.p.at(-1),b=o.p[0],k=a.distanceTo(b)*.36,c=new T.CubicBezierCurve3(a,a.clone().addScaledVector(s.t1,k),b.clone().addScaledVector(o.t0,-k),b),n=Math.round(c.getLength()/2);pts.push(...s.p);for(let j=1;j<n;j++)pts.push(c.getPointAt(j/n))});return[pts,mids]};
+/* a point every 2 metres. side: on which hand of the train the platform lies */
+export const LINES=ARCS.map(A=>{const[pts,mids]=track(A);
+ const cv=new T.CatmullRomCurve3(pts,true,'centripetal');cv.arcLengthDivisions=pts.length*2;const L=cv.getLength(),n=Math.round(L/2),pt=[],dir=[];for(let i=0;i<n;i++){pt.push(cv.getPointAt(i/n));dir.push(cv.getTangentAt(i/n))}
  const near=v=>{let b=0,e=1e9;pt.forEach((p,i)=>{const k=p.distanceToSquared(v);if(k<e){e=k;b=i}});return b};
- return{n,L,pt,dir,step:L/n,stops:mids.map(([d,v,m,q,up])=>({d,i:near(v),a:m,q,up})).sort((a,b)=>a.i-b.i)}});
+ return{n,L,pt,dir,step:L/n,stops:mids.map(([d,v,m,q,up,side])=>({d,i:near(v),a:m,q,up,side})).sort((a,b)=>a.i-b.i)}});
 /* how far a point lies from any line */
 const CELLS=new Map;for(const l of LINES)for(let i=0;i<l.n;i+=2){const p=l.pt[i],k=Math.floor(p.x/40)+'_'+Math.floor(p.z/40);(CELLS.get(k)??CELLS.set(k,[]).get(k)).push(p)}
 export const nearRail=(x,z)=>{let m=99;const a=Math.floor(x/40),b=Math.floor(z/40);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const p of CELLS.get(a+i+'_'+(b+j))??[])m=min(m,hypot(p.x-x,p.z-z));return m};
 const seg=(l,i)=>l.pt[((i%l.n)+l.n)%l.n],tan=(l,i)=>l.dir[((i%l.n)+l.n)%l.n];
 const side=t=>V(t.z,0,-t.x).normalize();
 
-export const drawRails=()=>{for(const l of LINES){/* the bed: a deck with a kerb on both sides, as wide as the train and close up to the platforms, so nobody falls through. Two golden rails, a line of light under it */
+/* the golden ring that carries the glass: one design, placed all along the lines. The bed rests on it */
+const ringOf=low=>()=>{const n=low?16:24;put(new T.TorusGeometry(5.35,.42,low?4:6,n),GOLD,K.gold,M4(0,1.8,0));bare(()=>put(new T.TorusGeometry(5.0,.13,low?3:4,n),SEAG,K.glow,M4(0,1.8,0)));if(!low)for(const e of[-1,1])wire(GOLD,K.gold,[V(e*.8,-1.3,0),V(e*1.3,-2.4,0),V(e*2.2,-3.05,0)],.2,3,4)};
+export const drawRails=()=>{const first=chunks.length;const RING=mkVar(ringOf(0),ringOf(1),90,1500);for(const l of LINES){/* the bed: a deck with a kerb on both sides, as wide as the train and close up to the platforms, so nobody falls through. Two golden rails, a line of light under it */
   for(let a=0;a<l.n;a+=60){const b=min(l.n,a+60);chunk(()=>{const R=[],G=[[],[]],W=[];for(let i=a;i<=b;i+=i+3>b&&i<b?b-i:3){const p=seg(l,i),s=side(tan(l,i)),q=(u,v)=>[p.x+s.x*u,p.y+v,p.z+s.z*u];R.push([q(-2.78,-.5),q(-1.2,-1.5),q(1.2,-1.5),q(2.78,-.5),q(2.78,.42),q(2.46,.42),q(2.46,-.1),q(-2.46,-.1),q(-2.46,.42),q(-2.78,.42)]);for(const e of[0,1])G[e].push(V(...q(e?1.2:-1.2,.0)));W.push(V(...q(0,-1.6)))}
    put(loft(R,{hard:true,caps:false}),PEARL,K.pearl);for(const g of G)wire(GOLD,K.gold,g,.16,(b-a)/3|0,4);bare(()=>soft(()=>{wire(SEAG,K.wire,W,.2,(b-a)/3|0,4)}))},2200)}
   /* in a dome it stands on arches, in the sea it hangs in glass between golden rings */
   let run=[];const flush=()=>{if(run.length>3){const R=run.map(i=>{const p=seg(l,i),t=tan(l,i),s=side(t),u=V(0,1,0),o=[];for(let j=0;j<=18;j++){const w=j/18*TAU;o.push([p.x+s.x*cos(w)*5.2,p.y+1.8+sin(w)*5.2,p.z+s.z*cos(w)*5.2])}return o});glassOf(loft(R,{close:false,uv:(j,i)=>[i/3,j*l.step*4]}))}run=[]};
   const st=[];for(let i=0;i<=l.n;i+=4){const p=seg(l,i),d=domeAt(p.x,p.z),out=!d||inside(d,p.x,p.y+2,p.z)<.004;if(out)run.push(i);else{if(run.length)run.push(i);flush()}st.push([i,out])}flush();
-  let k=0;for(const[i,out]of st){k++;if(out){if(k%3)continue;chunk(()=>{const p=seg(l,i),t=tan(l,i),a=atan2(t.x,t.z);put(new T.TorusGeometry(5.35,.42,7,30),GOLD,K.gold,M4(p.x,p.y+1.8,p.z,[1,1,1],[0,a,0]));{/* the bed rests on the ring */const s=side(t);for(const e of[-1,1])wire(GOLD,K.gold,[V(p.x+s.x*e*.8,p.y-1.3,p.z+s.z*e*.8),V(p.x+s.x*e*1.3,p.y-2.4,p.z+s.z*e*1.3),V(p.x+s.x*e*2.2,p.y-3.05,p.z+s.z*e*2.2)],.2,3,4)}bare(()=>put(new T.TorusGeometry(5.0,.13,4,30),SEAG,K.glow,M4(p.x,p.y+1.8,p.z,[1,1,1],[0,a,0])));if(k%6===0){/* a leg down to the sea floor */const y=raw(p.x,p.z),h=p.y-3.6-y;if(h>2&&h<240)put(lathe([[4.4,-6],[2.6,3],[1.3,h*.25],[.95,h*.6],[1.6,h-3],[4,h]],9),PEARL2,K.pearl,M4(p.x,y,p.z))}},1500);continue}
+  let k=0;for(const[i,out]of st){k++;if(out){if(k%3)continue;const p=seg(l,i),t=tan(l,i);place(RING,p.x,p.y,p.z,atan2(t.x,t.z),1);if(k%6===0)chunk(()=>{/* a leg down to the sea floor */const y=raw(p.x,p.z),h=p.y-3.6-y;if(h>10&&h<240)put(lathe([[4.4,-6],[2.6,3],[1.3,h*.25],[.95,h*.6],[1.6,h-3],[4,h]],9),PEARL2,K.pearl,M4(p.x,y,p.z))},1500);continue}
    if(k%2)continue;const p=seg(l,i),d=domeAt(p.x,p.z);if(!d||d.canal(p.x-d.x,p.z-d.z)<3)continue;chunk(()=>{const t=tan(l,i),a=atan2(t.x,t.z),h=p.y-d.y-1.4;put(lathe([[1.5,-.5],[1.5,.6],[.95,1.2],[.72,h*.55],[1,h-2.4],[2.0,h-.5],[2.1,h]],10),PEARL,K.pearl,M4(p.x,d.y,p.z));put(new T.TorusGeometry(1.1,.2,5,14).rotateX(PI/2),GOLD,K.gold,M4(p.x,d.y+1.2,p.z));put(new T.TorusGeometry(1.7,.2,5,14).rotateX(PI/2),GOLD,K.gold,M4(p.x,d.y+h-1,p.z))},700)}
   for(const s of l.stops)station(l,s)}
+ /* there is a lot of it, so from afar it is drawn more plainly than the rest of the city */for(let i=first;i<chunks.length;i++)chunks[i].cell=.95;
  trains()};
 /* ---- the stations ---- */
 /* everything follows the bend of the line: u metres along it, o metres from its middle towards the middle of the dome, y above the street */
@@ -108,52 +119,50 @@ const noseGeo=()=>{const ys=OUT.map(q=>(q[0]-.1)/4.28),R=[];for(let i=0;i<=12;i+
  /* the fin */const fin=[[2.6,3.7,.16],[1.6,4.5,.12],[.5,5.1,.08],[-.7,5.4,.03]],G=fin.map(([z,y,w],i)=>{const b=[1.9,.8,-.1,-.8][i],yb=[3.7,4.15,4.45,5.25][i];return[[w,yb,b],[w,y,z],[-w,y,z],[-w,yb,b]]});put(loft(G,{hard:true}),GOLD,K.gold)};
 /* [mesh, ink] of one part */
 let cars,noses,doors;const mm=new T.Matrix4(),m2=new T.Matrix4(),m3=new T.Matrix4(),eu=new T.Euler(),flip=new T.Matrix4().makeRotationY(PI);
-const trains=()=>{TR.length=0;for(const l of LINES){/* which side the platforms are on, seen from the train */const s=l.stops[0],p=seg(l,s.i),t=tan(l,s.i),a=atan2(t.x,t.z);l.side=(s.d.x-p.x)*cos(a)-(s.d.z-p.z)*sin(a)>0?1:-1;l.N=l.L>1500?5:4;for(let k=0;k<l.N;k++)TR.push({l,s:(k/l.N*l.n+l.stops[0].i+6)%l.n,v:20,wait:0,at:null,open:0,x:[]})}
+const trains=()=>{TR.length=0;for(const l of LINES){l.N=max(4,Math.round(l.L/440));for(let k=0;k<l.N;k++)TR.push({l,s:(k/l.N*l.n+l.stops[0].i+6)%l.n,v:20,wait:0,at:null,open:0,held:0,x:[]})}
  const mk=(f,k,far)=>{const[g,h]=buildGeo(f),a=imesh(g,mat,k),b=imesh(h,inkM,k);a.castShadow=true;b.instanceMatrix=a.instanceMatrix;a.frustumCulled=b.frustumCulled=false;/* from afar a car needs fewer corners */g.computeBoundingSphere();const q=far&&coarse(g,h,.42);if(!q?.[1])return[a,b];const e=imesh(q[0],mat,k),f2=imesh(q[1],farInk,k);f2.instanceMatrix=e.instanceMatrix;e.frustumCulled=f2.frustumCulled=false;return[a,b,e,f2]},n=TR.length;cars=mk(carGeo,n*CARS,true);noses=mk(noseGeo,n*2,true);doors=mk(doorGeo,n*CARS*4)};
 const put3=(l,s)=>{const i=Math.floor(s),f=s-i,p=seg(l,i).clone().lerp(seg(l,i+1),f),t=tan(l,i).clone().lerp(tan(l,i+1),f);return[p,atan2(t.x,t.z),-Math.asin(max(-1,min(1,t.y/t.length())))]};
 let cool=0;export const riding=()=>P.ride?.tr;
+/* the platform is on this hand of the train: at the stop where it stands, or the next one */
+const sideOf=r=>(r.wait>0&&r.at||r.next||r.l.stops[0]).side;
 /* what the sign on the screen says */
 export const trainName=()=>{const r=P.ride?.tr;return r&&(r.wait>0&&r.at?r.at.d.name:'Next stop: '+(r.next?.d.name??''))};
-/* he walks: at a stop that takes him out */
-export const stepOut=m=>{const o=P.ride;if(!o?.tr)return;if(m<.05)o.free=true;else if(o.free&&o.tr.wait>0&&o.tr.open>.6)leaveTrain()};
-export const moveTrains=(dt,cp)=>{cool-=dt;let c=0,n=0,k4=0,cf=0,nf=0;
+/* an open door in front of him, or a stop while he rides: the button on the screen */
+let door=null;const board=()=>{const o=door;door=null;if(o)enter(o.r,o.k,o.u,o.w,0)};
+export const trainOffer=()=>{const o=P.ride;if(o?.tr)return o.t>1&&o.tr.wait>.4&&o.tr.at&&o.tr.open>.6?{text:'Leave the train',go:leaveTrain}:null;return door&&!P.ride?{text:'Enter the train',go:board}:null};
+const enter=(r,k,u,w,t)=>{P.ride={tr:r,k,t,sd:sideOf(r),x0:u,z0:w};P.turn=P.roll=P.edge=P.act=P.sit=null;P.gl=false;if(r.wait>0)r.wait=max(1.6,min(r.wait,2.4));SHOT.n=SHOT.t=0;SHOT.sd=0;ST.onTrain?.(true)};
+export const moveTrains=(dt,cp)=>{cool-=dt;let c=0,n=0,k4=0,cf=0,nf=0;door=null;
  for(const r of TR){const l=r.l,mid=(CARS-1)/2*GAP/l.step,mine=P.ride?.tr===r;/* the middle of the train stops at the middle of the platform */
   let gap=1e9;for(const q of TR)if(q!==r&&q.l===l)gap=min(gap,((q.s-r.s)%l.n+l.n)%l.n*l.step);
   if(r.wait>0){r.wait-=dt;r.v=0;/* trains that have drawn close together wait a little, so they come evenly */if(r.wait<=.9&&r.wait+dt>.9&&!mine&&gap<l.L/l.N*.72)r.wait+=1.5}
   else{let best=1e9;for(const s of l.stops){const g=((s.i-(r.s-mid))%l.n+l.n)%l.n;if(r.at===s&&(g<3||g>l.n-60))continue;if(g<best){best=g;r.next=s}}
-   if(best*l.step<.25||best>l.n-1){r.at=r.next;r.wait=WAIT;r.v=0;r.s=(r.next.i+mid)%l.n;if(mine)ST.onTrain?.('stop')}
+   if(best*l.step<.25||best>l.n-1){r.at=r.next;r.wait=WAIT;r.held=0;r.v=0;r.s=(r.next.i+mid)%l.n;if(mine)ST.onTrain?.('stop')}
    else{const want=min(SPEED,Math.sqrt(best*l.step*2*8.5)+.25,gap<140?Math.sqrt(max(0,gap-62)*16):1e9);r.v=min(want,r.v+min(9,3+r.v*.8)*dt);r.s=(r.s+min(r.v*dt,best*l.step)/l.step)%l.n}}
   const shut=r.wait>.9?1:0;r.open+=max(-dt*1.7,min(dt*1.7,shut-r.open));const e=ss(0,1,r.open)*(DOOR-.06);
   r.x.length=0;for(let k=0;k<CARS;k++){const[p,a,b]=put3(l,r.s-k*GAP/l.step+l.n);r.x.push({x:p.x,y:p.y,z:p.z,a,b});
    /* far away or behind him nothing has to be drawn */const D=cp?hypot(p.x-cp.x,p.y-cp.y,p.z-cp.z):0;if(D>1100||D>70&&(p.x-cp.x)*fwd.x+(p.y-cp.y)*fwd.y+(p.z-cp.z)*fwd.z<D*view.k-24)continue;const afar=D>240&&!!cars[2];
    mm.makeRotationFromEuler(eu.set(b,a,0,'YXZ')).setPosition(p.x,p.y,p.z);if(afar)cars[2].setMatrixAt(cf++,mm);else cars[0].setMatrixAt(c++,mm);
-   if(!cp||!afar)for(const f of[1,-1])for(const g of[-1,1]){m2.makeTranslation(0,0,f*g*(DOOR/2+(f===l.side?e:0)));m3.copy(mm);if(f<0)m3.multiply(flip);doors[0].setMatrixAt(k4++,m3.multiply(m2))}
+   if(!cp||!afar)for(const f of[1,-1])for(const g of[-1,1]){m2.makeTranslation(0,0,f*g*(DOOR/2+(f===sideOf(r)?e:0)));m3.copy(mm);if(f<0)m3.multiply(flip);doors[0].setMatrixAt(k4++,m3.multiply(m2))}
    for(const g of k===0?[1]:k===CARS-1?[-1]:[]){m2.makeTranslation(0,0,LEN);m3.copy(mm);if(g<0)m3.multiply(flip);if(afar)noses[2].setMatrixAt(nf++,m3.multiply(m2));else noses[0].setMatrixAt(n++,m3.multiply(m2))}}
-  /* step in: an open door is enough, no button. And whoever stands on the track when a train comes is taken along */
-  if(ST.mode==='play'&&!P.ride&&cool<0&&!P.sit)for(const q of r.x){const k=r.x.indexOf(q),dx=P.x-q.x,dz=P.z-q.z,u=(dx*cos(q.a)-dz*sin(q.a))*l.side,w=dx*sin(q.a)+dz*cos(q.a),y=P.y-q.y,door=!P.sea&&r.wait>.9&&r.open>.4&&u<3.9&&u>-2.6&&abs(w)<LEN+.4&&abs(y-FLOOR)<1.7,track=abs(u)<2.45&&y>-1.2&&y<4&&w<LEN+(k===0?NL*.75:.6)&&w>-LEN-(k===CARS-1?NL*.75:.6);if(!door&&!track)continue;
-   P.ride={tr:r,k,t:door&&r.wait>.9?0:1,x0:u*l.side,z0:w};P.turn=P.roll=P.edge=P.act=null;P.gl=false;if(r.wait>0)r.wait=min(r.wait,2.4);FILM.n=0;FILM.t=0;ST.onTrain?.(true);break}}
+  if(ST.mode==='play'&&!P.ride&&cool<0)for(const q of r.x){const k=r.x.indexOf(q),dx=P.x-q.x,dz=P.z-q.z,u=dx*cos(q.a)-dz*sin(q.a),w=dx*sin(q.a)+dz*cos(q.a),y=P.y-q.y,sd=sideOf(r),end=e=>LEN+(e?NL*.75:.6);if(abs(u)>7||abs(w)>20||y<-1.2||y>4.6)continue;
+   /* an open door within reach. The train waits a little longer for him */
+   if(!P.sea&&!P.sit&&r.wait>.9&&r.open>.4&&u*sd<7&&u*sd>2&&abs(w)<GAP/2&&abs(y-FLOOR)<1.7){door={r,k,u,w};if(r.wait<1.4&&r.held<9){r.held+=dt;r.wait=1.4}}
+   if(abs(u)>2.72||w>end(k===0)||w<-end(k===CARS-1)||y>4)continue;
+   /* a standing car is solid. Whoever stands on the track when a train comes is taken along */
+   if(r.wait>0){const e=(u*sd>-1?sd:-sd)*2.74;P.x=q.x+e*cos(q.a)+w*sin(q.a);P.z=q.z-e*sin(q.a)+w*cos(q.a)}else{enter(r,k,u,w,1);break}}}
  for(const[m,k,f]of[[cars,c,cf],[noses,n,nf],[doors,k4]])m.forEach((o,i)=>{o.count=i<2?k:f;o.visible=o.count>0});if(cars[2])cars[2].instanceMatrix.needsUpdate=noses[2].instanceMatrix.needsUpdate=true;
  cars[0].instanceMatrix.needsUpdate=noses[0].instanceMatrix.needsUpdate=doors[0].instanceMatrix.needsUpdate=true;
  const o=P.ride;P.hide=false;if(o?.tr){const q=o.tr.x[o.k];mm.makeRotationFromEuler(eu.set(q.b,q.a,0,'YXZ')).setPosition(q.x,q.y,q.z);
-  /* he walks to the door and into the light behind it. From then on only the train is seen */o.t+=dt;const a=ss(0,.6,o.t),sd=o.tr.l.side,v=V(mix(o.x0,sd*1.5,a),FLOOR,mix(o.z0,0,min(1,a*1.4))).applyMatrix4(mm);P.hide=o.t>.55;P.x=v.x;P.y=v.y;P.z=v.z;P.v=o.t<.55?3:0;
+  /* he walks to the door and into the light behind it. From then on only the train is seen */o.t+=dt;const a=ss(0,.6,o.t),sd=o.sd,v=V(mix(o.x0,sd*1.5,a),FLOOR,mix(o.z0,0,min(1,a*1.4))).applyMatrix4(mm);P.hide=o.t>.55;P.x=v.x;P.y=v.y;P.z=v.z;P.v=o.t<.55?3:0;
   if(o.a!==undefined){const d=q.a-o.a;ST.yaw+=atan2(sin(d),cos(d))}o.a=q.a;const w=q.a-PI/2*sd;P.a+=atan2(sin(w-P.a),cos(w-P.a))*min(1,dt*12);P.vy=0;P.gr=true;P.swim=false;P.airT=0}};
-/* ---- the film: a camera that goes along outside. Each shot: how long, the way from which one looks (0 from behind, a turn to the side of the dome's
-   rim is positive), how high, how far, and which car it looks at. a and b are the start and the end, so every shot drifts a little ---- */
-const FILM={n:0,t:0,k:0,yaw:0,pit:0,d:0,c:0,l:0,on:false,clear:1,hand:false,seat:null},TIN=[/* under the domes: along the line, above the roofs */[8,[.55,.30,27,1.4],[.25,.24,31,1.2]],[7,[2.75,.16,25,-.4],[2.45,.26,30,-.2]],[8,[-.35,.62,34,.8],[.35,.50,38,1]],[7,[2.95,.42,33,0],[3.45,.30,27,0]]],
+/* ---- the shots of the film: how long, the way from which one looks (0 from behind, a turn to the side of the dome's rim is positive), how high, how far,
+   and which car it looks at. a and b are the start and the end, so every shot drifts a little ---- */
+const SHOT={n:0,t:0,out:false,sd:0},TIN=[/* under the domes: along the line, above the roofs */[8,[.55,.30,27,1.4],[.25,.24,31,1.2]],[7,[2.75,.16,25,-.4],[2.45,.26,30,-.2]],[8,[-.35,.62,34,.8],[.35,.50,38,1]],[7,[2.95,.42,33,0],[3.45,.30,27,0]]],
  SEA_=[/* in the open sea: wide */[9,[.95,.12,34,1],[.55,.30,42,1]],[8,[2.5,.05,27,-.3],[2.05,.18,36,0]],[9,[1.5,.10,46,1],[1.75,.34,54,1]],[8,[.2,.55,44,1],[-.35,.30,34,1]]];
-const mid=V(),want_=V(),back=V();
-/* called with the camera when everything else has placed it */
-export const trainView=(cam,dt)=>{const o=P.ride?.tr?P.ride:null,F=FILM;if(!o){F.on=false;F.k=max(0,F.k-dt/.7);if(F.k>0&&cam.position.distanceTo(want_)>90)F.k=0;if(F.k>0){/* back to him */const e=ss(0,1,F.k);back.copy(cam.position);cam.position.lerp(want_,e);const f=mid.distanceTo(want_)||1;P.hide=false;cam.lookAt(mix(P.x,mid.x,e),mix(P.y+2.3,mid.y,e),mix(P.z,mid.z,e))}return}
- const r=o.tr,out=r.x[1]&&!domeAt(r.x[1].x,r.x[1].z,-6),L=out?SEA_:TIN;if(!F.on){F.on=true;F.out=out;F.n=0;F.t=0;F.clear=1}F.t+=dt;if(F.t>L[F.n%L.length][0]||out!==F.out&&F.t>2.5){F.n++;F.t=0;F.out=out}
- const[,A,B]=L[F.n%L.length],e=ss(0,1,min(1,F.t/L[F.n%L.length][0])),sd=-r.l.side,q=(i)=>mix(A[i],B[i],e);
- /* the middle of what it looks at: car 0 is the first */const c=max(0,min(CARS-1,q(3)+.0)),i=min(CARS-2,Math.floor(c)),f=c-i,a=r.x[i],b=r.x[i+1];const tx=mix(a.x,b.x,f),ty=mix(a.y,b.y,f)+2.4,tz=mix(a.z,b.z,f),da=atan2(sin(b.a-a.a),cos(b.a-a.a)),head=a.a+da*f;
- /* whoever turns the view by hand leads it himself, until he lets go for a while */const hand=ST.drag||ST.lookT<4.5;let yw=head+PI+q(0)*sd,pt=q(1),D=q(2);if(hand){if(!F.hand){ST.yaw=F.yaw;ST.pitch=F.pit;F.hand=true}yw=ST.yaw;pt=max(-.25,min(1.25,ST.pitch));D=30*ST.zoom}else{F.hand=false}
- const s=F.seat===r&&F.k>0?1-Math.exp(-dt*(hand?14:1.5)):1;F.seat=r;const tn=x=>atan2(sin(x),cos(x));if(s<1){/* it turns with the bend, and only the shot is smoothed */F.yaw+=tn(head-F.h);F.yaw+=tn(yw-F.yaw)*s;F.pit+=(pt-F.pit)*s;F.d+=(D-F.d)*s}else{F.yaw=yw;F.pit=pt;F.d=D}F.h=head;
- const cp=cos(F.pit),dx=sin(F.yaw)*cp,dy=sin(F.pit),dz=cos(F.yaw)*cp;/* houses and towers in the way: closer to the train */let free=F.d;const y0=ty+2.6,hit=cast(tx,y0,tz,dx,dy,dz,F.d);if(hit<Infinity)free=max(9,hit-1.2);const g=L===TIN||hand?free/F.d:1;F.clear+=(g-F.clear)*(1-Math.exp(-dt*(g<F.clear?6:1.1)));const R=F.d*F.clear;
- mid.set(tx,ty,tz);want_.set(tx+dx*R,y0+dy*R,tz+dz*R);const fl=out?raw(want_.x,want_.z)+3:-1e9;if(want_.y<fl)want_.y=fl;
- F.k=min(1,F.k+dt/1.5);const w=ss(0,1,F.k);cam.position.lerp(want_,w);cam.lookAt(mix(P.x,mid.x,w),mix(P.y+2.3,mid.y,w),mix(P.z,mid.z,w));const far=.5;if(cam.near<far&&w>.5){cam.near=far;cam.updateProjectionMatrix()}};
+export const trainScene=dt=>{const r=P.ride?.tr;if(!r?.x[1])return null;const F=SHOT,out=!domeAt(r.x[1].x,r.x[1].z,-6),L=out?SEA_:TIN;if(!F.sd){F.out=out;F.sd=-sideOf(r)}F.t+=dt;if(F.t>L[F.n%L.length][0]||out!==F.out&&F.t>2.5){F.n++;F.t=0;F.out=out;F.sd=-sideOf(r)}
+ const[T_,A,B]=L[F.n%L.length],e=ss(0,1,min(1,F.t/T_)),q=i=>mix(A[i],B[i],e);return{key:r,x:r.x,lift:2.4,dist:30,close:L===TIN,look:head=>[head+PI+q(0)*F.sd,q(1),q(2),q(3)]}};
 export const leaveTrain=()=>{const o=P.ride;if(!o?.tr)return false;const q=o.tr.x[o.k],s=o.tr.at;P.ride=null;P.act=null;P.hide=false;/* onto the platform when the train stands there, otherwise up and out */
- if(s&&o.tr.wait>0){cool=3.5;const p=q.a+PI/2*o.tr.l.side;P.x=q.x+sin(p)*4.9;P.z=q.z+cos(p)*4.9;P.y=s.d.y+s.up+FLOOR;P.a=p;P.vy=0;P.v=2;P.gr=true;ST.yaw=p+1.9;ST.pitch=.15}else{cool=2.5;P.y=q.y+4.9;P.vy=9;P.v=min(20,o.tr.v*.6);P.a=q.a;P.gr=false;ST.yaw=q.a+PI}ST.onTrain?.(false);return true};
+ if(s&&o.tr.wait>0){cool=3.5;const p=q.a+PI/2*sideOf(o.tr);P.x=q.x+sin(p)*4.9;P.z=q.z+cos(p)*4.9;P.y=s.d.y+s.up+FLOOR;P.a=p;P.vy=0;P.v=2;P.gr=true;ST.yaw=p+1.9;ST.pitch=.15}else{cool=2.5;P.y=q.y+4.9;P.vy=9;P.v=min(20,o.tr.v*.6);P.a=q.a;P.gr=false;ST.yaw=q.a+PI}ST.onTrain?.(false);return true};
 
 /* the train that stands at a stop with open doors */
 export const standing=s=>TR.find(r=>r.at===s&&r.wait>.9&&r.open>.5);

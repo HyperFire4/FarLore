@@ -15,7 +15,7 @@ function hear(d){if(!d||typeof d!=='object')return;
   if(d.t==='pong'){const ms=Math.round(performance.now()-d.ts);$('lat').textContent=`${direct()?'direct':'relay'} ${ms} ms`}
   if(d.t==='buzz')tap(clamp(+d.ms||60,10,200));
   if(d.t==='hello'||d.t==='state'){if(d.place)$('place').textContent=d.place;$('start').hidden=d.mode!=='home'}
-  if(d.t==='state'){const b=$('bJump');b.textContent=['Jump','Glide','Let go','Climb','Stand'][d.air]||'Jump';b.classList.toggle('glide',d.air===1);const a=$('bAble'),n=String(d.able??'').slice(0,12);a.hidden=!n;if(n)a.textContent=n;else st.ab=0;$('bSit').textContent=d.dive?'Dive':'Sit'}
+  if(d.t==='state'){const b=$('bJump');b.textContent=['Jump','Glide','Let go','Climb','Stand'][d.air]||'Jump';b.classList.toggle('glide',d.air===1);const a=$('bAble'),n=String(d.able??'').slice(0,12);a.hidden=!n;if(n)a.textContent=n;else st.ab=0;const o=String(d.offer??'').split(' ')[0].slice(0,8),s=$('bSit');if(o&&!s.classList.contains('offer'))tap(30);s.classList.toggle('offer',!!o);s.textContent=o||(d.dive?'Dive':'Sit')}
   if(d.t==='hello'&&Array.isArray(d.spots))places(d.spots.slice(0,400),d.groups,d.heroes,d.lands)}
 /* the places list: the names of the other kingdoms, then every spot of the one the hero is in */
 let inside='';

@@ -37,7 +37,7 @@ setInterval(()=>{if(!on)return;
   if(performance.now()-lastIn>900)drop();                                           /* signal lost: stop walking */
   if(direct()&&performance.now()-directAt>6000){const c=conn;conn=null;try{c.close()}catch(e){}relayAt=-1e9}   /* phone locked, closed or out of range */
   if(!direct()&&performance.now()-relayAt>6000){status(false);return}
-  const able=hooks.ability?.()??'',dive=!!hooks.dive?.(),s=[ST.mode,ST.place,airOf(),able,dive].join('|');if(s!==told){told=s;send({t:'state',mode:ST.mode,place:ST.place,air:airOf(),able,dive})}},120);
+  const able=hooks.ability?.()??'',dive=!!hooks.dive?.(),offer=hooks.offer?.()??'',s=[ST.mode,ST.place,airOf(),able,dive,offer].join('|');if(s!==told){told=s;send({t:'state',mode:ST.mode,place:ST.place,air:airOf(),able,dive,offer})}},120);
 export const buzz=ms=>send({t:'buzz',ms});
 export const announce=()=>send(hello());
 

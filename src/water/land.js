@@ -20,7 +20,9 @@ export const DOMES=[
  {id:'g1',name:'Kelp garden',x:-262,z:590,y:-30,r:56,small:1,canal:(u,v)=>hypot(u,v)-17},
  {id:'g2',name:'Moon garden',x:262,z:590,y:-36,r:56,small:1,canal:(u,v)=>hypot(u,v)-17},
  {id:'g3',name:'Western lookout',x:-850,z:20,y:-34,r:60,small:1,canal:(u,v)=>hypot(u,v)-15},
- {id:'g4',name:'Eastern lookout',x:850,z:20,y:-28,r:60,small:1,canal:(u,v)=>hypot(u,v)-15}];
+ {id:'g4',name:'Eastern lookout',x:850,z:20,y:-28,r:60,small:1,canal:(u,v)=>hypot(u,v)-15},
+ /* the dry halls of the harbour, right behind its quay. A hair lower than the quay, so that the two floors do not fight */
+ {id:'port',name:'Leviathan Terminal',x:922,z:660,y:-40.05,r:72,apron:5,canal:(u,v)=>hypot(u,v)-13}];
 export const D=Object.fromEntries(DOMES.map(d=>[d.id,d]));
 /* the hall between gate and great dome, and the terrace in front of the gate */
 export const HALL={z0:284,z1:556,hw:19,y:0,h:27},GATE={z:566,y:0,R:27,cy:29},TERR={x:0,z:640,y:0,r:76},PORTAL={x:0,z:694,y:0,ry:PI};
@@ -50,7 +52,7 @@ export const raw=(x,z)=>{const far=hypot(x,z+60);let h=-104+n2(x,z)*15-88*ss(.80
  for(const o of[HARB,REACT]){const q=hypot(x-o.x,z-o.z);if(q<o.r+90)h=mix((o.floor??o.y)+n2(x*2,z*2)*.5,h,ss(o.r,o.r+90,q+9*sin(atan2(z-o.z,x-o.x)*5)))}
  {const u=x-REACT.x,v=z-REACT.z;if(abs(u)<60&&abs(v)<150)h-=112*(1-ss(7,17,crack(u,v)))*(1-ss(118,140,abs(v)))}
  /* every dome stands on a rock with one or two steps in its cliff */
- let top=-999;for(const d of DOMES){const q=hypot(x-d.x,z-d.z),e=d.r+16;if(q>e+210)continue;const a=atan2(z-d.z,x-d.x),w=(sin(a*5+d.x)*7+sin(a*11+d.z)*4+sin(a*23)*2)*ss(e-6,e+30,q),o=q+w;let y;const s1=e+20,s2=s1+26+10*sin(a*3+d.x*.01),s3=s2+18,b=d.y-1.2;
+ let top=-999;for(const d of DOMES){const q=hypot(x-d.x,z-d.z),e=d.r+(d.apron??16);if(q>e+210)continue;const a=atan2(z-d.z,x-d.x),w=(sin(a*5+d.x)*7+sin(a*11+d.z)*4+sin(a*23)*2)*ss(e-6,e+30,q),o=q+w;let y;const s1=e+20,s2=s1+26+10*sin(a*3+d.x*.01),s3=s2+18,b=d.y-1.2;
   if(o<e)y=b;else if(o<s1)y=mix(b,b-30-6*sin(a*4),ss(e,s1,o));else{const y1=b-30-6*sin(a*4)-3*sin(o*.2);y=o<s2?y1:o<s3?mix(y1,b-66,ss(s2,s3,o)):mix(b-66,h,ss(s3+6,s3+90,o))}top=max(top,y)}
  for(const[a,b,r,y]of ROCKS){const u=x-a,v=z-b,w=r+80;if(u*u+v*v>w*w)continue;const q=hypot(x-a,z-b)+6*sin(atan2(z-b,x-a)*5+a)+3*sin(atan2(z-b,x-a)*12);if(q<r+70)top=max(top,mix(y+n2(x*2,z*2)*2,h,ss(r,r+48,q)))}
  /* a ridge carries the hall, and widens to the terrace */
