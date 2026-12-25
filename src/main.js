@@ -2,6 +2,7 @@
 import {ST,P} from './world/state.js';
 import {REGIONS} from './places.js';
 import {initInput,act} from './input.js';
+import {left} from './heal.js';
 import {initRemote,buzz,announce} from './remote.js';
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],B=document.body.classList,coarse=matchMedia('(pointer:coarse)').matches;
 let G=null,tab='places';
@@ -71,8 +72,11 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   ST.onBurn=()=>{toast('Too hot! Back to safe ground.');buzz(160);const w=$('burn');w.classList.remove('go');void w.offsetWidth;w.classList.add('go')};
   const old=G.store.get('settings');if(old){for(const k of['sens','speed'])if(Number.isFinite(old[k]))set[k]=old[k];set.flip=!!old.flip;if(['auto','low','high'].includes(old.quality))set.quality=old.quality}
   await G.lastHero();hero();
-  apply();G.run();if(set.quality!=='auto')G.setQuality(set.quality);labels();sync();announce();
+  apply();const L=left();/* the graphics stopped twice in a row: lighter drawing for this visit */if(L?.why==='graphics'&&L.often>1)set.quality='low';
+  ST.onLost=ok=>{const l=$('load');l.firstElementChild.textContent=ok?'The graphics took a break. Coming right back':'The graphics keep stopping. Close other tabs and refresh the page, or choose Low drawing quality in Settings.';l.classList.toggle('bad',!ok);B.remove('play','open');B.add('loading');$('travel').hidden=true};
+  if(set.quality!=='auto')G.setQuality(set.quality);await G.run();labels();sync();announce();
   B.remove('loading');$('bPlay').focus({preventScroll:true});window.READY=true;
   /* the night picture fades, and then the day breaks */
-  setTimeout(G.daybreak,700);
+  if(L){const s=G.saved();play(s?.r===L.to?undefined:G.SPOT.find(s=>s[5]===L.to));if(L.why==='graphics')toast(set.quality==='low'?'Back again, with lighter drawing. You can change it in Settings.':'Back again.',4200)}
+  else setTimeout(G.daybreak,700);
 })().catch(e=>{console.error(e);const l=$('load');l.classList.add('bad');l.firstElementChild.textContent=/webgl/i.test(e?.message)?'This browser cannot draw 3D. Try Chrome or Edge with graphics acceleration on.':'The world did not load. Refresh the page to try again.'});

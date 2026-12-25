@@ -15,9 +15,11 @@ const blur=pass({t:{value:null},p:{value:new T.Vector2()}},'uniform sampler2D t;
 const last=pass({t:{value:null},a:{value:null},b:{value:null},c:{value:null},d:{value:null},k:{value:1}},`uniform sampler2D t,a,b,c,d;uniform float k;void main(){vec3 q=max(texture2D(t,u).rgb,vec3(0.));q+=(texture2D(a,u).rgb*.42+texture2D(b,u).rgb*.36+texture2D(c,u).rgb*.32+texture2D(d,u).rgb*.30)*k;float m=max(q.r,max(q.g,q.b));if(m>.82){float n=.82+.18*(1.-exp(-(m-.82)/.42));q=mix(q*(n/m),vec3(n),.30*smoothstep(1.2,4.,m));}gl_FragColor=vec4(q,1.);
 #include <colorspace_fragment>
 }`);
-const size=()=>{const s=R.getDrawingBufferSize(new T.Vector2());if(s.x===w&&s.y===h&&main)return;w=s.x;h=s.y;drop();main=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4,generateMipmaps:false});let x=w>>1,y=h>>1;for(let i=0;i<LEV;i++){x=Math.max(2,x>>1);y=Math.max(2,y>>1);A.push(new T.WebGLRenderTarget(x,y,half));B.push(new T.WebGLRenderTarget(x,y,half))}};
+const size=()=>{const s=R.getDrawingBufferSize(new T.Vector2());if(s.x===w&&s.y===h&&main)return;w=s.x;h=s.y;drop();main=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,/* very sharp screens need fewer samples, and four would fill the memory of a small card */samples:w*h>3.4e6?2:4,generateMipmaps:false});let x=w>>1,y=h>>1;for(let i=0;i<LEV;i++){x=Math.max(2,x>>1);y=Math.max(2,y>>1);A.push(new T.WebGLRenderTarget(x,y,half));B.push(new T.WebGLRenderTarget(x,y,half))}};
 export const drop=()=>{main?.dispose();for(const r of[...A,...B])r.dispose();main=null;A=[];B=[];};
 const run=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(scene,eye)};
+/* where the scene is drawn to: the buffer with the glow, or straight onto the screen */
+export const target=on=>{if(!on||ST.dim)return null;size();return main};
 /* draws the scene. on: whether this place wants the glow */
 export const draw=(S,cam,on)=>{if(!on||ST.dim){if(main)drop();U.bl.value=1;R.setRenderTarget(null);R.render(S,cam);return}
  size();U.bl.value=2.1;R.setRenderTarget(main);R.render(S,cam);const auto=R.info.autoReset;R.info.autoReset=false;

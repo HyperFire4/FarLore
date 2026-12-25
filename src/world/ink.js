@@ -214,7 +214,7 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
   vec3 sd=normalize(wp-cameraPosition);float L=length(wp-cameraPosition),uy=normalize(wn).y;if(em<.5&&uy>-.1&&L<240.)outgoingLight*=1.+(caus(wp.xz*.021+wp.y*.012)*1.2-.08)*smoothstep(-.1,.5,uy)*smoothstep(.12,.3,lit)*(1.-smoothstep(110.,240.,L))*min(1.,uSun*1.2);
   if(em<.5){/* shade is blue, not grey, and gold keeps its warmth in the dark */outgoingLight*=mix(vec3(.80,.96,1.16),vec3(1.05,1.01,.95),smoothstep(.12,.35,lit));if(K==10.)outgoingLight+=diffuseColor.rgb*vec3(.34,.17,.05)*(1.-min(1.,uSun));
    /* the light of the lamps, trees and canals nearby. It comes from above the street, so roofs get little */
-   if(L<900.){vec2 q=(wp.xz-uLmO.xy)*uLmO.z;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 m=texture2D(uLm,q);float h=wp.y-(m.a*161.9-96.),nk=smoothstep(.5,1.25,uGlow);/* the hall of the palace is always lit by its heart */if(dot(wp.xz,wp.xz)<5600.&&wp.y>19.&&wp.y<70.)nk=1.1;
+   if(L<900.){vec2 q=(wp.xz-uLmO.xy)*uLmO.z;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 m=textureLod(uLm,q,0.);float h=wp.y-(m.a*161.9-96.),nk=smoothstep(.5,1.25,uGlow);/* the hall of the palace is always lit by its heart */if(dot(wp.xz,wp.xz)<5600.&&wp.y>19.&&wp.y<70.)nk=1.1;
      vec3 l=m.rgb*m.rgb*2.*exp(-max(h-2.,0.)/9.)*smoothstep(-9.,-3.,h)*mix(.72,1.,abs(uy));outgoingLight+=(diffuseColor.rgb+.02)*l*mix(.04,.80,nk);
      /* where a wall meets the street it is a little darker */if(abs(uy)<.6&&K!=10.)outgoingLight*=mix(1.,mix(.74,1.,smoothstep(-.2,3.2,h)),smoothstep(-3.,-1.,h));}}
    /* a thin edge of sea light round every shape */{float fr=pow(1.-abs(dot(normalize(wn),sd)),4.);outgoingLight+=mix(uSeaU,vec3(.35,.95,1.),.4)*fr*(.10+.16*min(1.,uGlow))*(1.-smoothstep(60.,300.,L));}}

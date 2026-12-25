@@ -8,6 +8,8 @@ import {step,canDive,warp,jump as hop,setView,size,SPOT as TOWN,ground} from './
 import {sit as tryout} from './world/moves.js';
 import {WHO} from './world/hero.js';
 import {draw} from './world/bloom.js';
+import {warm} from './world/warm.js';
+import {again} from './heal.js';
 import {dash} from './world/swim.js';
 import {A,has,swap,abort,spec} from './world/region.js';
 import {TIMES,COL,NUM,now} from './world/palette.js';
@@ -63,17 +65,20 @@ setInterval(save,3000);addEventListener('pagehide',save);
 /* ---- going to another region: loading screen up, old place off the graphics card, new place built or brought back ---- */
 let busy=false;const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,20)));
 const BUILD={flame:()=>import('./flame/index.js'),giants:()=>import('./giants/index.js'),water:()=>import('./water/index.js')};
-export const travel=async(id,spot)=>{if(busy||id===A.id)return;busy=true;const from=A.id,was=ST.mode,tod=ST.mode==='play'?ST.tod:saved()?.tod??0,info=REGIONS[id];ST.onTravel?.({on:true,id,title:info.title,tint:info.tint,text:'Stepping through',p:0});stopShots();ST.mode='travel';ST.place='Travelling to '+info.title;
+export const travel=async(id,spot)=>{if(busy||id===A.id)return;busy=true;ST.going=id;const from=A.id,was=ST.mode,tod=ST.mode==='play'?ST.tod:saved()?.tod??0,info=REGIONS[id];ST.onTravel?.({on:true,id,title:info.title,tint:info.tint,text:'Stepping through',p:0});stopShots();ST.mode='travel';ST.place='Travelling to '+info.title;
   try{await new Promise(r=>setTimeout(r,window.HOLD?0:420));await paint();
     if(has(id)){for(const[i,t]of(info.lines??['Lighting the fires','Warming the lava','Opening the gates']).entries()){ST.onTravel?.({text:t,p:(i+1)/4});await paint();if(!i)swap(id)}}
-    else{const m=await BUILD[id]();for(const[i,[t,f]]of m.STEPS.entries()){ST.onTravel?.({text:t,p:i/m.STEPS.length});await paint();const t0=performance.now();await f();if(import.meta.env.DEV||window.HOLD)(window.STEPMS??=[]).push([t,Math.round(performance.now()-t0)])}}
-  }catch(e){console.error(e);abort(from);ST.onTravel?.({on:false,failed:true});ST.mode=was;busy=false;if(was!=='play')goHome();return}
+    else{const m=await BUILD[id]();for(const[i,[t,f]]of m.STEPS.entries()){ST.onTravel?.({text:t,p:.8*i/m.STEPS.length});await paint();const t0=performance.now();await f();if(import.meta.env.DEV||window.HOLD)(window.STEPMS??=[]).push([t,Math.round(performance.now()-t0)])}
+      ST.onTravel?.({text:'Letting in the light',p:.8});await warm(A.bloom,k=>ST.onTravel?.({p:.8+.19*k}))}
+  }catch(e){console.error(e);/* an update went live while this page was open, so the files it asks for are gone: load the page anew and go there */if(/import|module|fetch/i.test(e?.message)&&again(id,'update'))return;ST.going=null;abort(from);ST.onTravel?.({on:false,failed:true});ST.mode=was;busy=false;if(was!=='play')goHome();return}
   const t=spot??spec(id).from?.[from]??spec(id).arrive;warp(t[1],t[2],t[3],t[4]);ST.pitch=t[6]??.02;setTime(tod==='auto'?0:tod);const w=TIMES[ST.tod];for(const c of COL)now[c].set(w[c]);for(const n of NUM)now[n]=w[n];
-  ST.onTravel?.({text:'Opening the gates',p:1});await paint();busy=false;ST.mode='play';frame(16);frame(16);settleQuality();ST.onTravel?.({on:false})};
+  ST.onTravel?.({text:'Opening the gates',p:1});await paint();busy=false;ST.going=null;ST.mode='play';frame(16);frame(16);settleQuality();ST.onTravel?.({on:false})};
 ST.onPortal=id=>travel(id);
+/* the browser took the graphics card away, mostly because it was too busy. A fresh page gets it back */
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(ST.mode==='play')save();ST.onLost?.(again(ST.going??A?.id??'town','graphics'))});
 
 let last=0;
 export const frame=ms=>{if(busy)return;pollGamepad(Math.min(.05,ms/1000));step(Math.min(.05,ms/1000));ST.onFrame?.();draw(S,cam,A.bloom)};
 const loop=n=>{const ms=Math.max(0,n-last);last=n;frame(ms);watch(ms);requestAnimationFrame(loop)};
-export const run=()=>{size();goHome(true);frame(16);if(!window.HOLD)requestAnimationFrame(n=>{last=n;loop(n)})};
+export const run=async()=>{size();await warm(A.bloom);goHome(true);frame(16);if(!window.HOLD)requestAnimationFrame(n=>{last=n;loop(n)})};
 if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={setHero,WHO,ability,setTitle:o=>{A.letters=o},ST,P,key,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,sit,AS,intent,setView,setTime,daybreak};
