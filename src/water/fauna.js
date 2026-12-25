@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {ST,P} from '../world/state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,rr,rnd,V} from '../world/palette.js';
-import {beast} from './beast.js';
+import {beast,bubbles} from './beast.js';
 import {domeAt,raw} from './land.js';
 import {WAYS} from './ways.js';
 import {paint} from '../forest/shapes.js';
@@ -66,7 +66,7 @@ export const makeFauna=()=>{for(const a of[turtles,pods,hams,horses,squids,shoal
  HA=beast(hammer,14,'',{shadow:true,swim:[[.62,2.1,.75,1],[1.6,-3.6,0,1],[.6,2,.06,1]]});for(const[x,y,z,r,w,n]of[[-130,64,760,56,.11,5],[420,30,520,80,-.09,4],[-640,30,-470,80,.09,3],[300,40,-300,70,-.09,2]])for(let i=0;i<n;i++)hams.push({x,y:y+i*5-8,z,r:r*(1-.12*(i%3)),w,a:i/n*TAU,s:rr(1.2,1.9),p:i*2.1});
  HO=beast(horse,22,'',{swim:[[.12,1.7,.4,0],[1.4,-1.4,0,1],[.12,.36,.0,1]]});for(const[x,z,n]of[[-262,690,6],[-380,560,5],[395,560,5],[0,-420,3],[60,722,3]])for(let i=0;i<n;i++){const a=rnd()*TAU,o=rr(6,34),X=x+sin(a)*o,Z=z+cos(a)*o;if(domeAt(X,Z,8))continue;horses.push({x:X,y:raw(X,Z)+rr(7,24),z:Z,a:rnd()*TAU,s:rr(1.6,3),p:rnd()*9})}
  SQ=beast(squid,14,'',{swim:[[.22,2.4,1.5,1],[-1.4,-4.4,0,1],[.2,.8,.16,3]]});for(const[x,y,z,r,n]of[[150,40,860,60,5],[-420,-10,700,60,4],[0,10,-560,80,5]])for(let i=0;i<n;i++)squids.push({x,y:y+rr(-10,10),z,r:r*rr(.6,1.2),w:(i%2?1:-1)*rr(.05,.09),a:rnd()*TAU,s:rr(1.1,2),p:rnd()*9});
- BU=beast(()=>{const g=new T.IcosahedronGeometry(1,2);for(let i=0;i<g.attributes.uv.count;i++)g.attributes.uv.setXY(i,0,0);put(g,'#d8fbff',K.skin);bare(()=>put(new T.SphereGeometry(.22,6,5),'#ffffff',K.glow,M4(.45,.55,.55)))},180,'',{swim:[[0,1,0,0],[0,1,0,1],[5,6,0,1]]});
+ BU=bubbles(180);
  const F=[[.11,8.5,2.2,1],[.55,-.9,0,1],[.1,.4,.03,9]];FN=[beast(stripe('#ffd23f','#1d2a4a','#fff6e0'),190,'',{swim:F}),beast(silver('#a6e6ff','#ffcf4a','#3f8fd8'),190,'',{swim:F})];FF=[beast(far('#ffcf55','#fff0c8',.40),520,'',{ink:false,swim:F}),beast(far('#8fd8ff','#ffd870',.17),520,'',{ink:false,swim:F})];
  for(let i=0;i<880;i++){const h=HOME[i%HOME.length],k=h[4],a=rnd()*TAU;shoal.push({h,k,a,r:h[3]*rr(.55,1.15),y:rr(-9,9),w:rr(.14,.22)*(i%24<12?1:-1),s:k?rr(1.2,2.1):rr(1.0,1.9)})}};
 const near=(x,z,cp,R)=>abs(x-cp.x)<R&&abs(z-cp.z)<R;

@@ -61,7 +61,7 @@ const ruin=(X,Z,s,k)=>{const y=H(X,Z);if(k){chunk(()=>at(X,y,Z,0,()=>{put(lathe(
 /* where a thing may stand: open ground that is nearly level */
 const level=(x,z,r)=>{let a=1e9,b=-1e9;for(let i=0;i<8;i++){const h=H(x+sin(i*.785)*r,z+cos(i*.785)*r);a=min(a,h);b=max(b,h)}return[a,b-a]};
 const spots=(n,r,q0,q1,steep,free,f)=>{let k=0;for(let i=0;i<n*60&&k<n;i++){const a=rnd()*TAU,q=mix(q0,q1,Math.sqrt(rnd())),x=sin(a)*q,z=60+cos(a)*q;if(!open(x,z,r)||!free(x,z,r))continue;const[y,d]=level(x,z,r);if(d>steep)continue;f(x,y,z);k++}return k};
-export const seabed=()=>{TAKEN.length=0;VENTS.length=0;const free=(x,z,r)=>TAKEN.every(o=>hypot(o[0]-x,o[1]-z)>o[2]+r),take=(x,z,r)=>TAKEN.push([x,z,r]);
+export const seabed=()=>{const free=(x,z,r)=>TAKEN.every(o=>hypot(o[0]-x,o[1]-z)>o[2]+r),take=(x,z,r)=>TAKEN.push([x,z,r]);
  /* the great things have their fixed place, near the ways one swims */const big=(X,Z,r,f)=>{/* the most level spot close by */let b=null;for(let i=0;i<320;i++){const a=i*2.4,q=5.5*Math.sqrt(i),x=X+sin(a)*q,z=Z+cos(a)*q;if(!open(x,z,r)||!free(x,z,r))continue;const[,d]=level(x,z,r*.7);if(!b||d+q*.04<b[2])b=[x,z,d+q*.04]}if(b){take(b[0],b[1],r);f(b[0],b[1])}else if(import.meta.env.DEV)console.warn('no room',X,Z)};
  big(-190,800,34,(x,z)=>wreck(x,z,.7,1.5));big(640,-420,32,(x,z)=>wreck(x,z,2.3,1.4));big(210,830,36,(x,z)=>bones(x,z,-2.3,1.25));big(-650,-420,36,(x,z)=>bones(x,z,.6,1.3));big(-440,640,34,(x,z)=>ruin(x,z,1,1));big(470,660,34,(x,z)=>ruin(x,z,1,-1));big(180,-430,30,(x,z)=>ruin(x,z,.8,0));
  for(const[x,z]of[[-70,850],[90,800],[-300,520],[330,620]])big(x,z,26,(x,z)=>{const[y]=level(x,z,20);place(ARCH,x,y+2,z,rnd()*6,rr(.9,1.2))});

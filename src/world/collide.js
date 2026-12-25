@@ -22,8 +22,8 @@ const gather=(x,z)=>{const k=floor(x/4)*8192+floor(z/4);if(k===ck)return;ck=k;co
 /* each place has its own search grid. useWorld gives back the old one */
 export const newWorld=()=>{grid=new Map;all=[];leafGrid=new Map;ck=null};
 export const useWorld=w=>{const o={grid,all,leafGrid};if(w)({grid,all,leafGrid}=w);ck=null;here=[];leaves=[];hard=[];return o};
-/* build the heaviest search trees while the loading screen is up */
-export const prebuild=(n=15000)=>{for(const o of all)if(!o.src.bvh&&o.src.g.attributes.position.count/3>n)tree(o)};
+/* build the heaviest search trees while the loading screen is up. at: only round this spot, prepare() makes the others on the way there */
+export const prebuild=(n=15000,at=null,reach=0)=>{for(const o of all)if(!o.src.bvh&&o.src.g.attributes.position.count/3>n&&(!at||hypot(o.x-at[0],o.z-at[1])-o.r<reach||o.src.g.attributes.position.count/3>36000))tree(o)};
 /* build a few search trees ahead of time while the player moves about */
 export const prepare=(x,z,reach=70)=>{let b=null,d=reach;for(const o of all){if(o.src.bvh)continue;const q=hypot(o.x-x,o.z-z)-o.r;if(q<d){d=q;b=o}}if(b)tree(b)};
 

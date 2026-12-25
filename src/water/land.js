@@ -16,6 +16,7 @@ export const DOMES=[
  {id:'pearl',name:'Pearl quarter',x:-292,z:-598,y:-8,r:122,canal:(u,v)=>abs(u+26*sin(v*.034))-7},
  {id:'coral',name:'Coral quarter',x:292,z:-598,y:-4,r:122,canal:(u,v)=>abs(v-26*sin(u*.034))-7},
  {id:'tide',name:'Temple of the tide',x:0,z:-812,y:30,r:112,canal:(u,v)=>ring(hypot(u,v),62,7)},
+ {id:'arena',name:'Tidal Arena',x:-655,z:640,y:-26,r:124,canal:()=>99},
  {id:'g1',name:'Kelp garden',x:-262,z:590,y:-30,r:56,small:1,canal:(u,v)=>hypot(u,v)-17},
  {id:'g2',name:'Moon garden',x:262,z:590,y:-36,r:56,small:1,canal:(u,v)=>hypot(u,v)-17},
  {id:'g3',name:'Western lookout',x:-850,z:20,y:-34,r:60,small:1,canal:(u,v)=>hypot(u,v)-15},
@@ -23,6 +24,13 @@ export const DOMES=[
 export const D=Object.fromEntries(DOMES.map(d=>[d.id,d]));
 /* the hall between gate and great dome, and the terrace in front of the gate */
 export const HALL={z0:284,z1:556,hw:19,y:0,h:27},GATE={z:566,y:0,R:27,cy:29},TERR={x:0,z:640,y:0,r:76},PORTAL={x:0,z:694,y:0,ry:PI};
+/* two great places in the open sea: the harbour of the whale ships, open to the west, and the crack in the sea floor from which the kingdom draws its power */
+export const HARB={x:730,z:660,y:-40,floor:-57,r:178,ry:-PI/2},REACT={x:-930,z:-330,y:-84,r:128};
+/* how far a point lies from the edge of the crack: below 0 in it */
+export const crack=(u,v)=>abs(u+7*sin(v*.045)+3*sin(v*.13+1))-(19+3*sin(v*.09+2))*max(0,1-(v/136)**4);
+/* the ball of water that floats in the arena, and the streams that rise to it. One can swim in both */
+export const BALL={x:-655,z:640,y:26,r:19,r0:5.4,y0:-23.4};
+export const inBall=(x,y,z)=>{const u=x-BALL.x,v=z-BALL.z;if(u*u+v*v>400)return false;const k=y-BALL.y;return u*u+v*v+k*k<BALL.r**2?2:y>BALL.y0&&y<BALL.y&&u*u+v*v<(y<BALL.y0+6?13.6:BALL.r0)**2?1:false};
 /* half width of the hall at a height */
 export const vault=y=>y<8?HALL.hw:HALL.hw*Math.sqrt(max(0,1-((y-8)/(HALL.h-8))**2));
 
@@ -32,13 +40,15 @@ export const domeAt=(x,z,m=0)=>{for(const d of DOMES){const u=x-d.x,v=z-d.z,R=d.
 export const inside=(d,x,y,z)=>1-hypot((x-d.x)/d.r,(y-d.y)/(d.r*HI),(z-d.z)/d.r);
 export const inHall=(x,y,z)=>z>HALL.z0-20&&z<GATE.z&&y>-3&&y<HALL.h&&abs(x)<vault(y);
 /* open water? */
-export const sea=(x,y,z)=>{for(const d of DOMES)if(inside(d,x,y,z)>0)return false;return !inHall(x,y,z)};
+export const sea=(x,y,z)=>{for(const d of DOMES)if(inside(d,x,y,z)>0)return d.id==='arena'&&!!inBall(x,y,z);return !inHall(x,y,z)};
 
 const n2=(x,z)=>sin(x*.011+1.3)*cos(z*.012+.4)+.5*sin(x*.029+z*.021)+.25*sin(z*.061-x*.047);
 const fold=(x,z)=>{const q=sin(x*.0052+1.4*sin(z*.0041+1))*cos(z*.0056+1.2*sin(x*.0037));return 1-abs(q)};
 /* rocks that stand alone in the open sea: x, z, radius, height of the top */
-export const ROCKS=[[-160,470,34,-18],[170,455,30,-26],[-620,560,60,-40],[640,570,54,-46],[-340,40+20,26,-30],[-900,-420,70,-20],[910,-440,66,-26],[-200,-330,0,0],[560,-560,52,-34],[-590,-590,56,-30],[-1010,300,80,-44],[1020,280,76,-50],[0,860,90,-60],[-420,880,60,-64],[430,900,64,-60],[-160,-1010,60,-40],[230,-1010,70,-46]].filter(r=>r[2]);
+export const ROCKS=[[-160,470,34,-18],[170,455,30,-26],[-340,40+20,26,-30],[910,-440,66,-26],[-200,-330,0,0],[560,-560,52,-34],[-590,-590,56,-30],[-1010,300,80,-44],[1020,280,76,-50],[0,860,90,-60],[-420,880,60,-64],[430,900,64,-60],[-160,-1010,60,-40],[230,-1010,70,-46]].filter(r=>r[2]);
 export const raw=(x,z)=>{const far=hypot(x,z+60);let h=-104+n2(x,z)*15-88*ss(.80,.97,fold(x,z))-60*ss(1150,1500,far);
+ for(const o of[HARB,REACT]){const q=hypot(x-o.x,z-o.z);if(q<o.r+90)h=mix((o.floor??o.y)+n2(x*2,z*2)*.5,h,ss(o.r,o.r+90,q+9*sin(atan2(z-o.z,x-o.x)*5)))}
+ {const u=x-REACT.x,v=z-REACT.z;if(abs(u)<60&&abs(v)<150)h-=112*(1-ss(7,17,crack(u,v)))*(1-ss(118,140,abs(v)))}
  /* every dome stands on a rock with one or two steps in its cliff */
  let top=-999;for(const d of DOMES){const q=hypot(x-d.x,z-d.z),e=d.r+16;if(q>e+210)continue;const a=atan2(z-d.z,x-d.x),w=(sin(a*5+d.x)*7+sin(a*11+d.z)*4+sin(a*23)*2)*ss(e-6,e+30,q),o=q+w;let y;const s1=e+20,s2=s1+26+10*sin(a*3+d.x*.01),s3=s2+18,b=d.y-1.2;
   if(o<e)y=b;else if(o<s1)y=mix(b,b-30-6*sin(a*4),ss(e,s1,o));else{const y1=b-30-6*sin(a*4)-3*sin(o*.2);y=o<s2?y1:o<s3?mix(y1,b-66,ss(s2,s3,o)):mix(b-66,h,ss(s3+6,s3+90,o))}top=max(top,y)}

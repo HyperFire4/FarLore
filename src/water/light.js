@@ -8,6 +8,7 @@ import {DOMES,H,inFloor,HALL,TERR,GATE} from './land.js';
 import {LINES,FLOOR} from './rails.js';
 import * as Q from './parts.js';
 import {PARA} from './reef.js';
+import {LIT} from './taken.js';
 
 const N=1024,SPAN=1960,OFF=[0,-120];
 export const drawLight=()=>{const L=new Float32Array(N*N*3),k=N/SPAN,c=new T.Color();
@@ -20,7 +21,7 @@ export const drawLight=()=>{const L=new Float32Array(N*N*3),k=N/SPAN,c=new T.Col
  for(const l of LINES)for(const s of l.stops)for(let u=-20;u<=20;u+=8){const a=s.a+u/s.q,r=s.q-7;add(s.d.x+Math.sin(a)*r,s.d.z+Math.cos(a)*r,19,'#ffd48a',.55)}
  for(let z=HALL.z0;z<GATE.z;z+=16)for(const e of[-1,1])add(e*14,z,12,'#4fe4ff',.7);
  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;add(TERR.x+Math.sin(a)*56,TERR.z+Math.cos(a)*56,34,'#4fd8ff',.55)}
- add(0,GATE.z+14,60,'#8ff0ff',.8);
+ add(0,GATE.z+14,60,'#8ff0ff',.8);for(const[x,z,r,col,s]of LIT)add(x,z,r,col,s);
  const D=new Uint8Array(N*N*4);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i/k-SPAN/2+OFF[0],z=j/k-SPAN/2+OFF[1],o=j*N+i;let y=null;
   for(const d of DOMES){const u=x-d.x,v=z-d.z;if(u*u+v*v<(d.r+4)**2){y=d.y;if(!d.x&&!d.z&&u*u+v*v<5600){y=20;const w=1.5*(1-(u*u+v*v)/9000);L[o*3]=.25*w;L[o*3+1]=.9*w;L[o*3+2]=w;break}/* the canals shine on their banks */const e=d.canal(u,v),w=.62*Math.exp(-max(0,e)/4.2);if(e<40){L[o*3]+=.05*w;L[o*3+1]+=.72*w;L[o*3+2]+=w}break}}
