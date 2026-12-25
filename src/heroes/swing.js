@@ -65,23 +65,27 @@ export const wallPose=(q,o,h)=>{const n=WALL.n;local(Zv,WALL.f);local(Yv,u.set(n
 
 /* ---- aiming ----
    He finds his own hooks as long as the button is held. But when he looks clearly up or down at something in reach, a ring shows it, and
-   the next press throws both hooks right there: a wall, a roof, or the ground below, to be down in no time. With a level view he swings by
-   himself, except when he stands on a height, where he can aim any way */
-const AIM={ok:false,p:V(0,0,0),d:0,n:0},eye=V(0,0,0),dir=V(0,0,0),sx=V(0,0,0),sy=V(0,0,0),ray=V(0,0,0),SPREAD=[.025,.055,.09];let aimed=false;
-const reachable=(cam,dx,dy)=>{ray.copy(dir).addScaledVector(sx,dx).addScaledVector(sy,dy).normalize();
+   the next press throws both hooks right there: a wall, a roof, or the ground below, to be down in no time.
+   With a level view the small mark in the middle of the screen does the aiming: when it lies on something higher than he is, it turns gold,
+   the hooks go there and he swings towards it. When it lies on the street or in the sky it is pale and he picks the hooks himself */
+const AIM={ok:false,exact:false,level:false,p:V(0,0,0),d:0,n:0},eye=V(0,0,0),dir=V(0,0,0),sx=V(0,0,0),sy=V(0,0,0),ray=V(0,0,0),SPREAD=[.025,.055,.09];let aimed=false;
+const reachable=(dx,dy,level)=>{ray.copy(dir).addScaledVector(sx,dx).addScaledVector(sy,dy).normalize();
   /* from the eye, but only what lies beyond him */
   const t0=max(0,u.set(P.x,P.y+1.4,P.z).sub(eye).dot(ray)),R=RANGE(),x=eye.x+ray.x*t0,y=eye.y+ray.y*t0,z=eye.z+ray.z*t0;let d=castFar(x,y,z,ray.x,ray.y,ray.z,R);if(d===Infinity)d=cliff(x,y,z,ray.x,ray.y,ray.z,R);if(d===Infinity)return false;
   /* and then as the hook flies, from his own hands */
   w.set(x,y,z).addScaledVector(ray,d);u.set(P.x,P.y+1.4,P.z);ray.copy(w).sub(u);const l=ray.length();ray.divideScalar(l);const f=castFar(u.x,u.y,u.z,ray.x,ray.y,ray.z,l+.5),D=min(l,f);if(D<7||D>R)return false;
   AIM.p.copy(u).addScaledVector(ray,D);AIM.d=D;const W=WATER(AIM.p.x,AIM.p.z);if(AIM.p.y<W&&u.y>W){/* into the water: the ring lies on it */const k=(u.y-W)/(u.y-AIM.p.y);AIM.d=D*k;AIM.p.lerpVectors(u,AIM.p,k);if(AIM.d<7)return false}
-  /* the street he stands on is no target */const rise=AIM.p.y-P.y;return rise>4||rise<-3||AIM.high&&AIM.d>12};
-export const aimView=cam=>{const on=ST.mode==='play'&&!ST.open&&!P.gl&&!P.ride&&!P.sit&&!P.climb;AIM.n++;
-  if(!on)AIM.ok=false;else{cam.getWorldDirection(dir);cam.getWorldPosition(eye);if(AIM.n%8===1)AIM.high=P.gr&&!P.swim&&P.y-H(P.x,P.z)>3.5;if(dir.y<.13&&dir.y>-.25&&!AIM.high)AIM.ok=false;else if(AIM.n%2){if(AIM.n%12===1)lookRound(P.x,P.y,P.z,RANGE()+8);
+  /* the street he stands on is no target */const rise=AIM.p.y-P.y;return level?rise>(P.gr?2.2:1.5):rise>4||rise<-3||AIM.high&&AIM.d>12};
+export const aimView=cam=>{const on=ST.mode==='play'&&!ST.open&&!P.dive&&!P.sea&&!P.ride&&!P.sit&&!P.climb;AIM.n++;
+  if(!on)AIM.ok=false;else{cam.getWorldDirection(dir);cam.getWorldPosition(eye);if(AIM.n%8===1)AIM.high=P.gr&&!P.swim&&P.y-H(P.x,P.z)>3.5;if(AIM.n%2){if(AIM.n%12===1)lookRound(P.x,P.y,P.z,RANGE()+8);
+    const level=dir.y<.13&&dir.y>-.25&&!AIM.high;if(level!==AIM.level){AIM.level=level;AIM.ok=false}
     /* straight ahead first; when that is empty air, a little round about */
-    let ok=reachable(cam,0,0);if(!ok&&AIM.n%4===1){sx.set(-dir.z,0,dir.x).normalize();sy.crossVectors(sx,dir);for(const r of SPREAD){for(let i=0;i<6&&!ok;i++)ok=reachable(cam,cos(i*PI/3)*r,sin(i*PI/3)*r);if(ok)break}AIM.ok=ok}else if(ok)AIM.ok=true}}
-  mark.visible=AIM.ok&&!ST.cine;if(mark.visible){mark.position.copy(AIM.p);mark.quaternion.copy(cam.quaternion);mark.scale.setScalar(eye.distanceTo(AIM.p)*.03*cam.fov/56)}};
-/* both hooks to the ring, a hand's width apart */
-const throwAimed=()=>{if(!AIM.ok||!aimed)return false;const q=AIM.p,land=q.y<P.y+1&&(abs(floorY(q.x,q.z,q.y+.8,.2)-q.y)<.8||abs(WATER(q.x,q.z)-q.y)<.3);const l=hypot(dir.x,dir.z)||1;for(const r of SW.ropes){r.st='fly';r.low=AIM.p.y<P.y+4;r.land=land;r.fast=q.y<P.y-6;r.a.copy(AIM.p);r.a.x+=dir.z/l*.3*r.side;r.a.z-=dir.x/l*.3*r.side;r.d=AIM.d;r.t=0;r.aim=true}return true};
+    let ok=AIM.exact=reachable(0,0,level);if(level)AIM.ok=ok;else if(!ok&&AIM.n%4===1){sx.set(-dir.z,0,dir.x).normalize();sy.crossVectors(sx,dir);for(const r of SPREAD){for(let i=0;i<6&&!ok;i++)ok=reachable(cos(i*PI/3)*r,sin(i*PI/3)*r);if(ok)break}AIM.ok=ok}else if(ok)AIM.ok=true}}
+  /* the mark is gold only when they land right under it, not at a spot beside it that the ring has found */
+  const gold=AIM.ok&&AIM.exact;if(gold!==AIM.told)ST.onAim?.(AIM.told=gold);
+  mark.visible=AIM.ok&&!AIM.level&&!ST.cine;if(mark.visible){mark.position.copy(AIM.p);mark.quaternion.copy(cam.quaternion);mark.scale.setScalar(eye.distanceTo(AIM.p)*.03*cam.fov/56)}};
+/* both hooks to where he aims, a hand's width apart. With a level view it is an ordinary swing that begins there */
+const throwAimed=()=>{if(!AIM.ok||!aimed)return false;const q=AIM.p,zip=!AIM.level,land=zip&&q.y<P.y+1&&(abs(floorY(q.x,q.z,q.y+.8,.2)-q.y)<.8||abs(WATER(q.x,q.z)-q.y)<.3);const l=hypot(dir.x,dir.z)||1;for(const r of SW.ropes){r.st='fly';r.low=!zip||AIM.p.y<P.y+4;r.land=land;r.fast=q.y<P.y-6;r.a.copy(AIM.p);r.a.x+=dir.z/l*.3*r.side;r.a.z-=dir.x/l*.3*r.side;r.d=AIM.d;r.t=0;r.aim=zip}return true};
 
 /* which way he wants to go: where the camera looks, bent by the stick */
 const heading=(mx,mz,m)=>m>.05?atan2(mx,mz):atan2(-sin(ST.yaw),-cos(ST.yaw));
@@ -150,7 +154,7 @@ const cable=new T.Mesh(g,new T.MeshBasicMaterial({color:'#14141f',side:T.DoubleS
 const hookM=(()=>{const mk=t=>{const L=[new T.CylinderGeometry(.09+t,.09+t,1.1,6).translate(0,-.45,0),new T.ConeGeometry(.15+t,.5+t*2,6).translate(0,.3,0)];for(let i=0;i<3;i++){const q=i/3*PI*2,P=[[.42,.04],[.3,.26],[-.02,.47],[-.3,.52],[-.5,.47]].map(([y,r])=>V(sin(q)*r,y-.35,cos(q)*r));L.push(new T.TubeGeometry(new T.CatmullRomCurve3(P),6,.075+t,5))}return mergeGeometries(L)};return[mk(0),mk(.05)]})();
 const hooks=[0,1].map(()=>{const m=new T.Mesh(hookM[0],new T.MeshBasicMaterial({color:'#a9b3c1'}));m.add(new T.Mesh(hookM[1],new T.MeshBasicMaterial({color:'#14141f',side:T.BackSide})));m.visible=false;return m});
 /* the ring that shows where the next hook would land: gold, with an ink line on both sides */
-const mark=new T.Group();for(const[a,b,c]of[[.72,1.22,'#14141f'],[.84,1.1,'#ffd34d'],[0,.26,'#14141f'],[0,.17,'#ffd34d']]){const m=new T.Mesh(a?new T.RingGeometry(a,b,28):new T.CircleGeometry(b,14),new T.MeshBasicMaterial({color:c,depthTest:false,depthWrite:false,transparent:true,fog:false}));m.renderOrder=20+mark.children.length;mark.add(m)}mark.visible=false;
+const mark=new T.Group();for(const[a,b,c]of[[.72,1.22,'#14141f'],[.84,1.1,'#ffd34d']]){const m=new T.Mesh(new T.RingGeometry(a,b,28),new T.MeshBasicMaterial({color:c,depthTest:false,depthWrite:false,transparent:true,fog:false}));m.renderOrder=20+mark.children.length;mark.add(m)}mark.visible=false;
 export const ropeParts=[cable,...hooks,mark];
 const muz=V(0,0,0),tip=V(0,0,0),side=V(0,0,0),view=V(0,0,0),pt=V(0,0,0);
 /* where the barrel of a gun ends, in the world */

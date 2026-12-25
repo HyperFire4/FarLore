@@ -8,10 +8,10 @@ let G=null,tab='places';
 const toast=(t,ms=2600)=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)};
 
 /* ---- moving between home and play ---- */
-const hint=()=>{const able=G.heroNow().ability;$('hint').textContent=able?coarse?'Hold Swing to fly on your ropes, let go to leap. Look up or down to aim them. Jump twice to glide, then hold Dive.':'Hold F or the right mouse button to swing, let go to leap. Look up or down to aim. While gliding, hold Shift to dive.':coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
+const hint=()=>{const able=G.heroNow().ability;$('hint').textContent=able?coarse?'Hold Swing to fly on your ropes, let go to leap. The dot turns gold where they will land. Jump twice to glide, then hold Dive.':'Hold F or the right mouse button to swing, let go to leap. The dot turns gold where your hooks will land. While gliding, hold Shift to dive.':coarse?'Left thumb walks, right thumb looks. Jump twice to glide.':'W A S D to run, drag to look, Space to jump. Space again in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
 async function play(spot){if(!G)return;const was=ST.mode;if(was==='travel')return;close();const go=G.play(spot);B.add('play');document.activeElement?.blur();await go;if(ST.mode!=='play'){B.remove('play');return}if(was!=='play')hint();announce();sync()}
 function home(){close();G.goHome();B.remove('play','nohud');labels();announce();$('bPlay').focus({preventScroll:true})}
-function hero(){const n=G.heroNow();for(const b of all('#heroes button'))b.setAttribute('aria-pressed',b.dataset.id===n.id);const a=$('able');a.hidden=!n.ability;if(n.ability)a.textContent=n.ability;announce()}
+function hero(){const n=G.heroNow();for(const b of all('#heroes button'))b.setAttribute('aria-pressed',b.dataset.id===n.id);const a=$('able');a.hidden=!n.ability;if(n.ability)a.textContent=n.ability;$('aim').hidden=!n.ability;announce()}
 function labels(){const s=!!G.saved();$('bPlay').textContent=s?'Continue':'Play';$('bFresh').hidden=!s}
 
 /* ---- the menu ---- */
@@ -62,7 +62,7 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   $('hTime').onclick=e=>{G.nextTime();e.currentTarget.blur()};$('hView').onclick=e=>{G.toggleView();e.currentTarget.blur()};
   for(const h of G.HEROES){const b=document.createElement('button'),i=new Image(),n=document.createElement('b'),t=document.createElement('span');b.dataset.id=h.id;i.loading='lazy';i.alt='';i.width=400;i.height=440;i.src=`./heroes/${h.id}.webp`;n.textContent=h.name;t.textContent=h.text;b.append(i,n,t);b.onclick=()=>choose(h);$('heroes').append(b)}
   ST.onHero=hero;ST.onNoHook=()=>toast('Nothing for your hooks to grab here. Try near houses, trees or cliffs.');
-  ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n;$('sit').textContent=G.canDive()?'Dive':'Sit'};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
+  ST.onAim=on=>$('aim').classList.toggle('on',on);ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n;$('sit').textContent=G.canDive()?'Dive':'Sit'};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
   for(const g of groups()){const h=document.createElement('h3');h.textContent=g.title;$('spots').append(h,...g.list.map(i=>{const s=G.SPOT[i],b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}))}
   /* the loading screen between regions */
   ST.onTravel=o=>{const e=$('travel');if(o.on){e.style.setProperty('--tint',o.tint);$('tName').textContent=o.title;B.remove('open');e.hidden=false;void e.offsetWidth;e.classList.add('on');announce()}if(o.text)$('tText').textContent=o.text;if(o.p!==undefined)$('tBar').style.transform=`scaleX(${Math.max(.03,o.p)})`;if(o.on===false){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},500);if(o.failed)toast('That place did not load. Check your connection and try again.');announce();sync()}};
