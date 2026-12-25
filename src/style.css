@@ -130,6 +130,7 @@ input[type=range]{width:100%;accent-color:var(--roof);height:30px}input[type=che
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;animation:none!important}}
 
 /* going to another region. The ring is moved by the browser itself, so it keeps turning while the place is built */
+#spots .land.land{background:var(--tint);color:var(--paper);border-left-width:3px;border-left-color:var(--ink);font:400 20px/1.1 "Lilita One",serif;text-shadow:0 2px 0 var(--ink);text-align:center}#spots .land.land:hover,#spots .land.land:focus-visible{outline:4px solid var(--gold);outline-offset:-7px}
 #spots h3{grid-column:1/-1;margin:10px 0 -4px;font:400 22px/1 "Lilita One",serif}
 #travel{--tint:#d8421a;position:fixed;inset:0;z-index:20;background:var(--tint);color:var(--paper);display:grid;grid-template-columns:auto minmax(0,560px);place-content:center;align-items:center;gap:clamp(20px,5vw,72px);padding:30px;clip-path:polygon(0 0,0 0,0 100%,0 100%);transition:clip-path .4s cubic-bezier(.6,0,.3,1)}
 #travel.on{clip-path:polygon(0 0,130% 0,100% 100%,0 100%)}

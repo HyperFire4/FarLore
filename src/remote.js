@@ -9,7 +9,7 @@ let conn=null,peer=null,relay=null,relayFrom=null,relayAt=-1e9,directAt=0,lastIn
 const direct=()=>!!conn?.open;
 const send=m=>{try{if(direct())conn.send(m);else if(on)relay?.send({...m,to:relayFrom})}catch(e){}};
 const drop=()=>{hold('phone',false);dives.delete('phone');phone.mx=phone.mz=0;phone.run=false};
-const hello=()=>({t:'hello',mode:ST.mode,spots:hooks.spots?.()??[],groups:hooks.groups?.()??[],place:ST.place,heroes:hooks.heroes?.()??[]});
+const hello=()=>({t:'hello',mode:ST.mode,spots:hooks.spots?.()??[],groups:hooks.groups?.()??[],lands:hooks.lands?.()??[],place:ST.place,heroes:hooks.heroes?.()??[]});
 function status(v){if(v===on)return;on=v;if(!v)drop();for(const e of document.querySelectorAll('[data-link]')){e.textContent=v?'Phone connected':'Waiting for your phone';e.classList.toggle('ok',v)}hooks.toast?.(v?'Phone connected':'Phone disconnected')}
 
 function receive(d,via){

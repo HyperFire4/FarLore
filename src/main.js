@@ -17,7 +17,7 @@ function labels(){const s=!!G.saved();$('bPlay').textContent=s?'Continue':'Play'
 
 /* ---- the menu ---- */
 let back=null;
-function open(t=tab){if(!G)return;tab=t;if($('sheetBg').hidden)back=document.activeElement;ST.open=true;$('sheetBg').hidden=false;$('sheetF').hidden=ST.mode!=='play';
+function open(t=tab){if(!G)return;tab=t;spots();if($('sheetBg').hidden)back=document.activeElement;ST.open=true;$('sheetBg').hidden=false;$('sheetF').hidden=ST.mode!=='play';
   for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const p of all('.pane'))p.classList.toggle('on',p.dataset.pane===t);sync();document.querySelector(`[data-tab=${t}]`).focus({preventScroll:true})}
 function close(){ST.open=false;$('sheetBg').hidden=true;if(ST.mode!=='play'&&back?.isConnected)back.focus({preventScroll:true});back=null}
 all('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open));all('[data-tab]').forEach(b=>b.onclick=()=>open(b.dataset.tab));
@@ -42,11 +42,16 @@ act.press=()=>{const e=document.activeElement;if(items().includes(e))e.click();e
 addEventListener('keydown',e=>{if(!G||(ST.mode==='play'&&!ST.open)||e.target.type==='range')return;const d={ArrowDown:1,ArrowUp:-1,...(ST.open?{}:{ArrowRight:1,ArrowLeft:-1})}[e.code];if(d){e.preventDefault();act.move(d)}
   if(e.code==='Tab')B.add('keys');if(e.code==='Tab'&&ST.open){const l=items(),i=l.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===l.length-1){e.preventDefault();l[e.shiftKey?l.length-1:0].focus()}}});
 
-/* every place, sorted by where it is. The menu and the phone show the same list */
-const groups=()=>['town','wild','flame','giants','water'].map(id=>({title:id==='wild'?'Spirit Forest and Great Lake':REGIONS[id].title,list:G.SPOT.map((s,i)=>i).filter(i=>(G.SPOT[i][7]??G.SPOT[i][5])===id)}));
+/* the Places menu: every spot of the place the hero is in, and only the names of the others, which lead to their first spot.
+   The menu and the phone show the same */
+const spotsOf=(id,part)=>G.SPOT.map((s,i)=>i).filter(i=>G.SPOT[i][5]===id&&G.SPOT[i][7]===part);
+const lands=()=>Object.keys(REGIONS).filter(id=>id!==G.here()).map(id=>({title:REGIONS[id].title,tint:REGIONS[id].tint,i:spotsOf(id)[0]})).filter(l=>l.i!==undefined);
+const groups=()=>{const id=G.here(),r=REGIONS[id];return[{title:'You are here: '+r.title,list:spotsOf(id)},...Object.entries(r.parts??{}).map(([p,title])=>({title,list:spotsOf(id,p)}))]};
+function spots(){const head=t=>{const h=document.createElement('h3');h.textContent=t;return h},button=(i,t)=>{const s=G.SPOT[i],b=document.createElement('button');b.textContent=t??s[0];b.onclick=()=>play(s);return b};
+  $('spots').replaceChildren(head('Other kingdoms'),...lands().map(l=>{const b=button(l.i,l.title);b.className='land';b.style.setProperty('--tint',l.tint);return b}),...groups().flatMap(g=>[head(g.title),...g.list.map(i=>button(i))]));document.querySelector('[data-pane=places]').scrollTop=0}
 
 initInput();
-initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],groups:()=>G?groups():[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)},
+initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],groups:()=>G?groups():[],lands:()=>G?lands():[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)},
   heroes:()=>G?G.HEROES.map(h=>({name:h.name,on:h===G.heroNow()})):[],hero:i=>{const h=G?.HEROES[i];if(h)choose(h)},ability:()=>G?.heroNow().ability,dive:()=>ST.mode==='play'&&!!G?.canDive()});
 
 /* choosing a character: his own files are fetched the first time */
@@ -64,7 +69,6 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   for(const h of G.HEROES){const b=document.createElement('button'),i=new Image(),n=document.createElement('b'),t=document.createElement('span');b.dataset.id=h.id;i.loading='lazy';i.alt='';i.width=400;i.height=440;i.src=`./heroes/${h.id}.webp`;n.textContent=h.name;t.textContent=h.text;b.append(i,n,t);b.onclick=()=>choose(h);$('heroes').append(b)}
   ST.onHero=hero;ST.onNoHook=()=>toast('Nothing for your hooks to grab here. Try near houses, trees or cliffs.');
   ST.onAim=on=>$('aim').classList.toggle('on',on);ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n;$('sit').textContent=G.canDive()?'Dive':'Sit'};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
-  for(const g of groups()){const h=document.createElement('h3');h.textContent=g.title;$('spots').append(h,...g.list.map(i=>{const s=G.SPOT[i],b=document.createElement('button');b.textContent=s[0];b.onclick=()=>play(s);return b}))}
   /* the loading screen between regions */
   ST.onTravel=o=>{const e=$('travel');if(o.on){e.style.setProperty('--tint',o.tint);$('tName').textContent=o.title;B.remove('open');e.hidden=false;void e.offsetWidth;e.classList.add('on');announce()}if(o.text)$('tText').textContent=o.text;if(o.p!==undefined)$('tBar').style.transform=`scaleX(${Math.max(.03,o.p)})`;if(o.on===false){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},500);if(o.failed)toast('That place did not load. Check your connection and try again.');announce();sync()}};
   /* the first dive of a visit, the first ride */let dived=false,rode=false,stopped=false;ST.onSea=()=>{if(dived)return;dived=true;toast(coarse?'You breathe here. Swim where you look. Hold Jump to rise, Dive to sink.':'You breathe here. W swims where you look, Space rises, E sinks, Shift is fast, F dashes.',5200)};

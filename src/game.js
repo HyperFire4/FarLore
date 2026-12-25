@@ -61,6 +61,8 @@ export const play=spot=>{
   if(ST.mode!=='play'){stopShots();const s=saved();setTime(s?.tod??0);if(!spot&&s){warp(s.x,s.z,s.a-Math.PI,s.y);ST.pitch=.06}else if(!spot)spot=SPOT[0]}
   if(spot){warp(spot[1],spot[2],spot[3],spot[4]);ST.pitch=spot[6]??(spot===SPOT[0]?.06:-.03)}
   ST.mode='play';settleQuality()};
+/* the place the hero is in, or on the home screen the one where he will go on playing */
+export const here=()=>ST.mode==='play'?A.id:ST.going??saved()?.r??A.id;
 const save=()=>{if(ST.mode==='play'&&P.gr)store.set('place',{r:A.id,x:P.x,y:P.y,z:P.z,a:P.a,tod:ST.auto?'auto':ST.tod})};
 setInterval(save,3000);addEventListener('pagehide',save);
 

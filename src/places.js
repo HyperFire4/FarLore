@@ -2,9 +2,11 @@
    Each: name, x, z, facing, height (optional), region */
 const PI=Math.PI;
 /* kinds: the kinds of surface (see world/ink.js) that a place shows. A new kind in a place must be added here, or it is painted plain.
-   sea: under water. bloom: drawn with real glow */
+   sea: under water. bloom: drawn with real glow.
+   parts: second headings inside one place, for the spots that name them in their eighth field.
+   The Places menu and the phone read this list: a new place shows up in both, in this order, once its spots are in SPOT (game.js) */
 export const REGIONS={
-  town:{title:'Town of the great trees',tint:'#0f7a5a',kinds:[0,1,2,3,4,5,6,8,10,11,21,22,23,24,25,26,27,28,29,30,32],lines:['Folding up the volcano','Hanging the lanterns','Opening the forest gate']},
+  town:{title:'Town of the great trees',parts:{wild:'Spirit Forest and Great Lake'},tint:'#0f7a5a',kinds:[0,1,2,3,4,5,6,8,10,11,21,22,23,24,25,26,27,28,29,30,32],lines:['Folding up the volcano','Hanging the lanterns','Opening the forest gate']},
   flame:{title:'Flame Kingdom',tint:'#d8421a',kinds:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,19,20]},
   giants:{title:'City of the Giants',tint:'#4f6b62',kinds:[0,2,3,5,8,10,11,25,33,34,35,36,37,38,39,40],lines:['Crossing the gorge','Pushing at the doors','Letting in the light']},
   water:{title:'Water Kingdom',tint:'#0b7fa6',sea:true,bloom:true,kinds:[0,2,5,8,10,11,16,41,42,43,44,45,46,47,48,49,50,51,52,53,55,56],lines:['Going down into the blue','Waking the crystals','Opening the gate of the tides']},
