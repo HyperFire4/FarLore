@@ -2,6 +2,7 @@
 import './palette.js';
 import './land.js';
 import './ink.js';
+import './early.js';
 import './kit.js';
 import './solids.js';
 import './blocks.js';

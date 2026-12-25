@@ -1,7 +1,7 @@
 /* Creatures that bend on the graphics card: a dragon follows its flight path, a bird beats its wings.
    Each needs one drawing and one outline, whatever it does, so they cost very little */
 import * as T from 'three';
-import {mat,inkM,ramp,U} from '../world/ink.js';
+import {mat,inkM,ramp,U,wear,kindsOf} from '../world/ink.js';
 
 export const NS=48,DLEN=46;
 const DRAGON=`attribute vec3 aux;uniform vec3 uC[${NS}];uniform vec3 uN[${NS}];uniform float uK,uJaw,uTm,uPh;
@@ -22,12 +22,12 @@ void deform(inout vec3 p,inout vec3 n){float w=aux.x;
  if(aux.z>.5){float sd=sign(p.x),d=max(0.,abs(p.x)-uWg.x),k=smoothstep(uWg.y*.7,uWg.y*1.35,d),a=wg.x*smoothstep(0.,uWg.x*.8,d),b=a+wg.y*k,o=max(0.,d-uWg.y);
   vec2 q=vec2(cos(a),sin(a))*(d-o)+vec2(cos(b),sin(b))*o;float y=p.y-uWg.z;p.x=sd*(min(abs(p.x),uWg.x)+q.x-sin(b)*y);p.y=uWg.z+q.y+cos(b)*y;float nx=n.x*sd;n.x=sd*(nx*cos(b)-n.y*sin(b));n.y=nx*sin(b)+n.y*cos(b);}}
 `;
-const make=(code,uni)=>{const id=code===DRAGON?'dragon':'bird';
+const make=(code,uni,...shapes)=>{const id=code===DRAGON?'dragon':'bird';
  const a=new T.MeshToonMaterial({gradientMap:ramp,vertexColors:true,side:T.DoubleSide});a.onBeforeCompile=s=>{mat.onBeforeCompile(s);Object.assign(s.uniforms,uni);s.vertexShader=code+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 pD=position,objectNormal=normal;deform(pD,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=pD;').replace('vec4(position,1.);wn=normal;','vec4(pD,1.);wn=objectNormal;').replace('mat3(instanceMatrix)*normal','mat3(instanceMatrix)*objectNormal')};a.customProgramCacheKey=()=>'live-'+id;
  const b=new T.MeshBasicMaterial({side:T.BackSide});b.color=inkM.color;b.onBeforeCompile=s=>{inkM.onBeforeCompile(s);Object.assign(s.uniforms,uni);s.vertexShader=code+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,nD=normal;deform(transformed,nD);').replace('vec3 nn=normal;','vec3 nn=nD;')};b.customProgramCacheKey=()=>'live-ink-'+id;
- return[a,b]};
+ return[wear(a,kindsOf(...shapes)),wear(b)]};
 const v3=n=>Array.from({length:n},()=>new T.Vector3());
 /* g, lo: near and far shape */
-export const dragonMesh=(g,lo,k,ph)=>{const u={uC:{value:v3(NS)},uN:{value:v3(NS)},uK:{value:k},uJaw:{value:0},uTm:U.time,uPh:{value:ph}},[a,b]=make(DRAGON,u),G=new T.Group(),near=[new T.Mesh(g,a),new T.Mesh(g,b)],far=[new T.Mesh(lo,a),new T.Mesh(lo,b)];for(const m of[...near,...far]){m.frustumCulled=false;G.add(m)}return{G,u,near,far}};
+export const dragonMesh=(g,lo,k,ph)=>{const u={uC:{value:v3(NS)},uN:{value:v3(NS)},uK:{value:k},uJaw:{value:0},uTm:U.time,uPh:{value:ph}},[a,b]=make(DRAGON,u,g,lo),G=new T.Group(),near=[new T.Mesh(g,a),new T.Mesh(g,b)],far=[new T.Mesh(lo,a),new T.Mesh(lo,b)];for(const m of[...near,...far]){m.frustumCulled=false;G.add(m)}return{G,u,near,far}};
 /* a group of birds with one shape. wing: [shoulder, wrist, height, flutter speed] */
-export const birdMesh=(g,n,wing)=>{g=g.clone();const wg=new T.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);g.setAttribute('wg',wg);const[a,b]=make(BIRD,{uWg:{value:new T.Vector4(...wing)},uTm:U.time}),A=new T.InstancedMesh(g,a,n),B=new T.InstancedMesh(g,b,n);B.instanceMatrix=A.instanceMatrix;A.instanceMatrix.setUsage(T.DynamicDrawUsage);A.frustumCulled=B.frustumCulled=false;return{A,B,wg}};
+export const birdMesh=(g,n,wing)=>{g=g.clone();const wg=new T.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);g.setAttribute('wg',wg);const[a,b]=make(BIRD,{uWg:{value:new T.Vector4(...wing)},uTm:U.time},g),A=new T.InstancedMesh(g,a,n),B=new T.InstancedMesh(g,b,n);B.instanceMatrix=A.instanceMatrix;A.instanceMatrix.setUsage(T.DynamicDrawUsage);A.frustumCulled=B.frustumCulled=false;return{A,B,wg}};

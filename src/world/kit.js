@@ -4,22 +4,23 @@ import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUt
 import {ST} from './state.js';
 import {PI,sin,cos,min,max,abs,hypot,sqrt,mix,rnd,rr,V} from './palette.js';
 import {S,cam,mat,inkM} from './ink.js';
+import {weld,loose} from './fast.js';
 
 /* ------- kit ------- */
 ST.bin=[];const C=(h,j=0)=>{const c=new T.Color(h);if(j)c.offsetHSL(rr(-j,j)*.25,rr(-j,j)*.5,rr(-j,j)*.5);return c};
 const M4=(x,y,z,s=[1,1,1],r=[0,0,0])=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(...r,'YXZ')),V(...s));
-ST.base=new T.Matrix4();const tag=(g,c,k)=>{const n=g.attributes.position.count,a=new Float32Array(n*3),b=new Float32Array(n).fill(k);for(let i=0;i<n;i++)a.set([c.r,c.g,c.b],i*3);g.setAttribute('color',new T.BufferAttribute(a,3));g.setAttribute('kind',new T.BufferAttribute(b,1));return g};
-const put=(g,c,k,m=new T.Matrix4())=>{const sheet=/^(Plane|Shape|Circle|Ring)Geo/.test(g.type);g=g.index?g.toNonIndexed():g.clone();for(const a of Object.keys(g.attributes))if(!['position','normal','uv'].includes(a))g.deleteAttribute(a);g.applyMatrix4(m).applyMatrix4(ST.base);if(import.meta.env.DEV)globalThis.AUD?.part(g,k);tag(g,c.isColor?c:C(c),k);g.soft=ST.soft||k===6;g.sheet=sheet;g.wet=k===6||k===5&&sheet||ST.noInk;ST.bin.push(g)};
+ST.base=new T.Matrix4();const tag=(g,c,k)=>{const n=g.attributes.position.count,a=new Float32Array(n*3),b=new Float32Array(n).fill(k);const{r,g:e,b:l}=c;for(let i=0;i<n*3;i+=3){a[i]=r;a[i+1]=e;a[i+2]=l}g.setAttribute('color',new T.BufferAttribute(a,3));g.setAttribute('kind',new T.BufferAttribute(b,1));return g};
+const put=(g,c,k,m=new T.Matrix4())=>{const sheet=/^(Plane|Shape|Circle|Ring)Geo/.test(g.type);const q=loose(g,m,ST.base);if(q)g=q;else{g=g.index?g.toNonIndexed():g.clone();for(const a of Object.keys(g.attributes))if(!['position','normal','uv'].includes(a))g.deleteAttribute(a);g.applyMatrix4(m).applyMatrix4(ST.base)}if(import.meta.env.DEV)globalThis.AUD?.part(g,k);tag(g,c.isColor?c:C(c),k);g.soft=ST.soft||k===6;g.sheet=sheet;g.wet=k===6||k===5&&sheet||ST.noInk;ST.bin.push(g)};
 /* ink outline shells. solids: the whole surface, pushed outward along its normals.
    flat sheets (leaves, fins, sails, flags): only a thin strip along their edges, seen from both sides,
    so they never turn black from behind. strips carry normals of length 2 (outer side) or 0 (inner side). water and window panes get none. */
 const inkShell=list=>{const pos=[],nor=[],idx=[];
  const solid=list.filter(g=>!g.sheet&&!g.wet);
  if(solid.length){let n=0;for(const g of solid)n+=g.attributes.position.array.length;const a=new Float32Array(n);n=0;for(const g of solid){a.set(g.attributes.position.array,n);n+=g.attributes.position.array.length}
-  let h=new T.BufferGeometry();h.setAttribute('position',new T.BufferAttribute(a,3));h=mergeVertices(h,1e-3);h.computeVertexNormals();if(solid.length===list.length)return h;
+  const h=weld(a);if(solid.length===list.length)return h;
   for(const v of h.attributes.position.array)pos.push(v);for(const v of h.attributes.normal.array)nor.push(v);for(const v of h.index.array)idx.push(v)}
- for(const g of list){if(!g.sheet||g.wet)continue;let h=new T.BufferGeometry();h.setAttribute('position',g.attributes.position.clone());h=mergeVertices(h,1e-3);const p=h.attributes.position,I=h.index.array,E=new Map(),o=pos.length/3,N=[...Array(p.count)].map(()=>V(0,0,0)),A=V(),B=V(),D=V();
-  for(let i=0;i<I.length;i+=3)for(let j=0;j<3;j++){const a=I[i+j],b=I[i+(j+1)%3],k=a<b?a+'_'+b:b+'_'+a;E.has(k)?E.set(k,null):E.set(k,[a,b,I[i+(j+2)%3]])}
+ for(const g of list){if(!g.sheet||g.wet)continue;const h=weld(g.attributes.position.array,false),p=h.attributes.position,I=h.index.array,E=new Map(),o=pos.length/3,N=[...Array(p.count)].map(()=>V(0,0,0)),A=V(),B=V(),D=V();
+  for(let i=0;i<I.length;i+=3)for(let j=0;j<3;j++){const a=I[i+j],b=I[i+(j+1)%3],k=a<b?a*p.count+b:b*p.count+a;E.has(k)?E.set(k,null):E.set(k,[a,b,I[i+(j+2)%3]])}
   for(const e of E.values()){if(!e)continue;A.fromBufferAttribute(p,e[0]);B.fromBufferAttribute(p,e[1]).sub(A).normalize();D.fromBufferAttribute(p,e[2]).sub(A);D.addScaledVector(B,-D.dot(B)).normalize().negate();N[e[0]].add(D);N[e[1]].add(D)}
   for(const v of N)if(v.lengthSq()>1e-6)v.setLength(2);let q=o;
   for(const e of E.values()){if(!e)continue;for(const i of[e[0],e[1]])for(const m of[0,1]){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(N[i].x*m,N[i].y*m,N[i].z*m)}idx.push(q,q+1,q+2,q+2,q+1,q+3,q,q+2,q+1,q+2,q+3,q+1);q+=4}}

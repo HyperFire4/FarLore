@@ -9,7 +9,7 @@ import {finishBodies,finishLeaves,prebuild} from '../world/collide.js';
 import {begin,finish} from '../world/region.js';
 import {finishFlocks} from '../forest/flock.js';
 import {U} from '../world/ink.js';
-import {WATER as PLACES} from '../places.js';
+import {WATER as PLACES,REGIONS} from '../places.js';
 import * as L from './land.js';
 import * as B from './base.js';
 import {gate} from './gate.js';
@@ -42,7 +42,7 @@ export const STEPS=[
  ['Opening the gate',()=>{finishFlocks();finishVars();finishBodies();finishLeaves()}],
  ['Opening the gate',()=>finish({id:'water',title:'Water Kingdom',land:{H:L.H,paved:L.paved,WATER:L.WATER},times:TIMES,look:LOOK,spots:PLACES,arrive:PLACES[0],ground:(x,z)=>L.H(x,z),name,lampI:0,portals:[{...L.PORTAL,to:'town'}],
   letters:{at:[0,590,0,88],swim:true,far:150,foot:62,s:3.7,from:[-6,7.5,-14],look:[-5.5,5.4,20],tall:{s:2.55,foot:62,from:[-1.6,6,-16],look:[-1.6,4.4,20]}},
-  sight:3200,reach:100,cast:200,bloom:1,ceil:L.TOPY-24,sea:L.sea,onSkin:B.onSkin,
+  sight:3200,reach:100,cast:200,bloom:REGIONS.water.bloom,ceil:L.TOPY-24,sea:L.sea,onSkin:B.onSkin,
   bound:p=>{const q=hypot(p.x,p.z);if(q>1330){p.x*=1330/q;p.z*=1330/q}},
   flow,ride:(dt,m)=>{stepOut(m);return true},rideName:trainName,leave:leaveTrain,carry:(dt,cp)=>moveTrains(dt,cp),
   update:(dt,cp)=>{B.moveBase(cp);moveSea(dt,cp);PA.movePalace(dt);moveSights();moveLife(dt,cp)}})],

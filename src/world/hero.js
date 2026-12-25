@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ST} from './state.js';
 import {PI,sin,cos,abs,min,max,hypot,floor,atan2,mix,ss,rnd,rr,V,now} from './palette.js';
 import {TAU} from './land.js';
-import {S,ramp,U,mat,inkM} from './ink.js';
+import {S,ramp,U,mat,inkM,wear,kindsOf} from './ink.js';
 import {inkShell,C,M4,put,flat,tube} from './kit.js';
 import {WD} from './blocks.js';
 
@@ -139,9 +139,10 @@ const faceTex=shut=>{const c=document.createElement('canvas');c.width=640;c.heig
 const BONES=BN.map((n,i)=>{const b=new T.Bone();b.name=n;return b});BONES.forEach((b,i)=>{const p=PAR[i];if(p<0){b.position.copy(BP[i]);b.quaternion.copy(BQ[i])}else{const iq=BQ[p].clone().invert();b.position.copy(BP[i]).sub(BP[p]).applyQuaternion(iq);b.quaternion.copy(iq.multiply(BQ[i]));BONES[p].add(b)}});
 const rigG=new T.Group();rigG.add(BONES[0]);hero.add(rigG);rigG.updateMatrixWorld(true);const SK=new T.Skeleton(BONES);
 const skin=(g,m)=>{const s=new T.SkinnedMesh(g,m);s.frustumCulled=false;rigG.add(s);s.bind(SK,new T.Matrix4());return s};
-const inkH=inkM.clone();inkH.color=now.ink;U.wh={value:2};inkH.onBeforeCompile=s=>{inkM.onBeforeCompile(s);s.uniforms.uW=U.wh};inkH.customProgramCacheKey=()=>'heroink';
+const inkH=inkM.clone();inkH.color=now.ink;U.wh={value:2};inkH.onBeforeCompile=s=>{inkM.onBeforeCompile(s);s.uniforms.uW=U.wh};inkH.customProgramCacheKey=()=>'heroink';wear(inkH);
 const buf=(B,hu)=>{const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',B.p,3);f('normal',hu?B.h:B.n,3);if(!hu){f('color',B.c,3);f('kind',B.k,1);f('uv',new Array(B.p.length/3*2).fill(-10),2)}g.setAttribute('skinIndex',new T.Uint16BufferAttribute(B.si,4));f('skinWeight',B.sw,4);return g};
-const bodyM=[skin(buf(BODY),mat),skin(buf(BODY,1),inkH)],headM=[skin(buf(HEAD),mat),skin(buf(HEAD,1),inkH)];
+const gB=buf(BODY),gH=buf(HEAD),skinM=mat.clone();skinM.onBeforeCompile=mat.onBeforeCompile;wear(skinM,kindsOf(gB,gH));
+const bodyM=[skin(gB,skinM),skin(buf(BODY,1),inkH)],headM=[skin(gH,skinM),skin(buf(HEAD,1),inkH)];
 {const p=faceG.attributes.position,n=p.count,uv=[],si=[],sw=[];for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);uv.push(z<-1.5?.02:.5+x/20,z<-1.5?.98:(y-157)/30);si.push(bi('Head'),0,0,0);sw.push(1,0,0,0)}faceG.setAttribute('uv',new T.Float32BufferAttribute(uv,2));faceG.setAttribute('skinIndex',new T.Uint16BufferAttribute(si,4));faceG.setAttribute('skinWeight',new T.Float32BufferAttribute(sw,4))}
 const FT=[faceTex(0),faceTex(1)],faceM=new T.MeshToonMaterial({gradientMap:ramp,map:FT[0]});headM.push(skin(faceG,faceM));{const h=new T.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight'])h.setAttribute(k,faceG.attributes[k]);h.setIndex(faceG.index);headM.push(skin(h,inkH))}
 for(const m of[bodyM[0],headM[0],headM[2]])m.castShadow=m.receiveShadow=true;headM[2].receiveShadow=false;

@@ -1,11 +1,13 @@
 /* Names and arrival points of every place, so the menus can list them before a region is loaded.
    Each: name, x, z, facing, height (optional), region */
 const PI=Math.PI;
+/* kinds: the kinds of surface (see world/ink.js) that a place shows. A new kind in a place must be added here, or it is painted plain.
+   sea: under water. bloom: drawn with real glow */
 export const REGIONS={
-  town:{title:'Town of the great trees',tint:'#0f7a5a',lines:['Folding up the volcano','Hanging the lanterns','Opening the forest gate']},
-  flame:{title:'Flame Kingdom',tint:'#d8421a'},
-  giants:{title:'City of the Giants',tint:'#4f6b62',lines:['Crossing the gorge','Pushing at the doors','Letting in the light']},
-  water:{title:'Water Kingdom',tint:'#0b7fa6',lines:['Going down into the blue','Waking the crystals','Opening the gate of the tides']},
+  town:{title:'Town of the great trees',tint:'#0f7a5a',kinds:[0,1,2,3,4,5,6,8,10,11,21,22,23,24,25,26,27,28,29,30,32],lines:['Folding up the volcano','Hanging the lanterns','Opening the forest gate']},
+  flame:{title:'Flame Kingdom',tint:'#d8421a',kinds:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,19,20]},
+  giants:{title:'City of the Giants',tint:'#4f6b62',kinds:[0,2,3,5,8,10,11,25,33,34,35,36,37,38,39,40],lines:['Crossing the gorge','Pushing at the doors','Letting in the light']},
+  water:{title:'Water Kingdom',tint:'#0b7fa6',sea:true,bloom:true,kinds:[0,2,5,8,10,11,16,41,42,43,44,45,46,47,48,49,50,51,52,53,55,56],lines:['Going down into the blue','Waking the crystals','Opening the gate of the tides']},
 };
 export const FLAME=[['Portal terrace',0,38,0],['Twin dragon gate',0,112,PI,1.6],['Dragon dance temple',336,-62,-PI/2,79.2],['Phoenix nest spire',338.4,-306,PI/2,132.5],['Lava fall colossus',-264.5,-306,PI/2,29.4,-.42],['Avenue of fire kings',0,-18,0,undefined,-.12],['Sun observatory',-258,-62,PI/2,undefined,-.36],['Grand lava bridge',0,-132,0],['Sun gate',0,-150,0,10.4,-.16],['City wall walk',-57,-199,-PI/2,24.6],['Sea wall',147,25,2.4,28],['Volcano wall',148,-690,2.76,76.8],['Royal plaza',0,-216,0],['Flame cathedral',-106,-258,PI/2],['Lava arena',104,-264,-PI/2],['Torch goddess',0,-302,0],['Phoenix terrace',-172,-370,0],['Golden springs',172,-376,0],['Royal palace',0,-494,0,62.45],['Volcano gate',0,-655,0,81.4],['Merchants quarter',-186,-62,PI/2]].map(s=>[s[0],s[1],s[2],s[3],s[4],'flame',s[5]]);
 /* the ruined city, sorted from the portal in the south to the throne in the north */

@@ -42,7 +42,7 @@ export const raw=(x,z)=>{const far=hypot(x,z+60);let h=-104+n2(x,z)*15-88*ss(.80
  /* every dome stands on a rock with one or two steps in its cliff */
  let top=-999;for(const d of DOMES){const q=hypot(x-d.x,z-d.z),e=d.r+16;if(q>e+210)continue;const a=atan2(z-d.z,x-d.x),w=(sin(a*5+d.x)*7+sin(a*11+d.z)*4+sin(a*23)*2)*ss(e-6,e+30,q),o=q+w;let y;const s1=e+20,s2=s1+26+10*sin(a*3+d.x*.01),s3=s2+18,b=d.y-1.2;
   if(o<e)y=b;else if(o<s1)y=mix(b,b-30-6*sin(a*4),ss(e,s1,o));else{const y1=b-30-6*sin(a*4)-3*sin(o*.2);y=o<s2?y1:o<s3?mix(y1,b-66,ss(s2,s3,o)):mix(b-66,h,ss(s3+6,s3+90,o))}top=max(top,y)}
- for(const[a,b,r,y]of ROCKS){const q=hypot(x-a,z-b)+6*sin(atan2(z-b,x-a)*5+a)+3*sin(atan2(z-b,x-a)*12);if(q<r+70)top=max(top,mix(y+n2(x*2,z*2)*2,h,ss(r,r+48,q)))}
+ for(const[a,b,r,y]of ROCKS){const u=x-a,v=z-b,w=r+80;if(u*u+v*v>w*w)continue;const q=hypot(x-a,z-b)+6*sin(atan2(z-b,x-a)*5+a)+3*sin(atan2(z-b,x-a)*12);if(q<r+70)top=max(top,mix(y+n2(x*2,z*2)*2,h,ss(r,r+48,q)))}
  /* a ridge carries the hall, and widens to the terrace */
  if(abs(x)<190&&z>200&&z<820){const k=z<TERR.z-20?38:0,q=max(abs(x)-(z<560?36:0),0),t=hypot(x-TERR.x,z-TERR.z)-TERR.r-16,wob=5*sin(z*.09+x*.05)+3*sin(z*.21);const e=min(z<TERR.z?max(q+wob,z-TERR.z,200-z):999,t+wob);top=max(top,e<0?-1.2:mix(-1.2,h,ss(0,58,e)*.62+.38*ss(4,20,e)))}
  return max(h,top)};

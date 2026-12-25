@@ -1,7 +1,7 @@
 /* The assassin's clothes and gear, built on the same skeleton as the first hero (centimetres, T-pose), so every move fits him too */
 import * as T from 'three';
 import {PI,sin,cos,abs,min,max,hypot,mix,ss,V} from '../world/palette.js';
-import {mat,ramp} from '../world/ink.js';
+import {mat,ramp,wear,kindsOf} from '../world/ink.js';
 import {flat} from '../world/kit.js';
 import {TOOLS,skin,buf,mkBuf,inkH,bi,BP} from '../world/hero.js';
 
@@ -113,7 +113,7 @@ const face=shut=>{const c=document.createElement('canvas');c.width=640;c.height=
 /* his own paint, so that he can darken without the world */
 const paint=mat.clone();paint.onBeforeCompile=mat.onBeforeCompile;const LIT=new T.Color(1,1,1),DIM=new T.Color('#3a3f6e');
 export const dress=()=>{const B=mkBuf(),D=mkBuf();into(B);body();into(D);head();
-  const b=[skin(buf(B),paint),skin(buf(B,1),inkH)],h=[skin(buf(D),paint),skin(buf(D,1),inkH)],FT=[face(0),face(1)],faceM=new T.MeshToonMaterial({gradientMap:ramp,map:FT[0],emissive:'#ffffff',emissiveMap:face(2),emissiveIntensity:.15}),f=skin(faceG,faceM);h.push(f);
+  const gB=buf(B),gD=buf(D);wear(paint,kindsOf(gB,gD));const b=[skin(gB,paint),skin(buf(B,1),inkH)],h=[skin(gD,paint),skin(buf(D,1),inkH)],FT=[face(0),face(1)],faceM=new T.MeshToonMaterial({gradientMap:ramp,map:FT[0],emissive:'#ffffff',emissiveMap:face(2),emissiveIntensity:.15}),f=skin(faceG,faceM);h.push(f);
   for(const m of[b[0],h[0],f])m.castShadow=m.receiveShadow=true;f.receiveShadow=false;
   /* k: 0 in the light, 1 a shadow in which only the eyes glow */
   const shade=k=>{paint.color.copy(LIT).lerp(DIM,k);faceM.color.copy(paint.color);faceM.emissiveIntensity=faceM.map===FT[1]?0:.15+.85*k};

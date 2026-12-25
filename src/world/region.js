@@ -4,7 +4,8 @@
 import {ST} from './state.js';
 import {TIMES} from './palette.js';
 import * as T from 'three';
-import {S,U,sun,amb,cam} from './ink.js';
+import {S,U,sun,amb,cam,place} from './ink.js';
+import {REGIONS} from '../places.js';
 import {FOL,leafs} from './kit.js';
 import {solid,obbs,lamps,bodies,covers} from './solids.js';
 import {chunks} from './blocks.js';
@@ -29,7 +30,7 @@ export const begin=land=>{if(A)park(A);A=null;Object.assign(LAND,land);for(const
 const park=r=>{r.lists={};for(const k in LISTS)r.lists[k]=LISTS[k].slice();r.world=useWorld(null);if(r.group){/* what was added after it was finished, such as moving lights, belongs to it too */for(const o of [...S.children])if(!KEEP.has(o)&&o!==r.group)r.group.add(o);S.remove(r.group);r.group.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose()})}};
 /* end: collect what was built. spec: id, title, land, times, look, ground, name, bound, update, spots, letters, lava... */
 export const finish=spec=>{buildTwins(chunks);const g=new T.Group();for(const o of [...S.children])if(!KEEP.has(o))g.add(o);S.add(g);spec.group=g;REG[spec.id]=spec;activate(spec);return spec};
-const activate=r=>{A=r;Object.assign(LAND,r.land);fill(TIMES,r.times);for(const k in r.look)U[k].value.set(r.look[k]);U.mistK.value.set(...(r.mistK??[7,105,1,.10]));U.deep.value=r.deep??0;/* how far one can see, and the clouds of the first town */cam.far=r.sight??3000;cam.updateProjectionMatrix();FAR.cut=r.sight?.0085:.003;cloudI.visible=!r.sight;sky.visible=!r.sea;U.sea.value=r.sea?1:0;reach(r.reach??62)};
+const activate=r=>{A=r;place(REGIONS[r.id]);Object.assign(LAND,r.land);fill(TIMES,r.times);for(const k in r.look)U[k].value.set(r.look[k]);U.mistK.value.set(...(r.mistK??[7,105,1,.10]));U.deep.value=r.deep??0;/* how far one can see, and the clouds of the first town */cam.far=r.sight??3000;cam.updateProjectionMatrix();FAR.cut=r.sight?.0085:.003;cloudI.visible=!r.sight;sky.visible=!r.sea;U.sea.value=r.sea?1:0;reach(r.reach??62)};
 /* how far round the player shadows are drawn, in metres. A place with giant buildings needs more */
 const reach=n=>{const c=sun.shadow.camera;Object.assign(c,{left:-n,right:n,top:n,bottom:-n,far:n>62?1100:320});c.updateProjectionMatrix();sun.shadow.normalBias=n>62?.22:.1};
 export const has=id=>!!REG[id];
