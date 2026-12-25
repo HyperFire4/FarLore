@@ -3,7 +3,7 @@ import * as T from 'three';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,V} from '../world/palette.js';
 import {S,mat} from '../world/ink.js';
 import {C,tag} from '../world/kit.js';
-import {GR,H,far,paved,fjord,RIVER,LAKE,lakeE,POOLS} from './land.js';
+import {covered,old,GR,H,far,paved,fjord,RIVER,LAKE,lakeE,POOLS} from './land.js';
 import {K} from './kit.js';
 
 const mesh=(p,n,u,cc,ix,k,c,shade=true)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);tag(g,C(c),k);if(cc)g.setAttribute('color',new T.Float32BufferAttribute(cc,3));const m=new T.Mesh(g,mat);m.receiveShadow=shade;S.add(m);return m};
@@ -15,6 +15,10 @@ export const drawGround=()=>{const{nx,nz,s,h}=GR,N=61,at=(i,j)=>h[min(nz-1,max(0
   for(let j=0;j<=d;j++)for(let i=0;i<=w;i++){const a=I+i,b=J+j,x=GR.x+a*s,z=GR.z+b*s,y=at(a,b),v=V(at(a-1,b)-at(a+1,b),2*s,at(a,b-1)-at(a,b+1)).normalize();hi=max(hi,y);p.push(x,y,z);n.push(v.x,v.y,v.z);u.push(paved(x,z),0);white(x,z);cc.push(q.r,q.g,q.b);
    if(i<w&&j<d){const k=j*(w+1)+i,l=k+w+1;ix.push(k,l,k+1,l,l+1,k+1)}}
   if(hi>-6.5)mesh(p,n,u,cc,ix,K.snow,'#fff')}};
+/* the land over the rooms that were cut into it */
+export const drawRoofs=()=>{const{nx,nz,s}=GR,p=[],n=[],u=[],cc=[],ix=[],id=new Map,add=(i,j)=>{const k=j*nx+i;let o=id.get(k);if(o===undefined){o=p.length/3;id.set(k,o);const x=GR.x+i*s,z=GR.z+j*s,v=V(old(i-1,j)-old(i+1,j),2*s,old(i,j-1)-old(i,j+1)).normalize();p.push(x,old(i,j),z);n.push(v.x,v.y,v.z);u.push(99,0);white(x,z);cc.push(q.r,q.g,q.b)}return o};
+ const todo=new Set;for(const k of GR.o.keys())for(const d of[0,1,nx,nx+1])todo.add(k-d);for(const k of todo){const i=k%nx,j=(k-i)/nx;if(covered(i,j))ix.push(add(i,j),add(i,j+1),add(i+1,j),add(i,j+1),add(i+1,j+1),add(i+1,j))}
+ mesh(p,n,u,cc,ix,K.snow,'#fff').castShadow=true};
 /* the mountains further than anyone can walk: a wide ring that begins under the edge of the grid */
 export const drawMountains=()=>{const x0=GR.x+4,z0=GR.z+4,x1=GR.x+(GR.nx-1)*GR.s-4,z1=GR.z+(GR.nz-1)*GR.s-4,P=[],R=40,M=260;
  for(let j=0;j<=R;j++)for(let i=0;i<=M;i++){const a=i/M*2*PI,sx=sin(a),sz=cos(a),cx=(x0+x1)/2,cz=(z0+z1)/2,k=min((x1-cx)/max(1e-6,abs(sx)),(z1-cz)/max(1e-6,abs(sz))),o=k-(j?0:10)+1900*(j/R)**1.9,x=cx+sx*o,z=cz+sz*o;P.push(V(x,(j===1||j===0?H(min(x1,max(x0,x)),min(z1,max(z0,z)))-(j?0:9):far(x,z)),z))}
