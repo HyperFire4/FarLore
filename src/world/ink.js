@@ -53,7 +53,7 @@ float sn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
    15 dragon body (belly plates and scales) 16 small scales 17 living flame 18 burning feather 19 carved scales 20 rock with glowing cracks
    Spirit Forest: 21 glowing river 22 things that glow by themselves 23 lake 24 streams of light 25 old bark with moss 26 mossy rock 27 golden heart
    28 mushroom cap 29 mushroom stem and spots 30 leaves that glow 32 flowers that glow.
-   City of the Giants: 33 masonry of huge blocks 34 weathered carved stone 35 its ground 36 still dark water that mirrors 37 cliffs 38 carved columns 39 runes that glow at night 40 white falling water. Water Kingdom, from 41: glow, pearl stone, paving, canal, falls, windows, lines of energy, sea floor, coral, parasols, glass roofs, stems, strands, skin of animals, warm lamps. By day all of these are ordinary plants and stones. Detail is drawn as ink marks, not texture. */
+   City of the Giants: 33 masonry of huge blocks 34 weathered carved stone 35 its ground 36 still dark water that mirrors 37 cliffs 38 carved columns 39 runes that glow at night 40 white falling water. Water Kingdom, from 41: glow, pearl stone, paving, canal, falls, windows, lines of energy, sea floor, coral, parasols, glass roofs, stems, strands, skin of animals, warm lamps. Snowhaven, from 60: snow with rock, shingles, snow on things, carved knotwork, boards, fjord, ice, runes, logs, river, hot pools. By day all of these are ordinary plants and stones. Detail is drawn as ink marks, not texture. */
 const mat=new T.MeshToonMaterial({gradientMap:ramp,vertexColors:true,side:T.DoubleSide});
 mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk:U.ink,uPx:U.px,uT:U.time,uGlow:U.glow,uGold:U.gold,uSpi:U.spi,uMist:U.mist,uMistC:U.mistC,uMistY:U.mistY,uMT:U.time,uMK:U.mistK,uHd:U.heads,uRip:U.rip,uRipO:U.ripO,uTop:U.top,uLow:U.low,uP1:U.pave1,uP2:U.pave2,uR1:U.rock1,uR2:U.rock2,uAsh:U.ash,uDeep:U.deep,uBl:U.bl,uLm:U.lm,uLmO:U.lmO,...SEAU});
  s.vertexShader='attribute float kind;uniform vec4 uMK;uniform float uT,uMistY;varying float vMh;varying vec2 vMp;varying float vK;varying vec3 wp,wn;varying vec2 vU;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -236,6 +236,78 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
 #endif
    }}
 #endif
+#ifdef NORTH
+  else if(K>59.5&&K<79.5){/* Snowhaven: snow, shingles, carved wood, cold water and ice */
+   vec3 nn=normalize(wn);float px=dist*.0011+.004,sh=.42+.58*uSun;
+   if(false){}
+#if defined(HAS_60)
+   else if(K==60.){/* deep snow. Where it is steep the rock shows through in streaks, and streets are trodden down to the earth */
+    float n=sn(wp*vec3(.035,.05,.035)),n2=sn(wp*.23),qa=floor(atan(nn.x,nn.z)*1.2732+.5)*.7854,hx=wp.x*cos(qa)-wp.z*sin(qa),st=sn(vec3(hx*.085,wp.y*.016,qa*3.)),s2=sn(vec3(hx*.31,wp.y*.05,qa*5.));near=1.;
+    float up=mix(nn.y,min(nn.y,abs(flatN.y)/max(1e-9,length(flatN))),.25),r=up+.40*(st-.5)+.17*(s2-.5)+.12*(n-.5);
+    float lg=fract(wp.y*.052+1.1*n+.35*s2+.02*st);r+=step(lg,.30+.35*up)*.11*step(.16,up);if(r<.515){float b=fract(wp.y*.05+1.3*n+.5*s2);c=mix(uR1,uR2,step(.5,b));vec3 v=vor(vec2(hx*.06,wp.y*.028)+n);mark=(1.-smoothstep(.02,.02+px*.10,v.x))*step(.3,v.y)*.7;if(r>.49)c*=.62;c=mix(c,vec3(.80,.88,.96),step(.80,n2)*step(.42,up));}
+    else{float w=vU.x+.8*(n2-.5)+.5*sin(wp.x*.7+sin(wp.z*.6))*.5;
+     if(w<0.){/* trodden: brown earth in the middle, packed snow at the sides */float e=sn(vec3(wp.xz*.38,3.)),e2=sn(vec3(wp.xz*1.7,7.)),k=smoothstep(0.,-2.2,w);c=mix(uP2,uP1,step(.46,e))*(.93+.14*e2);if(e+.45*e2>1.12-.42*k*.6||w>-.5-.7*e)c=vec3(.80,.86,.93)*(.94+.08*step(.5,e2));near=1.-smoothstep(30.,75.,dist);vec2 g=wp.xz*1.15,i=floor(g),o=fract(g)-h2(i)*.6-.2;float d=length(o*vec2(1.,1.5));mark=(step(abs(d-.15),.035)*step(.72,h2(i+7.).x))*.6;}
+     else{/* long soft drifts, and here and there a stroke of the pen */float d=fract((wp.x*.35+wp.z*.8)*.045+1.5*n+.25*n2);c*=d<.5?1.:.965;c*=mix(1.,.94,step(.62,n)*step(up,.9));near=1.-smoothstep(70.,240.,dist);vec3 v=vor(wp.xz*.075+vec2(n2,n)*.35);mark=(1.-smoothstep(.012,.012+px*.3,v.x))*step(.80,v.y)*step(.35,s2)*.38;
+      if(dist<46.&&em<.5){vec3 g=floor(wp*9.);float t=h3(g);if(t>.985&&fract(t*91.+uT*.35+dot(normalize(cameraPosition-wp),vec3(3.,5.,4.)))>.86)c=vec3(1.25);}}}
+   }
+#endif
+#if defined(HAS_61)
+   else if(K==61.){/* wooden shingles. vU: metres along the ridge, metres down the slope */
+    near=1.-smoothstep(45.,150.,dist);vec2 e=scl(vec2(vU.x*1.55,-vU.y*1.45));float r=h3(vec3(floor(vU.x*1.55+mod(floor(-vU.y*1.45),2.)*.5),floor(-vU.y*1.45),2.));c*=mix(1.,e.x,near*.75+.25)*(r>.8?1.22:r<.2?.80:1.);mark=e.y*.85;}
+#endif
+#if defined(HAS_62)
+   else if(K==62.){/* snow lying on things */
+    float n=sn(wp*.6);c*=nn.y<-.2?vec3(.70,.80,.94):vec3(1.);c*=n>.62?.965:1.;near=1.-smoothstep(20.,60.,dist);}
+#endif
+#if defined(HAS_63)
+   else if(K==63.){/* carved knotwork: three strands woven over and under. vU.x along the band, vU.y from -1 to 1 across it */
+    near=1.-smoothstep(28.,95.,dist);vec3 ground=c*.36;float u=vU.x*2.1,v=vU.y,best=-9.,w=.20;vec3 k=c;float ln=0.,on=0.;
+    for(int i=0;i<3;i++){float a=u+float(i)*2.0944,y=.56*sin(a),z=sin(2.*a+.3),d=abs(v-y)*inversesqrt(1.+.6*cos(a)*cos(a));if(d<w+.08&&z>best){best=z;on=step(d,w);ln=step(w-.045,d);}}
+    float ed=abs(v);if(ed>.86){on=1.;ln=step(ed,.90);}c=mix(ground,k,on);c=mix(k*.72,c,near*.7+.3*step(dist,140.));mark=ln*.9;}
+#endif
+#if defined(HAS_64)
+   else if(K==64.){/* boards. vU.x: metres across them, vU.y: metres along */
+    near=1.-smoothstep(40.,130.,dist);float x=vU.x*2.5,i=floor(x),f=fract(x),r=h3(vec3(i,floor(vU.y*.21+h3(vec3(i,1.,2.))),4.));c*=r>.75?1.13:r<.3?.86:1.;float g=sin(vU.y*3.1+i*7.+1.5*sin(f*5.+vU.y*1.3));mark=max(step(f,.07),step(.965,g)*step(.4,r)*step(abs(f-.5),.33)*.6);mark=max(mark,step(fract(vU.y*.21+h3(vec3(i,1.,2.))),.014));}
+#endif
+#if defined(HAS_65)
+   else if(K==65.){/* the fjord: dark, calm and cold. It mirrors the sky, and the lights of the city at night. vU.x: 0 at the shore */
+    vec3 v=normalize(wp-cameraPosition);vec2 m=wp.xz*vec2(.09,.16);float a=min(1.,30./dist),r1=sn(vec3(m+vec2(uT*.09,uT*.05),uT*.10))-.5,r2=sn(vec3(m.yx*2.7-uT*.10,uT*.2))-.5;vec3 r=reflect(v,normalize(vec3((r1*.13+r2*.06)*(a+.12),1.,(r1*.09-r2*.09)*(a+.12))));r.y=max(r.y,.003);
+    float hill=.10+.11*sn(vec3(atan(r.x,r.z)*5.,1.,2.))+.05*sn(vec3(atan(r.x,r.z)*17.,4.,2.));vec3 sk=mix(uLow,uTop,smoothstep(.02,.70,r.y));if(r.y<hill)sk=mix(sk,vec3(.42,.52,.66)*sh,.62);
+    float fr=mix(.10,.74,pow(1.-min(1.,abs(v.y)),2.6));vec3 dp=mix(vec3(.05,.24,.33),vec3(.018,.095,.17),vU.x)*sh;c=mix(dp,sk,fr);float w=r1+.6*r2;c*=w>.20?1.16:w<-.22?.84:1.;
+    if(uGlow>.5){float L=smoothstep(.42,1.,uGlow)*smoothstep(130.,48.,wp.z)*smoothstep(-130.,-80.,wp.x)*smoothstep(230.,190.,wp.x),s=sn(vec3(wp.x*.30+r1*1.2,wp.z*.030,2.));s=smoothstep(.62,.70,s)*step(.36,sn(vec3(wp.x*.2,wp.z*.9-uT*.25,uT*.3)));c=mix(c,vec3(1.,.62,.20),s*L*.7);}
+    /* thin plates of ice near the shore */float e=1.-vU.x;vec3 p=vor(wp.xz*.16+.05*vec2(sin(uT*.25+wp.z*.05),cos(uT*.2+wp.x*.05)));if(p.y>1.22-e*.72&&p.x>.085){c=mix(vec3(.72,.86,.94)*sh,sk,.16);if(p.x<.13)c=vec3(.93,.98,1.)*sh;}else if(p.y>1.22-e*.72&&p.x>.055&&dist<120.)c*=.55;
+    if(vU.x<.075+.02*sin(uT*.8+wp.x*.4))c=vec3(.86,.94,1.)*sh;em=1.;ge=0.;}
+#endif
+#if defined(HAS_66)
+   else if(K==66.){/* ice: clear and blue, with white cracks, tracks of skates and the sky in it */
+    vec3 v=normalize(wp-cameraPosition);vec3 a=vor(wp.xz*.055+.3*vec2(sn(wp*.11),sn(wp.zyx*.13))),b=vor(wp.xz*.21+4.);float n=sn(vec3(wp.xz*.045,1.)),n3=sn(vec3(wp.xz*.5,2.));vec3 r=reflect(v,normalize(vec3((n3-.5)*.03,1.,.02*(n-.5))));vec3 sk=mix(uLow,uTop,smoothstep(.0,.75,r.y));float ni=smoothstep(.62,.35,uSun);
+    /* the northern lights lie on it at night */float au=smoothstep(.45,.75,sn(vec3(r.x*2.6+wp.x*.004,r.z*1.3+wp.z*.004,uT*.05)));sk=mix(sk,vec3(.12,.85,.55),au*ni*.55);
+    c=mix(vec3(.20,.47,.62),vec3(.52,.78,.88),smoothstep(.3,.75,n))*sh;c=mix(c,sk,mix(.24,.72,pow(1.-min(1.,abs(v.y)),2.2)));float w1=1.-smoothstep(.012,.012+px*.25,a.x),w2=(1.-smoothstep(.014,.014+px*.6,b.x))*step(.70,b.y)*(1.-smoothstep(60.,150.,dist));c=mix(c,vec3(.92,.98,1.)*sh,max(w1*.85,w2*.5));
+    if(a.y>.8)c*=1.09;/* skates */{vec2 q2=wp.xz*.055;vec2 i=floor(q2);vec2 o=(fract(q2)-.5)*2.;float rr2=.35+.5*h2(i).x,d=abs(length(o-.3*(h2(i+3.)-.5))-rr2);if(d<.006+px*.05&&dist<90.&&h2(i+9.).y>.35)c=mix(c,vec3(.95,1.,1.)*sh,.55);}
+    /* snow blown over it at the rim */if(vU.x+.55*(sn(vec3(wp.xz*.09,5.))-.5)+.2*(n3-.5)<.16||n>.80)c=mix(vec3(.90,.95,1.)*sh,c,.12);em=1.;ge=0.;}
+#endif
+#if defined(HAS_67)
+   else if(K==67.){/* rune stones: letters that shine softly. vU in letters */
+    near=1.-smoothstep(60.,170.,dist);vec2 id=floor(vU),f=fract(vU)-.5;float d=9.;for(int i=0;i<4;i++){float e=float(i)*3.+1.;vec2 a=(floor(vec2(h3(vec3(id,e)),h3(vec3(id,e+1.)))*2.99)-1.)*.28,b=(floor(vec2(h3(vec3(id,e+2.)),h3(vec3(id,e+3.)))*2.99)-1.)*.28;if(i==0){a=vec2(0.,-.34);b=vec2(0.,.34);}vec2 ba=b-a;float hh=clamp(dot(f-a,ba)/max(dot(ba,ba),.001),0.,1.);d=min(d,length(f-a-ba*hh));}
+    float n=sn(wp*.7);c*=n>.6?.88:1.;float g=1.-smoothstep(.055,.055+px*2.,d);if(g>.3){float pu=.80+.20*sin(uT*.9+id.x*1.7+id.y*2.3);c=mix(c,mix(vec3(.10,.55,.80),vec3(.40,.93,1.),min(1.,uGlow))*pu,g);em=1.;}else if(d<.16)c*=mix(1.,.62,near);}
+#endif
+#if defined(HAS_68)
+   else if(K==68.){/* walls of logs or thick planks laid flat. vU.y: metres up */
+    near=1.-smoothstep(40.,130.,dist);float y=vU.y*2.3,i=floor(y),f=fract(y),r=h3(vec3(i,floor(vU.x*.17+h3(vec3(i,5.,1.))),3.));c*=(r>.72?1.12:r<.3?.86:1.)*mix(.84,1.06,smoothstep(.05,.75,f));mark=max(step(f,.085),step(.95,sin(vU.x*2.3+i*5.+sin(f*6.)))*step(abs(f-.55),.3)*step(.45,r)*.6);}
+#endif
+#if defined(HAS_69)
+   else if(K==69.){/* the river: clear and quick, white where it falls, ice along its banks. vU: metres across, metres along */
+    float stp=1.-abs(flatN.y)/max(1e-9,length(flatN)),e=abs(vU.x);
+    if(stp>.22){float y=wp.y*.9+uT*3.2,a=sin(vU.x*2.7+sin(y*.7))+.6*sin(vU.x*6.1+y*.8)+.4*sin(y*1.9+vU.x);c=a>.35?vec3(.95,.99,1.):a>-.55?vec3(.62,.84,.94):vec3(.24,.52,.70);if(sn(vec3(vU.x*.8,wp.y*.12,3.))>.62)c=vec3(.80,.93,1.);}
+    else{vec2 m=vec2(vU.x*.42,vU.y*.13-uT*.42);float a=sn(vec3(m*1.7,uT*.25)),b=sn(vec3(vU.x*1.1,vU.y*.22-uT*1.1,4.));c=a>.60?vec3(.20,.50,.66):a>.38?vec3(.11,.37,.54):vec3(.06,.27,.43);if(b>.76)c=vec3(.88,.96,1.);if(sn(vec3(wp.xz*.35,8.))+e*.085>1.12)c=vec3(.80,.91,.97);}
+    c*=sh;em=1.;ge=0.;}
+#endif
+#if defined(HAS_70)
+   else if(K==70.){/* hot pools */
+    vec3 v=vor(wp.xz*.42+vec2(sin(wp.z*.5+uT*.6),cos(wp.x*.5+uT*.5))*.22);float e=vU.x;c=mix(vec3(.06,.56,.62),vec3(.28,.86,.82),e*.8);c*=v.y>.6?1.10:v.y<.2?.90:1.;if(v.x<.022)c=mix(c,vec3(.85,1.,.97),.35);if(e>.9)c=vec3(.88,.98,.95);c*=.52+.48*uSun;c+=vec3(.0,.10,.09)*(1.-min(1.,uSun));em=1.;ge=0.;}
+#endif
+  }
+#endif
   else if(K>40.5){/* the Water Kingdom. em: shines by itself, hot: how strongly it glows */
    vec3 nn=normalize(wn);
    if(false){}
@@ -309,7 +381,7 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
  float lit=dot(reflectedLight.directDiffuse,vec3(.33))/max(dot(diffuseColor.rgb,vec3(.33)),.02)/uSun;
  vec2 hq=gl_FragCoord.xy/uPx;float ln=step(.72,fract((hq.x+hq.y)/8.));
  outgoingLight=mix(outgoingLight,uInk,ln*uHatch*(1.-smoothstep(.2,.3,lit))*.75*(1.-.75*smoothstep(60.,260.,dist)));
- if(K>40.5)outgoingLight=em>.5?diffuseColor.rgb*mix(.82,1.10,min(1.,uGlow)):mix(outgoingLight,diffuseColor.rgb*1.05,min(.85,hot));
+ if(K>40.5&&K<59.5||K>59.5&&em>.5)outgoingLight=em>.5?diffuseColor.rgb*mix(.82,1.10,min(1.,uGlow)):mix(outgoingLight,diffuseColor.rgb*1.05,min(.85,hot));
  if(K==5.){float bar=vU.x>-9.?max(step(abs(vU.x),.05),step(.93,fract(vU.y*1.3+.2))):0.;outgoingLight=mix(diffuseColor.rgb*mix(.5,1.35,min(1.,uGlow)),uInk,bar*.85*step(dist,90.));}
  if(em>.5||K==7.||K==9.)outgoingLight=K==36.||K==40.?diffuseColor.rgb:diffuseColor.rgb*(K>20.5||K==4.?mix(.82,1.18,min(1.,uGlow)):1.08);
  if(K==22.||K>27.5&&K<32.5)outgoingLight=mix(outgoingLight,diffuseColor.rgb*mix(.80,1.06,smoothstep(.2,.3,lit)),(.30+.62*min(1.,uGlow))*ge);
@@ -349,7 +421,7 @@ const inkM=new T.MeshBasicMaterial({side:T.BackSide});inkM.color=now.ink;inkM.on
 /* ---- only what a place shows ---- The paint above knows more than fifty kinds of surface. A graphics card needs long to prepare all of them, so every place
    leaves out the kinds it does not have (places.js lists them), and things with a paint of their own keep just theirs */
 const WORN=[];let here={kinds:[],sea:false};
-const cut=w=>{const m=w.m,d=m.isMeshToonMaterial?{TOON:''}:{};if(here.sea)d.UNDERSEA=1;if(m.isMeshToonMaterial)for(const k of w.kinds??here.kinds){d['HAS_'+k]=1;if(k>32&&k<40)d.STONES=1}m.defines=d;m.needsUpdate=true};
+const cut=w=>{const m=w.m,d=m.isMeshToonMaterial?{TOON:''}:{};if(here.sea)d.UNDERSEA=1;if(m.isMeshToonMaterial)for(const k of w.kinds??here.kinds){d['HAS_'+k]=1;if(k>32&&k<40)d.STONES=1;if(k>59&&k<80)d.NORTH=1}m.defines=d;m.needsUpdate=true};
 /* m: a paint or outline made from mat or inkM. kinds: a list, or nothing for all of the place */
 const wear=(m,kinds)=>{const w={m,kinds};WORN.push(w);cut(w);return m};
 const place=p=>{if(p.kinds===here.kinds)return;here=p;WORN.forEach(cut)};

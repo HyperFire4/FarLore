@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 Error.stackTraceLimit=14;
-const where=()=>{const l=new Error().stack.split('\n').map(s=>/(?:world|flame)\/(\w+\.js)[^:]*:(\d+):(\d+)/.exec(s)).filter(m=>m&&m[1]!=='kit.js').slice(0,3);return l.map(m=>m[1].replace('.js','')+':'+m[2]+':'+m[3]).join(' < ')};
+const where=()=>{const l=new Error().stack.split('\n').map(s=>/(?:world|flame|north)\/(\w+\.js)[^:]*:(\d+):(\d+)/.exec(s)).filter(m=>m&&m[1]!=='kit.js').slice(0,3);return l.map(m=>m[1].replace('.js','')+':'+m[2]+':'+m[3]).join(' < ')};
 export const AUD=globalThis.AUD={parts:[],leaves:[],grp:0,n:0,pend:null,
   open(){this.prev=this.grp;return this.grp=++this.n},close(){this.grp=this.prev},
   part(g,k){const p=g.attributes.position.array.slice();this.parts.push({p,nrm:g.attributes.normal.array.slice(),k,sky:this.sky,grp:this.grp,src:where(),ends:this.pend});this.pend=null},

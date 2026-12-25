@@ -15,13 +15,13 @@ import {dash} from './world/swim.js';
 import {A,has,swap,abort,spec} from './world/region.js';
 import {TIMES,COL,NUM,now} from './world/palette.js';
 import {GROVE} from './world/wild.js';
-import {FLAME,GIANTS,WATER,REGIONS} from './places.js';
+import {FLAME,GIANTS,WATER,NORTH,REGIONS} from './places.js';
 import {startShots,stopShots,daybreak} from './shots.js';
 import {pollGamepad} from './input.js';
 import {setHero,heroNow,HEROES} from './heroes/index.js';
 
 /* every place in the menu, in all regions */
-export const SPOT=[...TOWN,...FLAME,...GIANTS,...WATER];
+export const SPOT=[...TOWN,...FLAME,...GIANTS,...WATER,...NORTH];
 export {setView,warp,ground,daybreak};
 export const TIMES_OF_DAY=['Day','Dusk','Night'];
 const store={get(k){try{return JSON.parse(localStorage.getItem('farlore.'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('farlore.'+k,JSON.stringify(v))}catch(e){}}};
@@ -68,10 +68,10 @@ setInterval(save,3000);addEventListener('pagehide',save);
 
 /* ---- going to another region: loading screen up, old place off the graphics card, new place built or brought back ---- */
 let busy=false;const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,20)));
-const BUILD={flame:()=>import('./flame/index.js'),giants:()=>import('./giants/index.js'),water:()=>import('./water/index.js')};
+const BUILD={flame:()=>import('./flame/index.js'),giants:()=>import('./giants/index.js'),water:()=>import('./water/index.js'),north:()=>import('./north/index.js')};
 /* the files of the other places are fetched beforehand, one after the other: on the home screen, in a menu, or near the portals, never in the middle of play */
 const early=async()=>{if(navigator.connection?.saveData)return;const nap=ms=>new Promise(r=>setTimeout(r,ms)),calm=()=>!busy&&(ST.mode==='home'||ST.open||ST.mode==='play'&&A?.id==='town'&&Math.hypot(P.x-GROVE.x,P.z-GROVE.z)<140);await nap(1200);
- for(const id of['water','giants','flame']){while(!calm())await nap(1000);if(!has(id))await BUILD[id]().catch(()=>{});await nap(400)}};
+ for(const id of['north','water','giants','flame']){while(!calm())await nap(1000);if(!has(id))await BUILD[id]().catch(()=>{});await nap(400)}};
 export const travel=async(id,spot)=>{if(busy||id===A.id)return;busy=true;ST.going=id;const from=A.id,was=ST.mode,tod=ST.mode==='play'?ST.tod:saved()?.tod??0,info=REGIONS[id];ST.onTravel?.({on:true,id,title:info.title,tint:info.tint,text:'Stepping through',p:0});stopShots();ST.mode='travel';ST.place='Travelling to '+info.title;
   try{await new Promise(r=>setTimeout(r,window.HOLD?0:420));await paint();
     if(has(id)){for(const[i,t]of(info.lines??['Lighting the fires','Warming the lava','Opening the gates']).entries()){ST.onTravel?.({text:t,p:(i+1)/4});await paint();if(!i)swap(id)}}

@@ -4,7 +4,7 @@ An open world drawn in ink. Bold outlines, hard shadows and bright colour, by da
 
 The first region is a town between three colossal trees, joined by root bridges, with canals, a market, a grand library and a sky harbour.
 
-The Grove of Portals, among the great trees west of the town, leads to the other places: the Flame Kingdom, the City of the Giants and the Water Kingdom, a city under glass domes on the sea floor.
+The Grove of Portals, among the great trees west of the town, leads to the other places: the Flame Kingdom, the City of the Giants, the Water Kingdom, a city under glass domes on the sea floor, and Snowhaven, a peaceful snowy city with a Great Hall, a rune library, a winter market and a harbour of longships below high peaks.
 
 ## Run it
 
