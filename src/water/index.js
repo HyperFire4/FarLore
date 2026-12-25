@@ -22,12 +22,13 @@ import {flow,drawWays} from './ways.js';
 import {makeLife,moveLife} from './life.js';
 import * as PA from './palace.js';
 import {drawSea,moveSea} from './deep.js';
+import {drawLight} from './light.js';
 
 /* clear blue days with sun shafts, violet evenings, and nights full of lights */
 const TIMES=[
- {sun:'#fff4e6',sunI:2.5,sky:'#a9e6f4',ground:'#5f8fa6',ambI:1.35,hatch:.35,ink:'#06202e',top:'#2cc4dc',low:'#0f6f9e',near:100,far:1050,sunY:30,disc:'#e8fff4',night:0,gold:0,glow:.55,ca:'#bff6ff',cb:'#06304f'},
- {sun:'#ffd9c8',sunI:1.75,sky:'#a79be6',ground:'#4a5a92',ambI:1.25,hatch:.45,ink:'#0b1030',top:'#7a6ae0',low:'#2b3f94',near:100,far:950,sunY:20,disc:'#ffc4b8',night:.45,gold:0,glow:.95,ca:'#d8c0ff',cb:'#10153f'},
- {sun:'#9fd4ff',sunI:.95,sky:'#5f9fd0',ground:'#1f3f6a',ambI:1.4,hatch:.45,ink:'#020814',top:'#0d5a94',low:'#07305f',near:100,far:950,sunY:26,disc:'#9fe0ff',night:1,gold:0,glow:1.25,ca:'#4fb0e0',cb:'#020a1e'}];
+ {sun:'#fff0d8',sunI:2.55,sky:'#8fd6ee',ground:'#6a86a0',ambI:1.05,hatch:.32,ink:'#06202e',top:'#2cc4dc',low:'#0f6f9e',near:100,far:1050,sunY:27,disc:'#e8fff4',night:0,gold:0,glow:.55,ca:'#bff6ff',cb:'#06304f'},
+ {sun:'#ffb48c',sunI:1.95,sky:'#8d7ee0',ground:'#5a3f86',ambI:.92,hatch:.40,ink:'#0b1030',top:'#8a62e0',low:'#33348c',near:100,far:950,sunY:15,disc:'#ffb49c',night:.45,gold:0,glow:.98,ca:'#d8c0ff',cb:'#10153f'},
+ {sun:'#86bcff',sunI:.62,sky:'#4478c0',ground:'#182a60',ambI:.74,hatch:.38,ink:'#01050f',top:'#0a3f7c',low:'#052247',near:100,far:950,sunY:26,disc:'#9fe0ff',night:1,gold:0,glow:1.25,ca:'#4fb0e0',cb:'#010714'}];
 const c=(r,g,b)=>new T.Color().setRGB(r,g,b);
 const LOOK={pave1:c(.62,.60,.52),pave2:c(.52,.52,.48),rock1:c(.13,.20,.30),rock2:c(.085,.135,.225),ash:c(.1,.1,.1)};
 const near=(x,z,r)=>hypot(P.x-x,P.z-z)<r;
@@ -37,7 +38,7 @@ export const STEPS=[
  ['Going down into the blue',()=>{reseed(61);begin({H:L.H,paved:L.paved,WATER:L.WATER});L.fill(0,260)}],['Going down into the blue',()=>L.fill(260,521)],
  ['Laying out the sea floor',()=>{B.drawFloor();B.drawPaving()}],
  ['Raising the domes of light',()=>{B.drawDomes();drawSea()}],
- ['Waking the statues',()=>ready.catch(()=>PA.stone.load())],['Planning the streets',()=>{reseed(64);design();reefDesign()}],['Lighting the hall',()=>{reseed(63);gate()}],['Building the city',()=>{reseed(65);CI.crown()}],['Building the city',()=>{reseed(66);CI.quarters()}],['Building the city',()=>{reseed(68);sights()}],['Planting the reef',()=>{reseed(69);grow()}],['Laying the tunnels',()=>{reseed(67);drawRails()}],['Calling the whales',()=>{reseed(70);drawWays();makeLife()}],['Winding up the palace',()=>{reseed(62);PA.palace();PA.statues()}],
+ ['Waking the statues',()=>ready.catch(()=>PA.stone.load())],['Planning the streets',()=>{reseed(64);design();reefDesign()}],['Lighting the hall',()=>{reseed(63);gate()}],['Building the city',()=>{reseed(65);CI.crown()}],['Building the city',()=>{reseed(66);CI.quarters()}],['Building the city',()=>{reseed(68);sights()}],['Planting the reef',()=>{reseed(69);grow()}],['Laying the tunnels',()=>{reseed(67);drawRails()}],['Calling the whales',()=>{reseed(70);drawWays();makeLife();drawLight()}],['Winding up the palace',()=>{reseed(62);PA.palace();PA.statues()}],
  ['Opening the gate',()=>{finishFlocks();finishVars();finishBodies();finishLeaves()}],
  ['Opening the gate',()=>finish({id:'water',title:'Water Kingdom',land:{H:L.H,paved:L.paved,WATER:L.WATER},times:TIMES,look:LOOK,spots:PLACES,arrive:PLACES[0],ground:(x,z)=>L.H(x,z),name,lampI:0,portals:[{...L.PORTAL,to:'town'}],
   letters:{at:[0,590,0,88],swim:true,far:150,foot:62,s:3.7,from:[-6,7.5,-14],look:[-5.5,5.4,20],tall:{s:2.55,foot:62,from:[-1.6,6,-16],look:[-1.6,4.4,20]}},

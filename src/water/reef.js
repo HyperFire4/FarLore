@@ -11,8 +11,8 @@ import {K,TAU,PINK,ORANGE,VIOLET,GREEN,SEAG,C,M4,put,lathe,loft,bare,soft,strand
 
 export const PARA=[],RIB=[],CORALS=[];export let WEED;
 /* a cap: thin skin above, ribs below. r: radius, h: how high it bows */
-const cap=(c,x,y,z,r,h,n=36,tx=0,tz=0)=>{const P=[],m=9,R=[];for(let j=0;j<=m;j++){const t=j/m,q=[];for(let i=0;i<n;i++){const a=-i/n*TAU,w=1+.05*cos(a*8)*t*t,rr1=r*Math.pow(t,.9)*w,yy=h*(1-t*t)-h*.22*Math.pow(t,6)+.05*h*cos(a*8)*t*t;q.push([x+sin(a)*rr1,y+yy+(sin(a)*tx+cos(a)*tz)*rr1,z+cos(a)*rr1])}R.push(q)}const uv=(j,i)=>[i/n*TAU,j/m];const top=loft(R.slice().reverse(),{uv:(j,i)=>uv(m-j,i)});put(top,c,K.para);
- const U=R.map((q,j)=>q.map(([a,b,d])=>[a,b-.35-h*.10*(1-j/m),d]));bare(()=>put(loft(U,{uv}),c,K.para))};
+const cap=(c,x,y,z,r,h,n=36,tx=0,tz=0)=>{const P=[],m=9,R=[];for(let j=0;j<=m;j++){const t=j/m,q=[];for(let i=0;i<n;i++){const a=-i/n*TAU,w=1+.05*cos(a*8)*t*t,rr1=r*Math.pow(t,.9)*w,yy=h*(1-t*t)-h*.22*Math.pow(t,6)+.05*h*cos(a*8)*t*t;q.push([x+sin(a)*rr1,y+yy+(sin(a)*tx+cos(a)*tz)*rr1,z+cos(a)*rr1])}R.push(q)}const uv=(j,i)=>[i/n*TAU,j/m];const top=loft(R.slice().reverse(),{caps:false,uv:(j,i)=>uv(m-j,i)});put(top,c,K.para);
+ const U=R.map((q,j)=>q.map(([a,b,d])=>[a,b-.35-h*.10*(1-j/m),d]));bare(()=>put(loft(U,{caps:false,uv}),c,K.para))};
 const stem=(c,P,R,seg,rad)=>{limb(c,K.stem,P,R,seg,rad,.05);const g=ST.bin.at(-1),u=g.attributes.uv,L=new T.CatmullRomCurve3(P).getLength();for(let i=0;i<u.count;i++)u.setXY(i,u.getY(i),u.getX(i)*L)};
 /* about 100 metres tall */
 const para=(c,c2,e,k)=>mkVar(()=>{const lean=[4,-6,3][k];stem(c2,[V(0,-8,0),V(lean*.3,20,1),V(-lean*.4,55,-2),V(lean*.2,94,0)],[8.5,5.4,3.9,4.6],26,18);cap(c,lean*.2,88,0,36,17,40);
