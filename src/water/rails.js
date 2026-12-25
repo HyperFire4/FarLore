@@ -49,7 +49,9 @@ export const stairs=s=>{const n=Math.round((s.up+FLOOR)/STEP[0]),len=n*STEP[1],Q
  /* a level piece in front of the stair moves its foot past the water */
  return[-1,1].map(e=>{for(const g of[0,4,8,12,16,20])if(dry(e,g))return{e,g,n,len};return null}).filter(Boolean)};
 /* the room a station needs, as [x, z, radius] from the middle of the dome */
-export const room=s=>{const Q=onArc(s),L=[],D=(u,o,r)=>{const p=Q(u,o,0);L.push([p.x-s.d.x,p.z-s.d.z,r])};for(let u=-HALF;u<=HALF;u+=9.2)D(u,8,7);for(const{e,g,len}of stairs(s))for(let u=0;u<=g+len+7;u+=5)D(e*(HALF+u),6,5);return L};
+export const room=s=>{const Q=onArc(s),L=[],D=(u,o,r)=>{const p=Q(u,o,0);L.push([p.x-s.d.x,p.z-s.d.z,r])};for(let u=-HALF;u<=HALF;u+=9.2)D(u,8,9.5);for(const{e,g,len}of stairs(s))for(let u=0;u<=g+len+7;u+=5)D(e*(HALF+u),6,7.5);return L};
+/* is a place in a dome taken by a station or its stairs? */
+export const atStation=(d,u,v,r)=>LINES.some(l=>l.stops.some(s=>s.d===d&&room(s).some(q=>hypot(q[0]-u,q[1]-v)<q[2]+r)));
 const bend=(u0,u1,n,f)=>{const R=[];for(let i=0;i<=n;i++)R.push(f(mix(u0,u1,i/n),i/n));return R};
 const station=(l,s)=>{const Q=onArc(s),d=s.d,h=s.up+FLOOR,A=2.55,B=11.6,ST_=stairs(s),wet=p=>d.canal(p.x-d.x,p.z-d.z)<.5;
  chunk(()=>{const slab=(u0,u1,a,b,y0,y1,n,c=PEARL,k=K.pearl)=>put(loft(bend(u0,u1,n,u=>[Q(u,a,y0),Q(u,b,y0),Q(u,b,y1),Q(u,a,y1)]),{hard:true,uv:(j,i)=>[i*2,j*2]}),c,k);

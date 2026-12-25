@@ -60,7 +60,7 @@ const spiral=()=>{
   if(!turn){/* the great pier where the gallery begins. The first arch and the roof rest on it */const y=YF(0),v=PT(-.004,RO(0)-.2,0),c=CH(0);pillar(v.x,y-.5,v.z,1.5,c+2.2,12);cupola(GOLD,K.gold,v.x,y+c+1.6,v.z,1.9,1.2,1,14,.14);finial(v.x,y+c+3.9,v.z,.55)}
   /* a low golden rail, left open where the gallery begins */
   const RQ=[];for(let i=0;i<=n*2;i++){const t=turn+i/(n*2);RQ.push(PT(t,RO(t)+.55,YF(t)))}rail(RQ,1.1,4);
-  if(last){/* the gallery ends in an open platform under the crown */const y=YF(TURNS),r=PLAT;put(lathe([[0,y-2],[r-.6,y-2],[r,y-1.2],[r,y+.02],[0,y+.02]],40),PEARL,K.pearl);const O=[],P=[];for(let i=0;i<=34;i++){const t=TURNS-.93+i/34*.83;O.push(PT(t,r-.3,y));P.push(PT(t,r+.05,y-.35))}rail(O,1.1,2.2);wire(GOLD,K.gold,P,.22,34,5);
+  if(last){/* the gallery ends in an open platform under the crown */const y=YF(TURNS),r=PLAT;put(lathe([[0,y-2],[r-.6,y-2],[r,y-1.2],[r,y+.02],[0,y+.02]],40),PEARL,K.pearl);const O=[],P=[];for(let i=0;i<=34;i++){const t=TURNS-.93+i/34*.88;O.push(PT(t,r-.3,y));P.push(PT(t,r+.05,y-.35))}rail(O,1.1,2.2);wire(GOLD,K.gold,P,.22,34,5);
    /* a last pair of piers where the roof ends */{const q=RO(OPEN)-.1, v=PT(OPEN+.02,q,0),h=CH(OPEN);pillar(v.x,YF(OPEN+.02)-.1,v.z,.75,h+1.2,10);finial(v.x,YF(OPEN+.02)+h+1,v.z,.4)}}
  },2400)};
 /* under the first turn the wall goes down to the terrace, with tall windows. It is open only at the gate */
