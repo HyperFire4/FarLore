@@ -4,7 +4,7 @@ import {PI,sin,cos,abs,min,max,hypot,atan2,mix,rr,rnd,pick,V} from '../world/pal
 import {at} from '../world/kit.js';
 import {place} from '../world/instancing.js';
 import {DOMES,D,HI} from './land.js';
-import {nearRail,LINES} from './rails.js';
+import {nearRail,LINES,room} from './rails.js';
 import * as Q from './parts.js';
 import {TAU} from './kit.js';
 
@@ -24,7 +24,7 @@ const bridge=(d,a,q0,q1,wide,s,ang=a)=>{const L=q1-q0+7,q=(q0+q1)/2,x=d.x+sin(a)
 const spans=(d,s,as,wide=1,from=0)=>{for(const a of as){let q0=null;for(let q=from;q<d.r-6;q+=.5){const c=d.canal(sin(a)*q,cos(a)*q)<0;if(c&&q0===null)q0=q;if(!c&&q0!==null){if(q-q0<46&&q0>from+1)bridge(d,a,q0,q,wide,s);q0=null}}}};
 const none=()=>false;
 /* room in front of the platforms and their stairs */
-const stops=(d,s)=>{for(const l of LINES)for(const o of l.stops)if(o.d===d)for(const k of[8,20,30+(o.up>20?20:0)])s.take(sin(o.a)*(o.q-k),cos(o.a)*(o.q-k),k<10?23:9)};
+const stops=(d,s)=>{for(const l of LINES)for(const o of l.stops)if(o.d===d)for(const q of room(o))s.take(...q)};
 export const crown=()=>{const d=D.crown,s=spots();s.G=[];stops(d,s);const keep=(u,v,r)=>hypot(u,v)<150+r||v>0&&abs(u)<30+r;
  spans(d,s,[0],2.6,156);spans(d,s,[PI/2,PI,-PI/2],1.4,122);spans(d,s,[PI/8,-PI/8,3*PI/8,-3*PI/8,5*PI/8,-5*PI/8,7*PI/8,-7*PI/8],1,150);
  fill(d,s,[[Q.HOUSE,16.6,9.6,23,.6,1],[Q.SWIRL,34,8,62,3,0],[Q.SPIRE,33,9,70,2,0],[Q.CORALT,30,8.4,62,1,0],[[Q.PAV],30,9,20,2,0],[Q.HOUSE,28,9.8,23,.4,1]],keep,8);

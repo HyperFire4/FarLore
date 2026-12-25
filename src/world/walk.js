@@ -85,7 +85,7 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  if(A.sea){const w=!P.ride&&!P.sit&&A.sea(P.x,P.y+1,P.z);if(w&&!P.sea){P.sea=true;P.edge=P.climb=null;enter();A.onSkin?.(true);ST.onSea?.()}else if(!w&&P.sea){P.sea=false;exit(P.y-floorY(P.x,P.z,P.y));A.onSkin?.(false)}
   if(!P.sea&&!ST.FPV&&ST.pitch<-.6)ST.pitch=min(-.6,ST.pitch+dt*1.6)}
  if(P.sea){const v=swim(dt,f,s,k,run,A,floorY);move.move=v>1?3:0;move.air=0;move.side=0}else{
- if(!(P.ride&&(A.ride??ride)(dt))&&!special(dt,mx,mz,m)){if(!P.turn&&!P.roll&&P.gr&&!P.swim&&!ST.FPV&&m>.05&&fast2&&P.v>3.2){const d=atan2(sin(atan2(mx,mz)-P.a),cos(atan2(mx,mz)-P.a));if(abs(d)>2.25)pivot(d)}
+ if(!(P.ride&&(A.ride??ride)(dt,m))&&!special(dt,mx,mz,m)){if(!P.turn&&!P.roll&&P.gr&&!P.swim&&!ST.FPV&&m>.05&&fast2&&P.v>3.2){const d=atan2(sin(atan2(mx,mz)-P.a),cos(atan2(mx,mz)-P.a));if(abs(d)>2.25)pivot(d)}
  if(!WHO.kit?.move(dt,mx,mz,m)&&!steer(dt,m)){P.v+=(top-P.v)*min(1,dt*(P.dive?5:P.gl?mix(1.6,.24,ss(19,28,P.v)):P.gr?m>.05?(fast2?10:5):8:P.fling?.3:3));if(P.gl){ST.yaw-=s*dt*1.5;P.a=turn(P.a,ST.yaw+PI,min(1,dt*4))}else if(ST.FPV){P.a=turn(P.a,ST.yaw+PI,min(1,dt*18));if(m>.05)ST.mdir=atan2(mx,mz)}else if(m>.05)P.a=turn(P.a,atan2(mx,mz),min(1,dt*(P.fling&&!P.gr?2.4:12)));if(!ST.FPV||P.gl)ST.mdir=P.a}
  if(P.v>.05){const n=Math.ceil(P.v*dt/.2),d=P.v*dt/n,L=P.gr?.86:.3;let moved=0;
   for(let i=0;i<n;i++){let ok=0;for(const o of[0,.6,-.6,1.2,-1.2]){const a=ST.mdir+o,nx=P.x+sin(a)*d*cos(o),nz=P.z+cos(a)*d*cos(o);if(ground(P.x+sin(a)*(d+.4),P.z+cos(a)*(d+.4),P.y)-P.y<L&&ground(nx,nz,P.y)-P.y<L){const ox=P.x,oz=P.z;P.x=nx;P.z=nz;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz;continue}ok=1;moved+=hypot(P.x-ox,P.z-oz);break}}if(!ok)break}
@@ -97,7 +97,7 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  {const d=max(0,P.y-g);move.air=(P.vy+Math.sqrt(P.vy*P.vy+48*d))/24}}}
  burn(dt);if(A.portals&&ST.mode==='play')for(const o of A.portals)if(inPortal(P,o)){ST.onPortal?.(o.to);break}
  /* what carries him along moves before he is drawn, never after, or he would trail it by a frame */
- A.carry?.(dt);ST.hover?.(dt);
+ A.carry?.(dt,cam.position);ST.hover?.(dt);
  /* pose */
  ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl&&!WHO.kit?.wings;GL.rotation.set(-.1,0,ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;if(A.sea||SEA.tilt)tilt(hero,dt);{let d=ST.FPV&&!P.gl&&!P.sea&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);WHO.kit?.after(dt,move.air);moveDust(dt);if(P.gr||P.gl)P.fling=0;
  /* time of day */
@@ -116,7 +116,7 @@ if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.
  {/* trails him by the same distance whether frames come evenly or not, so he never jitters on the screen */
   const E=Math.exp(-18*dt);if(hypot(P.x-lp.x,P.z-lp.z)>9){lp.x=P.x;lp.z=P.z}if(abs(P.y-lp.y)>5)lp.y=P.y;for(const a of['x','z']){const d=(P[a]-lp[a])/max(dt,1e-4)/18;tgt[a]=P[a]-d+(tgt[a]-lp[a]+d)*E;lp[a]=P[a]}
   near+=((P.dive?1:0)-near)*(1-Math.exp(-dt*3));const r=9+40*near,d=(P.y-lp.y)/max(dt,1e-4)/r;tgt.y=P.y+1.75-d+(tgt.y-1.75-lp.y+d)*Math.exp(-r*dt);lp.y=P.y}
- camZ+=((P.dive?.74:P.sea?1.35+.35*SEA.flow:P.gl?1.65:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
+ camZ+=((P.dive?.74:P.ride?.tr?1.3:P.sea?1.35+.35*SEA.flow:P.gl?1.65:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
  for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);if(P.swim&&!P.sea)cam.position.y=max(cam.position.y,WATER(P.x,P.z)+.35);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17,K=WHO.kit,W=K?.wall?.on&&P.swing?K.wall:null;eyeY+=(q.y-eyeY)*min(1,dt*9);
@@ -126,7 +126,7 @@ if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.
   /* and never through a wall right in front of his nose */
   {const l=hypot(ex,ez);if(l>.05){const c=cast(P.x,P.y+ey,P.z,ex/l,0,ez/l,l+.14);if(c<Infinity){const f=max(0,c-.14)/l;ex*=f;ez*=f}}}
   cam.position.set(P.x+ex,P.y+ey,P.z+ez);cam.lookAt(cam.position.x-sin(ST.yaw)*cos(ST.pitch),cam.position.y-sin(ST.pitch),cam.position.z-cos(ST.yaw)*cos(ST.pitch));if(eyeF>.002)cam.rotateZ(-(eyeW.x*cos(ST.yaw)-eyeW.z*sin(ST.yaw))*.2*eyeF)}/* where one sees for kilometres the nearest things may be cut a little earlier, or far walls would flicker */const cn=ST.FPV?.06:A.sight&&ST.camD>3.4?.5:.15;if(cam.near!==cn){cam.near=cn;cam.updateProjectionMatrix()}WHO.kit?.view?.(cam);if(ST.cine)ST.cine(cam,dt);sky.position.copy(cam.position);
- const nm=P.ride?'Riding the wind':P.gl&&ST.mode==='play'?'Gliding':A.name();if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
+ const nm=P.ride?A.rideName?.()??'Riding the wind':P.gl&&ST.mode==='play'?'Gliding':A.name();if(nm!==lastN){lastN=nm;ST.place=nm;ST.onPlace?.(nm)}
  if(ST.frame%5===2)prepare(P.x,P.z,WHO.kit?.reach);/* what to draw is chosen every fifth frame, and at once when the view swings round or moves on quickly */
  cam.getWorldDirection(v1);ST.frame++;if(ST.frame%5===1||ST.frame-chose.f>1&&(v1.dot(chose.d)<.993||cam.position.distanceToSquared(chose.p)>9)){chose.f=ST.frame;chose.d.copy(v1);chose.p.copy(cam.position);cam.updateMatrixWorld();sortLeaves();sortVars();sortFlocks();nr=now.night>.2?lamps.filter(l=>abs(l.x-P.x)<28&&abs(l.z-P.z)<28).map(l=>[hypot(l.x-P.x,l.y-P.y-1,l.z-P.z),l]).sort((a,b)=>a[0]-b[0]):[];for(const c of chunks){const d=c.c.center.distanceTo(cam.position)-c.c.radius,F=c.far;if(c.twin&&useTwin(c,d)){c.i.visible=c.m.visible=false;continue}(c.i||c.g).visible=d<F;if(c.spi){/* pure light: no outline, no shadow, and nothing at all by day */c.i.visible=c.m.castShadow=false;c.m.visible=d<F&&U.spi.value>.02;continue}if(c.m){c.m.castShadow=d<(A.cast??70);c.m.visible=c.far>=300||d<F*1.5}if(c.lo){const f=d>c.swap;c.lo.m.visible=c.lo.i.visible=f;c.lo.m.castShadow=false;if(f)c.m.visible=c.i.visible=false}}nearLeaves=FOL.filter(o=>abs(o.x-P.x)<16&&abs(o.z-P.z)<16&&abs(o.y-P.y)<14&&o.s<5)}}
 /* how much of the spirit world shows by day, at dusk and at night */

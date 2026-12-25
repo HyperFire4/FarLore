@@ -15,7 +15,7 @@ import * as B from './base.js';
 import {gate} from './gate.js';
 import {design} from './parts.js';
 import * as CI from './city.js';
-import {drawRails,moveTrains,leaveTrain} from './rails.js';
+import {drawRails,moveTrains,leaveTrain,stepOut,trainName} from './rails.js';
 import {reefDesign,grow} from './reef.js';
 import {sights,moveSights} from './sights.js';
 import {flow,drawWays} from './ways.js';
@@ -43,6 +43,6 @@ export const STEPS=[
   letters:{at:[0,590,0,88],swim:true,far:150,foot:62,s:3.7,from:[-6,7.5,-14],look:[-5.5,5.4,20],tall:{s:2.55,foot:62,from:[-1.6,6,-16],look:[-1.6,4.4,20]}},
   sight:3200,reach:100,cast:200,bloom:1,ceil:L.TOPY-24,sea:L.sea,onSkin:B.onSkin,
   bound:p=>{const q=hypot(p.x,p.z);if(q>1330){p.x*=1330/q;p.z*=1330/q}},
-  flow,ride:()=>true,leave:leaveTrain,carry:dt=>moveTrains(dt),
+  flow,ride:(dt,m)=>{stepOut(m);return true},rideName:trainName,leave:leaveTrain,carry:(dt,cp)=>moveTrains(dt,cp),
   update:(dt,cp)=>{B.moveBase(cp);moveSea(dt,cp);PA.movePalace(dt);moveSights();moveLife(dt,cp)}})],
  ['Opening the gate',()=>prebuild(9000)]];
