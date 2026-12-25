@@ -45,12 +45,12 @@ const RIBS=d=>d.small?8:d.r>200?24:16;
 export const drawDomes=()=>{const n=DOMES.length,I=(g,m)=>{const i=new T.InstancedMesh(g,m,n);i.frustumCulled=false;DOMES.forEach((d,k)=>i.setMatrixAt(k,new T.Matrix4().makeScale(d.r,d.r*HI,d.r).setPosition(d.x,d.y,d.z)));S.add(i);return i};
  const g=new T.SphereGeometry(1,72,26,0,TAU,0,TAU/4);
  const skin=I(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:U.time,uGlow:U.glow,uBl:U.bl,uHit:HIT,uSun:U.sun,...SEAU},vertexShader:'varying vec3 wp,wn,o;varying float r;void main(){o=position;vec4 w=instanceMatrix*vec4(position,1.);wp=w.xyz;r=length(instanceMatrix[0].xyz);wn=normalize(position*vec3(1.,1.05,1.));gl_Position=projectionMatrix*viewMatrix*w;}',
-  fragmentShader:NOISE+SEA+`uniform float uT,uGlow,uBl,uSun;uniform vec4 uHit[4];varying vec3 wp,wn,o;varying float r;void main(){vec3 v=cameraPosition-wp;float L=length(v);v/=L;float nv=dot(normalize(wn),v),f=pow(1.-abs(nv),2.4);bool ins=nv<0.;
+  fragmentShader:NOISE+SEA+`uniform float uT,uGlow,uBl,uSun;uniform vec4 uHit[4];varying vec3 wp,wn,o;varying float r;void main(){vec3 v=cameraPosition-wp;float L=length(v);v/=L;float nv=dot(normalize(wn),v),f=pow(max(0.,1.-abs(nv)),2.4);bool ins=nv<0.;
    float a=atan(o.x,o.z),y=asin(clamp(o.y,0.,1.));/* cells of light, faint, that flow upwards */vec2 q=vec2(a*r/22.,y*r/22.);vec3 c6=vor(q+vec2(0.,-uT*.05));float line=smoothstep(.06,.0,c6.x)*(.35+.65*sin(uT*.7+c6.y*6.28)*sin(uT*.7+c6.y*6.28));
    float w=sn(vec3(wp.xy*.03,uT*.25)+wp.z*.03);vec3 c=mix(vec3(.10,.62,.80),vec3(.62,1.,1.),f*.8+.3*w);float al=(ins?.03:.055)+f*(ins?.26:.36)+line*.10+.10*smoothstep(.55,.75,w)*f;
    float base=exp(-o.y*r*.09);al+=base*.35;/* at night the light of the streets fills the dome from below */float gl=exp(-o.y*4.5)*min(1.,uGlow)*(ins?.045:.18);al+=gl;c=mix(c,vec3(.30,.85,1.),gl);c=mix(c,vec3(.55,1.,1.),base);float hot=base*.5+line*.3;
    for(int i=0;i<4;i++){float t=uT-uHit[i].w,d=length(wp-uHit[i].xyz);if(t<3.){float k=smoothstep(2.2,.0,abs(d-t*9.))*(1.-t/3.)+.8*smoothstep(1.6,.0,abs(d-t*5.))*(1.-t/3.);al+=k*.8;c=mix(c,vec3(.8,1.,1.),k);hot+=k;}}
-   c*=(.55+.45*min(1.,uSun+uGlow*.4))*(1.+hot*(uBl-1.));vec3 d=-v;float sf=seaF(cameraPosition,d,L);c=mix(c,seaC(d),sf*.9);gl_FragColor=vec4(c,clamp(al,0.,.92)*(1.-sf*.55));
+   c*=(.55+.45*min(1.,uSun+uGlow*.4))*(1.+hot*(uBl-1.));vec3 d=-v;float sf=seaF(cameraPosition,d,L);c=mix(c,seaC(d),sf*.9);gl_FragColor=vec4(c,clamp(al,0.,.92)*(1.-sf*.55)*mix(.12,1.,smoothstep(2.,15.,L)));
 #include <colorspace_fragment>
 }`}));skin.renderOrder=4;
  /* golden ribs, and lines of light between them */
@@ -62,7 +62,7 @@ export const drawDomes=()=>{const n=DOMES.length,I=(g,m)=>{const i=new T.Instanc
  for(const d of DOMES)chunk(()=>{const w=d.small?1.7:3.2,h=d.small?1.6:3,n=8,gap=(d.small?5:9)/d.r;for(let i=0;i<n;i++){const a0=i/n*TAU+gap,a1=(i+1)/n*TAU-gap,m=max(3,Math.round((a1-a0)*d.r/16)),R=[];for(let j=0;j<=m;j++){const a=mix(a0,a1,j/m);R.push([[d.r-.6,-3],[d.r-.6,h*.5],[d.r+.2,h*.62],[d.r+.5,h],[d.r+w*.7,h],[d.r+w,h*.6],[d.r+w*1.05,h*.2],[d.r+w*1.5,-1],[d.r+w*1.5,-7]].map(([q,y])=>[d.x+sin(a)*q,d.y+y,d.z+cos(a)*q]).reverse())}
    put(loft(R,{caps:true}),PEARL,K.pearl);
    for(const[q,y,r]of[[d.r+w*.6,h+.12,.32],[d.r+w*1.05,h*.45,.22]])wire(GOLD,K.gold,Array.from({length:m+1},(_,j)=>{const a=mix(a0,a1,j/m);return V(d.x+sin(a)*q,d.y+y,d.z+cos(a)*q)}),r*(d.small?.6:1),m,4);
-   for(const a of[a0,a1]){const[x,y,z]=rim(d,a,d.r+w*.5);put(lathe([[1.5,-3],[1.5,.6],[1.1,1],[.9,h+2.2],[1.3,h+2.8],[1.3,h+3.3],[0,h+3.4]],8),PEARL,K.pearl,M4(x,y,z,d.small?[.6,.7,.6]:[1,1,1]));bare(()=>put(new T.OctahedronGeometry(1.1),SEAG,K.glow,M4(x,y+(h+5)*(d.small?.75:1),z,d.small?[.6,1,.6]:[1,1.7,1])))}
+   for(const a of[a0,a1]){const[x,y,z]=rim(d,a,d.r+w*.5);put(lathe([[1.5,-3],[1.5,.6],[1.1,1],[.9,h+2.2],[1.3,h+2.8],[1.3,h+3.3],[0,h+3.4]],8),PEARL,K.pearl,M4(x,y,z,d.small?[.6,.7,.6]:[1,1,1]));bare(()=>put(new T.OctahedronGeometry(1.1),SEAG,K.glow,M4(x,y+(h+5)*(d.small?.69:1),z,d.small?[.6,1,.6]:[1,1.7,1])))}
   }},3000)};
 import {mergeGeometries as merge} from 'three/addons/utils/BufferGeometryUtils.js';
 import {inkShell as shell} from '../world/kit.js';

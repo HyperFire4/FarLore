@@ -1,16 +1,17 @@
 /* The sea trains: three rings of glass tunnel that join the domes. Inside a dome the line runs over slender arches and stops at a platform.
-   The cars are glass from the waist up, so that whoever sits in them sees everything. Walk in through an open door, walk to get out at a stop, jump to get out anywhere */
+   The cars are closed. Walk up to an open door and he steps in, then the view follows the train from outside like in a film. Walk to get out at a stop, jump to get out anywhere */
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ST,P} from '../world/state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,V} from '../world/palette.js';
-import {U,NOISE,SEA,SEAU,mat,inkM} from '../world/ink.js';
+import {mat,inkM} from '../world/ink.js';
 import {chunk} from '../world/blocks.js';
 import {buildGeo} from '../world/instancing.js';
-import {at,imesh} from '../world/kit.js';
+import {at,imesh,fwd,view} from '../world/kit.js';
+import {coarse,farInk} from '../world/far.js';
 import {D,domeAt,inside,raw} from './land.js';
+import {cast} from '../world/collide.js';
 import {glassOf} from './glass.js';
-import {K,TAU,PEARL,PEARL2,GOLD,TEAL,SEAG,C,M4,put,box,cyl,lathe,loft,wire,bare,soft,pillar,rail,finial,scallop,archLine,archPane} from './kit.js';
+import {K,TAU,PEARL,PEARL2,GOLD,TEAL,SEAG,WARM,C,M4,put,box,cyl,lathe,loft,wire,bare,soft,pillar,rail,finial,scallop,archLine,archPane} from './kit.js';
 
 export const UP=12;
 /* [dome, first angle, last angle, distance from the middle, height]: 0 is south, 90 east */
@@ -30,9 +31,9 @@ export const nearRail=(x,z)=>{let m=99;const a=Math.floor(x/40),b=Math.floor(z/4
 const seg=(l,i)=>l.pt[((i%l.n)+l.n)%l.n],tan=(l,i)=>l.dir[((i%l.n)+l.n)%l.n];
 const side=t=>V(t.z,0,-t.x).normalize();
 
-export const drawRails=()=>{for(const l of LINES){/* the bed: a slim beam with two golden rails and a line of light under it */
-  for(let a=0;a<l.n;a+=60){const b=min(l.n,a+60);chunk(()=>{const R=[],G=[[],[]],W=[];for(let i=a;i<=b;i+=i+3>b&&i<b?b-i:3){const p=seg(l,i),s=side(tan(l,i)),q=(u,v)=>[p.x+s.x*u,p.y+v,p.z+s.z*u];R.push([q(-1.7,-.55),q(-.8,-1.5),q(.8,-1.5),q(1.7,-.55),q(1.7,-.1),q(-1.7,-.1)]);for(const e of[0,1])G[e].push(V(...q(e?1.2:-1.2,.0)));W.push(V(...q(0,-1.6)))}
-   put(loft(R,{hard:true}),PEARL,K.pearl);for(const g of G)wire(GOLD,K.gold,g,.16,(b-a)/3|0,4);bare(()=>soft(()=>{wire(SEAG,K.wire,W,.2,(b-a)/3|0,4)}))},2200)}
+export const drawRails=()=>{for(const l of LINES){/* the bed: a deck with a kerb on both sides, as wide as the train and close up to the platforms, so nobody falls through. Two golden rails, a line of light under it */
+  for(let a=0;a<l.n;a+=60){const b=min(l.n,a+60);chunk(()=>{const R=[],G=[[],[]],W=[];for(let i=a;i<=b;i+=i+3>b&&i<b?b-i:3){const p=seg(l,i),s=side(tan(l,i)),q=(u,v)=>[p.x+s.x*u,p.y+v,p.z+s.z*u];R.push([q(-2.78,-.5),q(-1.2,-1.5),q(1.2,-1.5),q(2.78,-.5),q(2.78,.42),q(2.46,.42),q(2.46,-.1),q(-2.46,-.1),q(-2.46,.42),q(-2.78,.42)]);for(const e of[0,1])G[e].push(V(...q(e?1.2:-1.2,.0)));W.push(V(...q(0,-1.6)))}
+   put(loft(R,{hard:true,caps:false}),PEARL,K.pearl);for(const g of G)wire(GOLD,K.gold,g,.16,(b-a)/3|0,4);bare(()=>soft(()=>{wire(SEAG,K.wire,W,.2,(b-a)/3|0,4)}))},2200)}
   /* in a dome it stands on arches, in the sea it hangs in glass between golden rings */
   let run=[];const flush=()=>{if(run.length>3){const R=run.map(i=>{const p=seg(l,i),t=tan(l,i),s=side(t),u=V(0,1,0),o=[];for(let j=0;j<=18;j++){const w=j/18*TAU;o.push([p.x+s.x*cos(w)*5.2,p.y+1.8+sin(w)*5.2,p.z+s.z*cos(w)*5.2])}return o});glassOf(loft(R,{close:false,uv:(j,i)=>[i/3,j*l.step*4]}))}run=[]};
   const st=[];for(let i=0;i<=l.n;i+=4){const p=seg(l,i),d=domeAt(p.x,p.z),out=!d||inside(d,p.x,p.y+2,p.z)<.004;if(out)run.push(i);else{if(run.length)run.push(i);flush()}st.push([i,out])}flush();
@@ -58,6 +59,7 @@ const station=(l,s)=>{const Q=onArc(s),d=s.d,h=s.up+FLOOR,A=2.55,B=11.6,ST_=stai
   /* the floor, a golden edge, and a row of lights where the doors open */
   slab(-HALF,HALF,A,B,h-1,h,16);slab(-HALF-.15,HALF+.15,A-.12,B+.15,h-.62,h-.3,16,GOLD,K.gold);slab(-HALF,HALF,A+1,B-1,h-1.7,h-1,16,PEARL2);
   bare(()=>{wire(SEAG,K.glow,bend(-HALF+.4,HALF-.4,14,u=>Q(u,A+.35,h+.02)),.06,28,4);for(const c of[-1,0,1])for(const e of[-1,1])wire('#ffe3a0',K.glow,[Q(c*GAP+e*1.3,A+.5,h+.02),Q(c*GAP+e*1.0,A+1.9,h+.02),Q(c*GAP,A+2.7,h+.02)],.07,5,4)});
+  /* a parapet on the far side of the line */slab(-HALF-3,HALF+3,-2.98,-2.72,h-1.1,h+.75,18);{const Q1=bend(-HALF-3,HALF+3,18,u=>Q(u,-2.85,h+.8));wire(GOLD,K.gold,Q1,.17,36,5)}
   for(let i=-2;i<=2;i++)for(const o of[A+1.7,B-1.5]){const p=Q(i*10,o,0),y=wet(p)?-4.5:0;pillar(p.x,d.y+y,p.z,.62,h-1.7-y,9)}
   rail(bend(-HALF,HALF,12,u=>Q(u,B-.2,h)),1.15,2.2);for(const e of[-1,1]){const t=ST_.find(q=>q.e===e);rail([Q(e*HALF,A+.3,h),Q(e*HALF,t?3.3:B-.2,h)],1.15,1.6);if(t)rail([Q(e*HALF,8.75,h),Q(e*HALF,B-.2,h)],1.15,1.6)}
   /* seats between the columns */for(const u of[-12.8,-4.2,4.2,12.8]){const p=Q(u,B-1.35,h),a=s.a+u/s.q;put(new T.BoxGeometry(3.4,.16,.8),'#ff8d9c',K.pearl,M4(p.x,p.y+.52,p.z,[1,1,1],[0,a,0]));for(const e of[-1,1]){const q=Q(u+e*1.3,B-1.35,h);put(new T.CylinderGeometry(.16,.3,.46,7),GOLD,K.gold,M4(q.x,q.y+.23,q.z))}}},1700);
@@ -66,7 +68,8 @@ const station=(l,s)=>{const Q=onArc(s),d=s.d,h=s.up+FLOOR,A=2.55,B=11.6,ST_=stai
   const at_=(x,o,y)=>Q(U(g+x),o,y),line=x=>h*(1-x/len);
   for(const o of[a,b]){const w=o===a?-.2:.2;put(loft(bend(0,len+.5,10,x=>{const y=max(0,line(x));return[at_(x,o,max(-.4,y-1.6)),at_(x,o+w,max(-.4,y-1.6)),at_(x,o+w,y+.45),at_(x,o,y+.45)]}),{hard:true}),PEARL2,K.pearl);wire(GOLD,K.gold,bend(0,len+.4,10,x=>at_(x,o+w/2,max(0,line(x))+1.2)),.13,18,5);for(let x=0;x<=len;x+=2.4){const p=at_(x,o+w/2,line(x)+.4);put(new T.CylinderGeometry(.06,.08,.85,5),GOLD,K.gold,M4(p.x,p.y+.4,p.z))}
    bare(()=>wire(SEAG,K.glow,bend(0,len,8,x=>at_(x,o+w*1.15,max(0,line(x))-.1)),.05,12,4));const f=at_(len+.7,o+w/2,0);put(lathe([[.5,-.3],[.5,.3],[.3,.6],[.3,1.5],[.5,1.7],[0,1.8]],8),PEARL,K.pearl,M4(f.x,d.y,f.z));bare(()=>put(new T.OctahedronGeometry(.34),SEAG,K.glow,M4(f.x,d.y+2.25,f.z,[1,1.5,1])))}
-  /* it stands on a slim arch */for(const t of[.32,.62]){const y=line(len*t)-1.4;if(y>2){const p=at_(len*t,6,0),v=wet(p)?-4.5:0;pillar(p.x,d.y+v,p.z,.55,y-v,8)}}},900);
+  /* the mass under the steps goes down to the street. Over a canal it is a slab on columns */{const N=Math.round(len/1.24),ok=i=>{const x=len*(i+.5)/N;return![a,6,b].some(o=>wet(Q(U(g+x),o,0)))};let run=[];const flush=()=>{if(run.length){const x0=run[0]/N*len,x1=(run.at(-1)+1)/N*len,m=max(1,Math.ceil((x1-x0)/4));put(loft(bend(x0,x1,m,x=>[at_(x,a+.12,-.6),at_(x,b-.12,-.6),at_(x,b-.12,max(-.3,line(x)-.45)),at_(x,a+.12,max(-.3,line(x)-.45))]),{hard:true}),'#eadfd0',K.pearl);for(const o of[a,b]){const w=o===a?-.13:.13;for(let x=x0+2;x<x1-1;x+=4){const y=line(x+.9)-2.4;if(y<1.7)break;const p=at_(x,o+w,.1),r=s.a+U(g+x)/s.q+(o===a?0:PI);archPane(WARM,K.pane,p.x,p.y,p.z,1.7,min(y,4.4),r,.8);archLine(GOLD,p.x,p.y-.05,p.z,1.9,min(y,4.4)+.2,.12,r,K.gold,4)}}}run=[]};
+   for(let i=0;i<N;i++){if(ok(i))run.push(i);else{flush();const x0=i/N*len,x1=(i+1)/N*len;put(loft(bend(x0,x1,1,x=>[at_(x,a+.12,line(x)-1.5),at_(x,b-.12,line(x)-1.5),at_(x,b-.12,line(x)-.45),at_(x,a+.12,line(x)-.45)]),{hard:true}),PEARL2,K.pearl);if(i%3===1){const p=at_((x0+x1)/2,6,0),y=line((x0+x1)/2)-1.4;if(y>1)pillar(p.x,d.y-4.5,p.z,.6,y+4.5,8)}}}flush()}},900);
  /* the roof: a leaf of pearl that rises behind the platform and leans out over the train, on golden ribs that grow out of the floor */
  chunk(()=>{const N=22,P5=(u,k)=>{/* k: 0 at the back, 1 over the line */const w=Math.sqrt(max(0,1-(u/(HALF+4.5))**2)),o=mix(B+1.2,A+3.8-6.6*w,k),y=h+5.0+2.3*sin(k*PI*.62)*(.45+.55*w)+.9*k*k*w;return[o,y]};
   const R=[];for(let i=0;i<=N;i++){const u=(i/N-.5)*2*(HALF+4.2),r=[];for(let j=0;j<=7;j++){const[o,y]=P5(u,j/7);r.push(Q(u,o,y))}for(let j=7;j>=0;j--){const[o,y]=P5(u,j/7);r.push(Q(u,o,y-.32*(.3+sin(j/7*PI))))}R.push(r)}
@@ -74,7 +77,7 @@ const station=(l,s)=>{const Q=onArc(s),d=s.d,h=s.up+FLOOR,A=2.55,B=11.6,ST_=stai
   bare(()=>{for(const k of[.22,.8])wire(k<.5?'#ffd98a':SEAG,K.glow,bend(-HALF,HALF,12,u=>{const[o,y]=P5(u,k);return Q(u,o,y-.42)}),.08,24,4)});
   for(const u of[-17,-8.5,0,8.5,17]){const q=k=>{const[o,y]=P5(u,k);return Q(u,o,y-.42)};wire(GOLD,K.gold,[Q(u,B-.55,h-.2),Q(u,B-.35,h+2.4),q(.08),q(.3),q(.55),q(.78),q(.95)],.24,16,6,.1);const p=Q(u,B-.55,h);put(lathe([[.62,0],[.6,.25],[.34,.6],[.3,.9]],8),PEARL2,K.pearl,M4(p.x,p.y,p.z));
    if(u){const c=q(.5);put(new T.CylinderGeometry(.03,.03,.9,4),GOLD,K.gold,M4(c.x,c.y-.4,c.z));bare(()=>put(new T.SphereGeometry(.34,10,8),'#fff0c0',K.glow,M4(c.x,c.y-1,c.z)))}}
-  /* a shell in a ring of light as the sign */const c=Q(0,B+.9,h+7.75),a=s.a+PI;scallop('#ff8d9c',K.pearl,c.x,c.y-1.0,c.z,1.9,a);put(new T.TorusGeometry(2.4,.2,6,26),GOLD,K.gold,M4(c.x,c.y,c.z,[1,1,1],[0,a,0]));bare(()=>put(new T.TorusGeometry(2.1,.08,4,26),SEAG,K.glow,M4(c.x,c.y,c.z,[1,1,1],[0,a,0])))},1700)};
+  /* a shell in a ring of light as the sign */const c=Q(0,B+.9,h+7.1),a=s.a+PI;scallop('#ff8d9c',K.pearl,c.x,c.y-1.05,c.z,2.06,a);put(new T.TorusGeometry(2.4,.2,6,26),GOLD,K.gold,M4(c.x,c.y,c.z,[1,1,1],[0,a,0]));bare(()=>put(new T.TorusGeometry(2.1,.08,4,26),SEAG,K.glow,M4(c.x,c.y,c.z,[1,1,1],[0,a,0])))},1700)};
 
 /* ---- the trains ---- */
 const CARS=3,GAP=11.8,LEN=5.4,SPEED=44,WAIT=6.5,DOOR=1.12,TR=[];
@@ -83,38 +86,37 @@ const OUT=[[.1,1.25],[.32,1.8],[.75,2.14],[1.25,2.26],[1.75,2.3],[2.4,2.26],[3,2
 const X=y=>{let i=0;while(i<OUT.length-2&&y>OUT[i+1][0])i++;const[a,p]=OUT[i],[b,q]=OUT[i+1];return mix(p,q,max(0,min(1,(y-a)/(b-a))))};
 const over=(y0,z,g=0)=>{const L=[[y0,X(y0)],...OUT.filter(q=>q[0]>y0+.05)];return[...L.map(([y,x])=>[x+(x?g:0),y+(x?0:g),z]),...L.slice(0,-1).reverse().map(([y,x])=>[-x-g,y,z])]};
 const v3=q=>V(...q);
-const carGeo=()=>{const F=FLOOR,H=1.75,wall=(e,z)=>{const o=OUT.filter(q=>q[0]>=F&&q[0]<=H);return[[X(F),F,z],...o.map(([y,x])=>[x,y,z]),[X(H)-.16,H,z],[X(F)-.2,F-.05,z]].map(q=>[q[0]*e,q[1],q[2]])},sill=z=>{const o=OUT.filter(q=>q[0]<F);return[...o.map(([y,x])=>[x,y,z]),[X(F),F,z],[-X(F),F,z],...o.slice().reverse().map(([y,x])=>[-x,y,z])]};
- put(loft([sill(-LEN),sill(LEN)],{hard:true}),PEARL,K.pearl);for(const e of[-1,1])for(const f of[-1,1])put(loft([wall(e,f*DOOR),wall(e,f*LEN)],{hard:true}),PEARL,K.pearl);
- for(const e of[-1,1]){/* a sea blue band, gold at the waist, a line of light */for(const f of[-1,1]){const b=[.32,.75,1.02];put(loft([DOOR+.1,LEN].map(z=>[...b.map(y=>[e*(X(y)+.035),y,f*z]),...b.slice().reverse().map(y=>[e*(X(y)-.05),y,f*z])]),{hard:true}),TEAL,K.pearl);wire(GOLD,K.gold,[V(e*2.24,1.79,f*DOOR),V(e*2.24,1.79,f*3),V(e*2.24,1.79,f*LEN)],.12,2,6);bare(()=>wire(SEAG,K.glow,[V(e*(X(1.2)+.03),1.2,f*DOOR),V(e*(X(1.2)+.03),1.2,f*3),V(e*(X(1.2)+.03),1.2,f*LEN)],.05,2,4))}
-  wire(GOLD,K.gold,[V(e*X(3.42),3.42,-DOOR),V(e*X(3.42),3.42,0),V(e*X(3.42),3.42,DOOR)],.09,2,5)}
- for(const z of[-LEN,-3.25,-DOOR,DOOR,3.25,LEN]){const d=abs(z)===DOOR,e=abs(z)===LEN;wire(GOLD,K.gold,over(d?F:H,z,-.02).map(v3),e?.16:d?.11:.08,22,5)}
- wire(GOLD,K.gold,[V(0,4.4,-LEN),V(0,4.4,0),V(0,4.4,LEN)],.14,2,6);bare(()=>wire('#ffe0a0',K.glow,[V(0,4.2,-LEN),V(0,4.2,0),V(0,4.2,LEN)],.08,2,4));
- /* a soft joint to the next car */{const j=(z,g)=>{const p=over(.75,z).map(([x,y])=>[x*.8*g,.35+(y-.35)*.86*g,z]);return p},R=[];for(let i=0;i<=4;i++){const z=-LEN-i/4*(GAP-2*LEN),g=i%2?.94:1,o=j(z,g),q=j(z,g*.9);R.push([...o,...q.reverse()])}put(loft(R,{hard:true,caps:false}),'#137f92',K.pearl)}
- /* seats on both sides of the aisle, looking ahead */for(const z of SEATS)for(const e of[-1,1]){box(ROSE,K.pearl,e*1.12,F+.42,z-.3,1.3,.22,.85);box(ROSE,K.pearl,e*1.12,F+.72,z-.74,1.3,.62,.16);box(GOLD,K.gold,e*1.12,F+.2,z-.3,.3,.4,.5);box(GOLD,K.gold,e*1.12,F+1.05,z-.74,1.34,.09,.2)}},
- SEATS=[-3.9,-2.1,2.35,4.15],ROSE='#ff8d9c';
+const DARK='#0d4f74',onSide=(e,y,z,g=0)=>[e*(X(y)+g),y,z];
+/* a plate that lies on the curved side of a car, thick enough to sink into it */
+const plate=(e,ys,z0,z1,g,c,k,n=1)=>put(loft(Array.from({length:n+1},(_,i)=>{const z=mix(z0,z1,i/n);return[...ys.map(y=>onSide(e,y,z,g)),...ys.slice().reverse().map(y=>onSide(e,y,z,-.12))]}),{hard:true,uv:()=>[.5,.5]}),c,k);
+const carGeo=()=>{const L=Array.from({length:3},(_,i)=>over(.1,(i-1)*LEN));put(loft(L),PEARL,K.pearl);
+ /* runners that sit on the rails */for(const z of[-3.4,3.4]){box(PEARL2,K.pearl,0,.06,z,2.2,.3,2.6);for(const e of[-1,1])box(GOLD,K.gold,e*1.2,.0,z,.5,.34,3.0)}
+ for(const e of[-1,1]){/* a sea blue band, gold at the waist, a line of light */plate(e,[.32,.75,1.02],-LEN,LEN,.035,TEAL,K.pearl);wire(GOLD,K.gold,[-1,0,1].map(f=>V(...onSide(e,1.79,f*LEN,.02))),.11,2,6);bare(()=>wire(SEAG,K.glow,[-1,0,1].map(f=>V(...onSide(e,1.24,f*LEN,.03))),.05,2,4));
+  /* four long windows of dark glass, each with a warm strip of light along its upper edge and a golden frame */for(const[a,b]of[[-4.98,-3.4],[-3.05,-1.5],[1.5,3.05],[3.4,4.98]]){plate(e,[1.98,2.4,2.8,3.2],a,b,.03,DARK,K.pearl);bare(()=>wire('#ffd98a',K.glow,[a+.12,(a+b)/2,b-.12].map(z=>V(...onSide(e,3.06,z,.05))),.055,2,4));wire(GOLD,K.gold,[[1.98,a],[1.98,b],[3.2,b],[3.2,a]].flatMap(([y,z],i,L)=>{const[y1,z1]=L[(i+1)%4];return[.06,.5,.94].map(t=>V(...onSide(e,mix(y,y1,t),mix(z,z1,t),.035)))}),.065,30,4,.065,true)}
+  /* behind the doors there is only warm light */bare(()=>plate(e,[FLOOR+.05,1.4,2.2,2.9,3.36],-DOOR,DOOR,.02,'#ffcf7a',K.warm));wire(GOLD,K.gold,[[FLOOR,-DOOR],[1.6,-DOOR-.03],[2.6,-DOOR-.03],[3.42,-DOOR],[3.44,0],[3.42,DOOR],[2.6,DOOR+.03],[1.6,DOOR+.03],[FLOOR,DOOR]].map(([y,z])=>V(...onSide(e,y,z,.05))),.1,26,5);box(GOLD,K.gold,e*2.2,FLOOR-.08,0,.5,.12,DOOR*2+.3)}
+ for(const z of[-LEN,-3.22,3.22,LEN])wire(GOLD,K.gold,over(1.75,z,.0).map(v3),abs(z)===LEN?.15:.09,22,5);
+ wire(GOLD,K.gold,[V(0,4.4,-LEN),V(0,4.4,0),V(0,4.4,LEN)],.16,2,6);for(const z of[-3.2,0,3.2])put(lathe([[.6,0],[.55,.16],[.3,.26],[0,.28]],10),PEARL2,K.pearl,M4(0,4.34,z));
+ /* a soft joint to the next car, closed at both ends */{const R=[];for(let i=0;i<=6;i++){const z=-LEN+.1-i/6*(GAP-2*LEN+.2),g=i%2?.93:1;R.push(over(.75,z).map(([x,y])=>[x*.8*g,.35+(y-.35)*.86*g,z]))}put(loft(R,{hard:true}),'#137f92',K.pearl)}};
 /* half a door, 1.1 m wide, seen from outside (+x) */
-const doorGeo=()=>{const b=[FLOOR+.02,1.1,1.75],o=.07;put(loft([-DOOR/2,DOOR/2].map(z=>[...b.map(y=>[X(y)+o,y,z]),...b.slice().reverse().map(y=>[X(y)+o-.09,y,z])]),{hard:true}),PEARL2,K.pearl);const s=z=>[.74,1.3,1.75,2.4,3,3.38].map(y=>V(X(y)+o,y,z*(DOOR/2-.05)));wire(GOLD,K.gold,s(-1),.06,8,4);wire(GOLD,K.gold,s(1),.06,8,4);for(const y of[1.78,3.38])wire(GOLD,K.gold,[V(X(y)+o,y,-DOOR/2),V(X(y)+o,y,0),V(X(y)+o,y,DOOR/2)],.06,2,4)};
+const doorGeo=()=>{const o=.09,ys=[FLOOR+.03,1.2,1.75,2.4,3,3.38];put(loft([-DOOR/2,DOOR/2].map(z=>[...ys.map(y=>onSide(1,y,z,o)),...ys.slice().reverse().map(y=>onSide(1,y,z,o-.06))]),{hard:true}),PEARL2,K.pearl);put(loft([-DOOR/2+.2,DOOR/2-.2].map(z=>[...[2,2.5,3.1].map(y=>onSide(1,y,z,o+.02)),...[3.1,2.5,2].map(y=>onSide(1,y,z,o-.03))]),{hard:true}),DARK,K.pearl);const s=z=>[.74,1.3,1.75,2.4,3,3.36].map(y=>V(...onSide(1,y,z*(DOOR/2-.05),o)));for(const e of[-1,1])wire(GOLD,K.gold,s(e),.06,8,4);for(const y of[1.79,3.36])wire(GOLD,K.gold,[-1,0,1].map(f=>V(...onSide(1,y,f*DOOR/2,o))),.06,2,4)};
 /* the head, like that of a dolphin. The tail is the same shape turned round */
 const NL=9,nose_=(t,y,g=0)=>{/* a point of the outline at height y (0..1), t of the way to the tip */const w=Math.pow(max(0,1-Math.pow(t,2.3)),.55),top=mix(4.38,1.15,Math.pow(t,1.55)),low=mix(.1,.62,t*t),Y=mix(low,top,y),x=X(.1+y*4.28)*w;return[x+g*.8,Y+g*y,t*NL]};
 const noseGeo=()=>{const ys=OUT.map(q=>(q[0]-.1)/4.28),R=[];for(let i=0;i<=12;i++){const t=1-(1-i/12)**1.35;R.push([...ys.map(y=>nose_(t*.995,y)),...ys.slice(0,-1).reverse().map(y=>{const q=nose_(t*.995,y);return[-q[0],q[1],q[2]]})])}put(loft(R),PEARL,K.pearl);
- /* the window: one dark blue sweep with a golden rim */const ws=[.44,.56,.68,.8,.92,1],W=[];for(let i=0;i<=7;i++){const t=mix(.10,.60,i/7),k=mix(1,.5,(i/7)**2),r=ws.map(y=>nose_(t,mix(1,y,k),.05));W.push([...r,...r.slice(0,-1).reverse().map(q=>[-q[0],q[1],q[2]])])}put(loft(W.map(r=>r.slice().reverse()),{close:false}),'#0d4f74',K.pearl);const rim=[...W.map(r=>r[0]),...W.at(-1).slice(1,-1),...W.map(r=>r.at(-1)).reverse(),...W[0].slice(1,-1).reverse()].map(v3);wire(GOLD,K.gold,rim,.1,54,5,.1,true);
+ /* the window: one dark blue sweep with a golden rim */const ws=[.44,.56,.68,.8,.92,1],W=[];for(let i=0;i<=7;i++){const t=mix(.10,.60,i/7),k=mix(1,.5,(i/7)**2),r=ws.map(y=>nose_(t,mix(1,y,k),.05));W.push([...r,...r.slice(0,-1).reverse().map(q=>[-q[0],q[1],q[2]])])}put(loft(W.map(r=>[...r,...r.slice().reverse().map(([x,y,z])=>[x*.93,y-.16,z-.05])])),DARK,K.pearl);const rim=[...W.map(r=>r[0]),...W.at(-1).slice(1,-1),...W.map(r=>r.at(-1)).reverse(),...W[0].slice(1,-1).reverse()].map(v3);wire(GOLD,K.gold,rim,.1,54,5,.1,true);
  for(const e of[-1,1]){const l=(y,a,b)=>[0,.25,.5,.75,1].map(k=>{const q=nose_(mix(a,b,k),y(k),.03);return V(q[0]*e,q[1],q[2])});wire(GOLD,K.gold,l(k=>mix(.385,.5,k),0,.97),.12,16,6,.05);bare(()=>wire(SEAG,K.glow,l(k=>mix(.257,.3,k),0,.93),.06,14,4));const b=[];for(let i=0;i<=8;i++){const t=i/8*.93,r=[.05,.15,.215].map(y=>nose_(t,y,.03));b.push([...r,...r.slice().reverse().map(q=>[q[0]-.08,q[1],q[2]])].map(q=>[q[0]*e,q[1],q[2]]))}put(loft(b),TEAL,K.pearl);
   const h=nose_(.86,.62,.02);bare(()=>put(new T.SphereGeometry(.3,10,8),'#fff6d0',K.glow,M4(h[0]*e*.92,h[1],h[2],[.55,.55,1.5],[.2,e*-.5,0])))}
  /* the fin */const fin=[[2.6,3.7,.16],[1.6,4.5,.12],[.5,5.1,.08],[-.7,5.4,.03]],G=fin.map(([z,y,w],i)=>{const b=[1.9,.8,-.1,-.8][i],yb=[3.7,4.15,4.45,5.25][i];return[[w,yb,b],[w,y,z],[-w,y,z],[-w,yb,b]]});put(loft(G,{hard:true}),GOLD,K.gold)};
-const glassGeo=()=>{const L=[],S_=(y,a,b)=>L.push(loft([over(y,a,-.03),over(y,b,-.03)],{close:false}));S_(1.75,-LEN,-DOOR);S_(1.75,DOOR,LEN);S_(3.42,-DOOR,DOOR);const g=mergeGeometries(L);return g};
-const paneM=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uGlow:U.glow,uBl:U.bl,uSun:U.sun,...SEAU},vertexShader:'varying vec3 wp,wn,lp;void main(){lp=position;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);wp=w.xyz;wn=mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
- fragmentShader:NOISE+SEA+`uniform float uGlow,uBl,uSun;varying vec3 wp,wn,lp;void main(){vec3 v=cameraPosition-wp;float L=length(v);v/=L;float f=pow(1.-abs(dot(normalize(wn),v)),2.6),k=lp.z*.9+lp.y*1.5,st=smoothstep(.93,.96,sin(k))+.6*smoothstep(.97,.985,sin(k+.75));vec3 c=mix(vec3(.45,.92,1.),vec3(1.),st*.8)*(.5+.5*min(1.,uSun+uGlow*.4));float al=.07+f*.38+st*.20;float sf=seaF(cameraPosition,-v,L);c=mix(c,seaC(-v),sf*.9);gl_FragColor=vec4(c,min(al,.7)*(1.-sf*.6));\n#include <colorspace_fragment>\n}`});
-/* [mesh, ink] of one part, and the panes */
-let cars,noses,doors,panes;const mm=new T.Matrix4(),m2=new T.Matrix4(),m3=new T.Matrix4(),eu=new T.Euler(),flip=new T.Matrix4().makeRotationY(PI);
+/* [mesh, ink] of one part */
+let cars,noses,doors;const mm=new T.Matrix4(),m2=new T.Matrix4(),m3=new T.Matrix4(),eu=new T.Euler(),flip=new T.Matrix4().makeRotationY(PI);
 const trains=()=>{TR.length=0;for(const l of LINES){/* which side the platforms are on, seen from the train */const s=l.stops[0],p=seg(l,s.i),t=tan(l,s.i),a=atan2(t.x,t.z);l.side=(s.d.x-p.x)*cos(a)-(s.d.z-p.z)*sin(a)>0?1:-1;l.N=l.L>1500?5:4;for(let k=0;k<l.N;k++)TR.push({l,s:(k/l.N*l.n+l.stops[0].i+6)%l.n,v:20,wait:0,at:null,open:0,x:[]})}
- const mk=(f,k)=>{const[g,h]=buildGeo(f),a=imesh(g,mat,k),b=imesh(h,inkM,k);a.castShadow=true;b.instanceMatrix=a.instanceMatrix;a.frustumCulled=b.frustumCulled=false;return[a,b]},n=TR.length;cars=mk(carGeo,n*CARS);noses=mk(noseGeo,n*2);doors=mk(doorGeo,n*CARS*4);panes=imesh(glassGeo(),paneM,n*CARS);panes.frustumCulled=false;panes.renderOrder=6;panes.instanceMatrix=cars[0].instanceMatrix};
+ const mk=(f,k,far)=>{const[g,h]=buildGeo(f),a=imesh(g,mat,k),b=imesh(h,inkM,k);a.castShadow=true;b.instanceMatrix=a.instanceMatrix;a.frustumCulled=b.frustumCulled=false;/* from afar a car needs fewer corners */g.computeBoundingSphere();const q=far&&coarse(g,h,.42);if(!q?.[1])return[a,b];const e=imesh(q[0],mat,k),f2=imesh(q[1],farInk,k);f2.instanceMatrix=e.instanceMatrix;e.frustumCulled=f2.frustumCulled=false;return[a,b,e,f2]},n=TR.length;cars=mk(carGeo,n*CARS,true);noses=mk(noseGeo,n*2,true);doors=mk(doorGeo,n*CARS*4)};
 const put3=(l,s)=>{const i=Math.floor(s),f=s-i,p=seg(l,i).clone().lerp(seg(l,i+1),f),t=tan(l,i).clone().lerp(tan(l,i+1),f);return[p,atan2(t.x,t.z),-Math.asin(max(-1,min(1,t.y/t.length())))]};
 let cool=0;export const riding=()=>P.ride?.tr;
 /* what the sign on the screen says */
 export const trainName=()=>{const r=P.ride?.tr;return r&&(r.wait>0&&r.at?r.at.d.name:'Next stop: '+(r.next?.d.name??''))};
 /* he walks: at a stop that takes him out */
 export const stepOut=m=>{const o=P.ride;if(!o?.tr)return;if(m<.05)o.free=true;else if(o.free&&o.tr.wait>0&&o.tr.open>.6)leaveTrain()};
-export const moveTrains=(dt,cp)=>{cool-=dt;let c=0,n=0,k4=0;
+export const moveTrains=(dt,cp)=>{cool-=dt;let c=0,n=0,k4=0,cf=0,nf=0;
  for(const r of TR){const l=r.l,mid=(CARS-1)/2*GAP/l.step,mine=P.ride?.tr===r;/* the middle of the train stops at the middle of the platform */
   let gap=1e9;for(const q of TR)if(q!==r&&q.l===l)gap=min(gap,((q.s-r.s)%l.n+l.n)%l.n*l.step);
   if(r.wait>0){r.wait-=dt;r.v=0;/* trains that have drawn close together wait a little, so they come evenly */if(r.wait<=.9&&r.wait+dt>.9&&!mine&&gap<l.L/l.N*.72)r.wait+=1.5}
@@ -123,20 +125,35 @@ export const moveTrains=(dt,cp)=>{cool-=dt;let c=0,n=0,k4=0;
    else{const want=min(SPEED,Math.sqrt(best*l.step*2*8.5)+.25,gap<140?Math.sqrt(max(0,gap-62)*16):1e9);r.v=min(want,r.v+min(9,3+r.v*.8)*dt);r.s=(r.s+min(r.v*dt,best*l.step)/l.step)%l.n}}
   const shut=r.wait>.9?1:0;r.open+=max(-dt*1.7,min(dt*1.7,shut-r.open));const e=ss(0,1,r.open)*(DOOR-.06);
   r.x.length=0;for(let k=0;k<CARS;k++){const[p,a,b]=put3(l,r.s-k*GAP/l.step+l.n);r.x.push({x:p.x,y:p.y,z:p.z,a,b});
-   /* far away or behind him nothing has to be drawn */if(cp&&hypot(p.x-cp.x,p.z-cp.z)>1100)continue;
-   mm.makeRotationFromEuler(eu.set(b,a,0,'YXZ')).setPosition(p.x,p.y,p.z);cars[0].setMatrixAt(c++,mm);
-   if(!cp||hypot(p.x-cp.x,p.z-cp.z)<420)for(const f of[1,-1])for(const g of[-1,1]){m2.makeTranslation(0,0,f*g*(DOOR/2+(f===l.side?e:0)));m3.copy(mm);if(f<0)m3.multiply(flip);doors[0].setMatrixAt(k4++,m3.multiply(m2))}
-   for(const g of k===0?[1]:k===CARS-1?[-1]:[]){m2.makeTranslation(0,0,LEN);m3.copy(mm);if(g<0)m3.multiply(flip);noses[0].setMatrixAt(n++,m3.multiply(m2))}}
-  /* step in: an open door is enough, no button */
-  if(ST.mode==='play'&&!P.ride&&!P.sea&&cool<0&&!P.sit&&r.wait>.9&&r.open>.5)for(const q of r.x){const dx=P.x-q.x,dz=P.z-q.z,u=(dx*cos(q.a)-dz*sin(q.a))*l.side,w=dx*sin(q.a)+dz*cos(q.a);if(u<3.35&&u>-2.4&&abs(w)<LEN&&abs(P.y-q.y-FLOOR)<1.6){/* in the last car only the front seats, or the view from behind would lie in the tail */const z=(r.x.indexOf(q)===CARS-1?SEATS.slice(2):SEATS).reduce((a,b)=>abs(b-w)<abs(a-w)?b:a);P.ride={tr:r,k:r.x.indexOf(q),z,t:0,x0:u*l.side,z0:w};P.turn=P.roll=P.edge=null;P.gl=false;r.wait=min(r.wait,2.6);ST.onTrain?.(true);break}}}
- for(const[m,k]of[[cars,c],[noses,n],[doors,k4]])for(const o of m)o.count=k;panes.count=c;
+   /* far away or behind him nothing has to be drawn */const D=cp?hypot(p.x-cp.x,p.y-cp.y,p.z-cp.z):0;if(D>1100||D>70&&(p.x-cp.x)*fwd.x+(p.y-cp.y)*fwd.y+(p.z-cp.z)*fwd.z<D*view.k-24)continue;const afar=D>240&&!!cars[2];
+   mm.makeRotationFromEuler(eu.set(b,a,0,'YXZ')).setPosition(p.x,p.y,p.z);if(afar)cars[2].setMatrixAt(cf++,mm);else cars[0].setMatrixAt(c++,mm);
+   if(!cp||!afar)for(const f of[1,-1])for(const g of[-1,1]){m2.makeTranslation(0,0,f*g*(DOOR/2+(f===l.side?e:0)));m3.copy(mm);if(f<0)m3.multiply(flip);doors[0].setMatrixAt(k4++,m3.multiply(m2))}
+   for(const g of k===0?[1]:k===CARS-1?[-1]:[]){m2.makeTranslation(0,0,LEN);m3.copy(mm);if(g<0)m3.multiply(flip);if(afar)noses[2].setMatrixAt(nf++,m3.multiply(m2));else noses[0].setMatrixAt(n++,m3.multiply(m2))}}
+  /* step in: an open door is enough, no button. And whoever stands on the track when a train comes is taken along */
+  if(ST.mode==='play'&&!P.ride&&cool<0&&!P.sit)for(const q of r.x){const k=r.x.indexOf(q),dx=P.x-q.x,dz=P.z-q.z,u=(dx*cos(q.a)-dz*sin(q.a))*l.side,w=dx*sin(q.a)+dz*cos(q.a),y=P.y-q.y,door=!P.sea&&r.wait>.9&&r.open>.4&&u<3.9&&u>-2.6&&abs(w)<LEN+.4&&abs(y-FLOOR)<1.7,track=abs(u)<2.45&&y>-1.2&&y<4&&w<LEN+(k===0?NL*.75:.6)&&w>-LEN-(k===CARS-1?NL*.75:.6);if(!door&&!track)continue;
+   P.ride={tr:r,k,t:door&&r.wait>.9?0:1,x0:u*l.side,z0:w};P.turn=P.roll=P.edge=P.act=null;P.gl=false;if(r.wait>0)r.wait=min(r.wait,2.4);FILM.n=0;FILM.t=0;ST.onTrain?.(true);break}}
+ for(const[m,k,f]of[[cars,c,cf],[noses,n,nf],[doors,k4]])m.forEach((o,i)=>{o.count=i<2?k:f;o.visible=o.count>0});if(cars[2])cars[2].instanceMatrix.needsUpdate=noses[2].instanceMatrix.needsUpdate=true;
  cars[0].instanceMatrix.needsUpdate=noses[0].instanceMatrix.needsUpdate=doors[0].instanceMatrix.needsUpdate=true;
- const o=P.ride;if(o?.tr){const q=o.tr.x[o.k];mm.makeRotationFromEuler(eu.set(q.b,q.a,0,'YXZ')).setPosition(q.x,q.y,q.z);
-  /* he walks through the door to his seat, turns round and sits down */o.t+=dt;const sx=o.tr.l.side*1.12,a=ss(0,.55,o.t),b=ss(.5,1.15,o.t),lx=mix(mix(o.x0,o.tr.l.side*.55,a),sx,b),lz=mix(mix(o.z0,0,min(1,a*1.2)),o.z+.12,b),v=V(lx,FLOOR,lz).applyMatrix4(mm);
-  if(o.t>.95&&!P.act)P.act={n:'sitting',f:0,hl:.25,leg:1,loop:1,z:0,y:0};P.x=v.x;P.y=v.y;P.z=v.z;P.v=o.t<1.05?3:0;
-  /* the view turns along with the bend */if(o.a!==undefined&&!ST.FPV){const d=q.a-o.a;ST.yaw+=atan2(sin(d),cos(d))}o.a=q.a;/* once he sits, the view swings round to look ahead */if(o.t>.8&&o.t<3.2&&!ST.drag&&!ST.FPV){const d=q.a+PI+.17*o.tr.l.side-ST.yaw,k=1-Math.exp(-dt*2.2);ST.yaw+=atan2(sin(d),cos(d))*k;ST.pitch+=(.2-ST.pitch)*k}const w=o.t<.55?atan2(-o.tr.l.side,0)+q.a:o.t<1?q.a+(o.z>0?0:PI):q.a;P.a+=atan2(sin(w-P.a),cos(w-P.a))*min(1,dt*12);P.vy=0;P.gr=true;P.swim=false;P.airT=0;if(P.act)P.act.f+=dt*10}};
-export const leaveTrain=()=>{const o=P.ride;if(!o?.tr)return false;const q=o.tr.x[o.k],s=o.tr.at;P.ride=null;P.act=null;/* onto the platform when the train stands there, otherwise up and out */
- if(s&&o.tr.wait>0){cool=3.5;const p=q.a+PI/2*o.tr.l.side;P.x=q.x+sin(p)*4.7;P.z=q.z+cos(p)*4.7;P.y=s.d.y+s.up+FLOOR;P.a=p;P.vy=0;P.v=2;P.gr=true}else{cool=2.5;P.y=q.y+4.6;P.vy=9;P.v=min(20,o.tr.v*.6);P.gr=false}ST.onTrain?.(false);return true};
+ const o=P.ride;P.hide=false;if(o?.tr){const q=o.tr.x[o.k];mm.makeRotationFromEuler(eu.set(q.b,q.a,0,'YXZ')).setPosition(q.x,q.y,q.z);
+  /* he walks to the door and into the light behind it. From then on only the train is seen */o.t+=dt;const a=ss(0,.6,o.t),sd=o.tr.l.side,v=V(mix(o.x0,sd*1.5,a),FLOOR,mix(o.z0,0,min(1,a*1.4))).applyMatrix4(mm);P.hide=o.t>.55;P.x=v.x;P.y=v.y;P.z=v.z;P.v=o.t<.55?3:0;
+  if(o.a!==undefined){const d=q.a-o.a;ST.yaw+=atan2(sin(d),cos(d))}o.a=q.a;const w=q.a-PI/2*sd;P.a+=atan2(sin(w-P.a),cos(w-P.a))*min(1,dt*12);P.vy=0;P.gr=true;P.swim=false;P.airT=0}};
+/* ---- the film: a camera that goes along outside. Each shot: how long, the way from which one looks (0 from behind, a turn to the side of the dome's
+   rim is positive), how high, how far, and which car it looks at. a and b are the start and the end, so every shot drifts a little ---- */
+const FILM={n:0,t:0,k:0,yaw:0,pit:0,d:0,c:0,l:0,on:false,clear:1,hand:false,seat:null},TIN=[/* under the domes: along the line, above the roofs */[8,[.55,.30,27,1.4],[.25,.24,31,1.2]],[7,[2.75,.16,25,-.4],[2.45,.26,30,-.2]],[8,[-.35,.62,34,.8],[.35,.50,38,1]],[7,[2.95,.42,33,0],[3.45,.30,27,0]]],
+ SEA_=[/* in the open sea: wide */[9,[.95,.12,34,1],[.55,.30,42,1]],[8,[2.5,.05,27,-.3],[2.05,.18,36,0]],[9,[1.5,.10,46,1],[1.75,.34,54,1]],[8,[.2,.55,44,1],[-.35,.30,34,1]]];
+const mid=V(),want_=V(),back=V();
+/* called with the camera when everything else has placed it */
+export const trainView=(cam,dt)=>{const o=P.ride?.tr?P.ride:null,F=FILM;if(!o){F.on=false;F.k=max(0,F.k-dt/.7);if(F.k>0&&cam.position.distanceTo(want_)>90)F.k=0;if(F.k>0){/* back to him */const e=ss(0,1,F.k);back.copy(cam.position);cam.position.lerp(want_,e);const f=mid.distanceTo(want_)||1;P.hide=false;cam.lookAt(mix(P.x,mid.x,e),mix(P.y+2.3,mid.y,e),mix(P.z,mid.z,e))}return}
+ const r=o.tr,out=r.x[1]&&!domeAt(r.x[1].x,r.x[1].z,-6),L=out?SEA_:TIN;if(!F.on){F.on=true;F.out=out;F.n=0;F.t=0;F.clear=1}F.t+=dt;if(F.t>L[F.n%L.length][0]||out!==F.out&&F.t>2.5){F.n++;F.t=0;F.out=out}
+ const[,A,B]=L[F.n%L.length],e=ss(0,1,min(1,F.t/L[F.n%L.length][0])),sd=-r.l.side,q=(i)=>mix(A[i],B[i],e);
+ /* the middle of what it looks at: car 0 is the first */const c=max(0,min(CARS-1,q(3)+.0)),i=min(CARS-2,Math.floor(c)),f=c-i,a=r.x[i],b=r.x[i+1];const tx=mix(a.x,b.x,f),ty=mix(a.y,b.y,f)+2.4,tz=mix(a.z,b.z,f),da=atan2(sin(b.a-a.a),cos(b.a-a.a)),head=a.a+da*f;
+ /* whoever turns the view by hand leads it himself, until he lets go for a while */const hand=ST.drag||ST.lookT<4.5;let yw=head+PI+q(0)*sd,pt=q(1),D=q(2);if(hand){if(!F.hand){ST.yaw=F.yaw;ST.pitch=F.pit;F.hand=true}yw=ST.yaw;pt=max(-.25,min(1.25,ST.pitch));D=30*ST.zoom}else{F.hand=false}
+ const s=F.seat===r&&F.k>0?1-Math.exp(-dt*(hand?14:1.5)):1;F.seat=r;const tn=x=>atan2(sin(x),cos(x));if(s<1){/* it turns with the bend, and only the shot is smoothed */F.yaw+=tn(head-F.h);F.yaw+=tn(yw-F.yaw)*s;F.pit+=(pt-F.pit)*s;F.d+=(D-F.d)*s}else{F.yaw=yw;F.pit=pt;F.d=D}F.h=head;
+ const cp=cos(F.pit),dx=sin(F.yaw)*cp,dy=sin(F.pit),dz=cos(F.yaw)*cp;/* houses and towers in the way: closer to the train */let free=F.d;const y0=ty+2.6,hit=cast(tx,y0,tz,dx,dy,dz,F.d);if(hit<Infinity)free=max(9,hit-1.2);const g=L===TIN||hand?free/F.d:1;F.clear+=(g-F.clear)*(1-Math.exp(-dt*(g<F.clear?6:1.1)));const R=F.d*F.clear;
+ mid.set(tx,ty,tz);want_.set(tx+dx*R,y0+dy*R,tz+dz*R);const fl=out?raw(want_.x,want_.z)+3:-1e9;if(want_.y<fl)want_.y=fl;
+ F.k=min(1,F.k+dt/1.5);const w=ss(0,1,F.k);cam.position.lerp(want_,w);cam.lookAt(mix(P.x,mid.x,w),mix(P.y+2.3,mid.y,w),mix(P.z,mid.z,w));const far=.5;if(cam.near<far&&w>.5){cam.near=far;cam.updateProjectionMatrix()}};
+export const leaveTrain=()=>{const o=P.ride;if(!o?.tr)return false;const q=o.tr.x[o.k],s=o.tr.at;P.ride=null;P.act=null;P.hide=false;/* onto the platform when the train stands there, otherwise up and out */
+ if(s&&o.tr.wait>0){cool=3.5;const p=q.a+PI/2*o.tr.l.side;P.x=q.x+sin(p)*4.9;P.z=q.z+cos(p)*4.9;P.y=s.d.y+s.up+FLOOR;P.a=p;P.vy=0;P.v=2;P.gr=true;ST.yaw=p+1.9;ST.pitch=.15}else{cool=2.5;P.y=q.y+4.9;P.vy=9;P.v=min(20,o.tr.v*.6);P.a=q.a;P.gr=false;ST.yaw=q.a+PI}ST.onTrain?.(false);return true};
 
 /* the train that stands at a stop with open doors */
 export const standing=s=>TR.find(r=>r.at===s&&r.wait>.9&&r.open>.5);

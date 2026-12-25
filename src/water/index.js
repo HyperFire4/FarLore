@@ -15,9 +15,10 @@ import * as B from './base.js';
 import {gate} from './gate.js';
 import {design} from './parts.js';
 import * as CI from './city.js';
-import {drawRails,moveTrains,leaveTrain,stepOut,trainName} from './rails.js';
+import {drawRails,moveTrains,leaveTrain,stepOut,trainName,trainView} from './rails.js';
 import {reefDesign,grow} from './reef.js';
 import {sights,moveSights} from './sights.js';
+import {seabedDesign,seabed} from './seabed.js';
 import {flow,drawWays} from './ways.js';
 import {makeLife,moveLife} from './life.js';
 import * as PA from './palace.js';
@@ -38,12 +39,12 @@ export const STEPS=[
  ['Going down into the blue',()=>{reseed(61);begin({H:L.H,paved:L.paved,WATER:L.WATER});L.fill(0,260)}],['Going down into the blue',()=>L.fill(260,521)],
  ['Laying out the sea floor',()=>{B.drawFloor();B.drawPaving()}],
  ['Raising the domes of light',()=>{B.drawDomes();drawSea()}],
- ['Waking the statues',()=>ready.catch(()=>PA.stone.load())],['Planning the streets',()=>{reseed(64);design();reefDesign()}],['Lighting the hall',()=>{reseed(63);gate()}],['Building the city',()=>{reseed(65);CI.crown()}],['Building the city',()=>{reseed(66);CI.quarters()}],['Building the city',()=>{reseed(68);sights()}],['Planting the reef',()=>{reseed(69);grow()}],['Laying the tunnels',()=>{reseed(67);drawRails()}],['Calling the whales',()=>{reseed(70);drawWays();makeLife();drawLight()}],['Winding up the palace',()=>{reseed(62);PA.palace();PA.statues()}],
+ ['Waking the statues',()=>ready.catch(()=>PA.stone.load())],['Planning the streets',()=>{reseed(64);design();reefDesign();seabedDesign()}],['Lighting the hall',()=>{reseed(63);gate()}],['Building the city',()=>{reseed(65);CI.crown()}],['Building the city',()=>{reseed(66);CI.quarters()}],['Building the city',()=>{reseed(68);sights()}],['Sinking old ships',()=>{reseed(71);seabed()}],['Planting the reef',()=>{reseed(69);grow()}],['Laying the tunnels',()=>{reseed(67);drawRails()}],['Calling the whales',()=>{reseed(70);drawWays();makeLife();drawLight()}],['Winding up the palace',()=>{reseed(62);PA.palace();PA.statues()}],
  ['Opening the gate',()=>{finishFlocks();finishVars();finishBodies();finishLeaves()}],
  ['Opening the gate',()=>finish({id:'water',title:'Water Kingdom',land:{H:L.H,paved:L.paved,WATER:L.WATER},times:TIMES,look:LOOK,spots:PLACES,arrive:PLACES[0],ground:(x,z)=>L.H(x,z),name,lampI:0,portals:[{...L.PORTAL,to:'town'}],
   letters:{at:[0,590,0,88],swim:true,far:150,foot:62,s:3.7,from:[-6,7.5,-14],look:[-5.5,5.4,20],tall:{s:2.55,foot:62,from:[-1.6,6,-16],look:[-1.6,4.4,20]}},
   sight:3200,reach:100,cast:200,bloom:REGIONS.water.bloom,ceil:L.TOPY-24,sea:L.sea,onSkin:B.onSkin,
   bound:p=>{const q=hypot(p.x,p.z);if(q>1330){p.x*=1330/q;p.z*=1330/q}},
-  flow,ride:(dt,m)=>{stepOut(m);return true},rideName:trainName,leave:leaveTrain,carry:(dt,cp)=>moveTrains(dt,cp),
+  flow,ride:(dt,m)=>{stepOut(m);return true},rideName:trainName,leave:leaveTrain,carry:(dt,cp)=>moveTrains(dt,cp),view:trainView,
   update:(dt,cp)=>{B.moveBase(cp);moveSea(dt,cp);PA.movePalace(dt);moveSights();moveLife(dt,cp)}})],
  ['Opening the gate',()=>prebuild(9000)]];
