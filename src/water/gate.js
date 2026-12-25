@@ -42,7 +42,7 @@ export const gate=()=>{const r=TERR.r,{R,z}=GATE,Y=20;
   stone.raise('merman',s*46,10,z+24,1.75,s*-.12,260,s>0)}
  /* lamps lead from the portal to the gate, and on through the hall */
  for(const s of[-1,1])for(let i=0;i<6;i++)place(BIGLAMP,s*14,0,TERR.z+44-i*17,0,1);
- for(const s of[-1,1])for(let q=HALL.z1-14;q>HALL.z0+18;q-=17)place(LAMP,s*12.5,0,q-8.5,0,1.15);
+ for(const s of[-1,1])for(let q=HALL.z1-14;q>HALL.z0+30;q-=17)place(LAMP,s*12.5,0,q-8.5,0,1.15);
  hall();
  /* the portal home */
  chunk(()=>at(PORTAL.x,0,PORTAL.z,PORTAL.ry,()=>portalShape('#efe8dc','#dcd2c2','#ecb845','#5ff2ff',10)),2000);portalDisc(PORTAL.x,PORTAL.y,PORTAL.z,PORTAL.ry,'#1f8a4a','#5fd06a','#fff3b0')};

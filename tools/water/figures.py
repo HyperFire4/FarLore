@@ -17,27 +17,35 @@ def fan(o,d,n,L,w,spread,k=9,web=True,curl=.18,taper=.55):
     return cat(*M)
 def scales(P,r,n=18,sub=5,flat=1,up=None):
     return bar(P,r,n=n,sub=sub,flat=flat,up=up)
+def arm(v0,P,s,u,f):
+    """turn one arm: the upper arm along u, the forearm along f. The elbow only bends like a hinge, so that nothing is wrung"""
+    P=dict(P);A,E,W_=(joint(v0,b+s) for b in('upperarm01.','lowerarm01.','wrist.'));_,Q,_=pose(v0,P);p0=Q[B['upperarm01.'+s]['parent']]
+    def fr(a,b):a=unit(a);b=unit(b-a*(a@b));return np.stack([a,b,np.cross(a,b)],1)
+    r0=unit(E-A);R=Ro.from_matrix(fr(A3(*u),A3(*f))@fr(r0,A3(0,0,1)).T);rv=(p0.inv()*R).as_rotvec();P['upperarm01.'+s]=[(unit(rv),np.degrees(np.linalg.norm(rv)))]
+    w=R.inv().apply(unit(A3(*f)));a=unit(W_-E);x=np.cross(a,w);P['lowerarm01.'+s]=[(unit(x),np.degrees(np.arctan2(np.linalg.norm(x),a@w)))];return P
 def merman(lo=False):
-    T={**MR,'macrodetails/caucasian-male-young':.55,'macrodetails/caucasian-male-old':.45};v0=shape(T);A=joint(v0,'upperarm01.R');goal=np.array([A[0]-2.15,A[1]-.35,A[2]+1.75])
-    def mk(q):
-        P={'spine01':[('x',-2)],'neck01':[('x',4)],'head':[('x',9),('y',-6)],'upperarm01.R':[('z',q[0]),('x',q[1]),('y',q[2])],'lowerarm01.R':[('x',q[3]),('y',q[4])],'upperarm01.L':[('z',-31),('x',12),('y',6)],'lowerarm01.L':[('x',-34),('y',-46)]};return P
-    def cost(q):
-        _,Q,Tr=pose(v0,mk(q));w=at(v0,Q,Tr,'wrist.R');e=at(v0,Q,Tr,'lowerarm01.R');return 9*np.sum((w-goal)**2)+.8*max(0,e[1]-A[1]+1.3)**2+.6*(e[0]-A[0]+1.3)**2+.00004*np.sum(np.array(q)**2)
-    q=minimize(cost,[10,-20,0,-80,0],method='Nelder-Mead',options=dict(maxiter=170,xatol=.4,fatol=.004)).x;P=mk(q);print('arm',q.round(),cost(q))
-    P=aim_hand(v0,P,'R',(-.15,.05,1),(0,1,0));P.update(curl(v0,'R',(58,72,48),30));P=aim_hand(v0,P,'L',(.1,-.95,.25),(.1,.2,1));P.update(curl(v0,'L',[(14,18,12)]*4,10))
+    T={**MR,'macrodetails/caucasian-male-young':.55,'macrodetails/caucasian-male-old':.45};v0=shape(T);P={'spine01':[('x',-2)],'neck01':[('x',4)],'head':[('x',9),('y',-6)]}
+    # right: the elbow out at his side, the forearm forward to the shaft. Left: hangs down, a little bent
+    P=arm(v0,P,'R',(-.62,-.78,-.05),(-.10,.30,.95));P=arm(v0,P,'L',(.40,-.91,-.08),(.20,-.88,.42))
+    P=aim_hand(v0,P,'R',(-.05,.12,1),(0,1,0));P.update(curl(v0,'R',(58,72,48),30));P=aim_hand(v0,P,'L',(.12,-.93,.34),(-.1,.3,1));P.update(curl(v0,'L',[(14,18,12)]*4,10))
     v,Q,Tr=pose(v0,P);J=lambda b,e='head':at(v0,Q,Tr,b,e);bi=np.unique(np.concatenate(faces('body')));arms=limb_mask(v0,ARM('L')+ARM('R'));out=[];add=lambda p,c,k,f=0:out.append((p,c,k,f));qk=1 if not lo else .16;N=lambda n:max(40,int(n*qk));sb=lambda a,b:a if not lo else b
     # ---- body from the hips up
     vis=[f for f in faces('body') if v0[f][:,1].min()>1.7 or arms[f].max()>.3];o,_=bl.mesh('a',v0,vis);bl.mod(o,'SUBSURF',levels=1,render_levels=1);r,t=bl.ev(o);bpy.data.objects.remove(o);o,_=bl.mesh('b',v,vis);bl.mod(o,'SUBSURF',levels=1,render_levels=1);p,_=bl.ev(o);bpy.data.objects.remove(o)
-    n=normals(p,t);x=np.abs(r[:,0]);Y=r[:,1];fr=1/(1+np.exp(-(r[:,2]-.25)*5));ab=sum(.12*np.exp(-((x-.42)/.29)**4-((Y-y)/.25)**4) for y in(5.15,4.5,3.85,3.2));pec=.20*np.exp(-((x-.85)/.66)**4-((Y-6.45)/.52)**4);p=p+n*((ab+pec)*fr)[:,None];add(part(less((p,t),N(9000))),PEARL,42)
+    n=normals(p,t);x=np.abs(r[:,0]);Y=r[:,1];fr=1/(1+np.exp(-(r[:,2]-.25)*5));ab=sum(.12*np.exp(-((x-.42)/.29)**4-((Y-y)/.25)**4) for y in(5.15,4.5,3.85,3.2));pec=.20*np.exp(-((x-.85)/.66)**4-((Y-6.45)/.52)**4);p=p+n*((ab+pec)*fr)[:,None]
+    for s in 'LR':  # fuller upper arms and forearms
+        a,e,w=(joint(v0,b+s) for b in('upperarm01.','lowerarm01.','wrist.'));side=(r[:,0]*(1 if s=='L' else -1))>1.35
+        for b,c,h,m_,wd in((a,e,.17,.56,.34),(e,w,.10,.30,.34)):
+            t_=((r-b)@(c-b))/((c-b)@(c-b));d_=np.linalg.norm(r-b-t_[:,None]*(c-b),axis=1);p=p+n*(h*np.exp(-((t_-m_)/wd)**4)*(d_<1.0)*side)[:,None]
+    add(part(less((p,t),N(9000))),PEARL,42)
     add(part(less(cat(*[sub(v,faces(f'helper-{s}-eye'),0) for s in 'lr']),N(240))),GLOW,41)
     # ---- the tail: down from the hips, one coil round the stone, the fluke rises at his side
-    TP=[(0,3.0,.02),(0,1.7,.02),(0,-.6,.15),(.05,-2.8,.75),(.0,-4.8,1.0),(-.3,-6.5,.2),(.3,-7.4,-1.7),(2.3,-7.55,-2.9),(4.4,-7.5,-1.9),(5.2,-7.2,.4),(4.5,-6.5,2.5),(3.6,-4.9,3.5),(3.5,-3.0,3.9)];TR=[1.5,1.88,1.84,1.50,1.32,1.20,1.10,.98,.84,.70,.55,.42,.32]
+    TP=[(0,2.3,.06),(0,1.7,.02),(0,-.6,.15),(.05,-2.8,.75),(.0,-4.8,1.0),(-.3,-6.5,.2),(.3,-7.4,-1.7),(2.3,-7.55,-2.9),(4.4,-7.5,-1.9),(5.2,-7.2,.4),(4.5,-6.5,2.5),(3.6,-4.9,3.5),(3.5,-3.0,3.9)];TR=[1.5,1.88,1.84,1.50,1.32,1.20,1.10,.98,.84,.70,.55,.42,.32]
     add(scales(TP,TR,n=sb(22,9),sub=sb(5,2),flat=.80),SCALE,16)
     F=[fan((3.5,-3.2,3.9),(-.8,.75,.5),(-.4,-.2,1),4.4,.5,.42,sb(8,4)),fan((3.5,-3.2,3.9),(.9,.62,.45),(-.4,-.2,1),4.4,.5,.42,sb(8,4))]
     for s in(1,-1):F.append(fan((s*1.7,.9,.1),(s*.75,-.75,-.25),(s*.4,.2,1),2.6,.9,.55,sb(6,4)))
     F.append(fan((0,-1.6,-.9),(0,-.35,-1),(1,0,0),2.0,1.4,.5,sb(6,3)));F.append(fan((2.3,-7.2,-3.6),(.0,.55,-.8),(1,0,.2),1.7,1.2,.5,sb(6,3)));add(part(cat(*F)),DEEPB,49);
     # ---- belt of shells
-    q_=p[(np.abs(p[:,1]-2.1)<.3)&(np.abs(p[:,0])<2.3)];wx,wz,cz=np.abs(q_[:,0]).max()+.04,(q_[:,2].max()-q_[:,2].min())/2+.04,(q_[:,2].max()+q_[:,2].min())/2;print('waist',wx,wz,cz);B0=[];a_=np.linspace(0,2*np.pi,sb(40,14),endpoint=False)
+    q_=p[(np.abs(p[:,1]-2.1)<.3)&(np.abs(p[:,0])<2.3)];wx,wz,cz=np.abs(q_[:,0]).max()+.04,(q_[:,2].max()-q_[:,2].min())/2+.04,(q_[:,2].max()+q_[:,2].min())/2;wx,wz,cz=max(wx,1.94),1.56,.05;print('waist',wx,wz,cz);B0=[];a_=np.linspace(0,2*np.pi,sb(40,14),endpoint=False)
     for o_,h in((-.1,-.36),(.16,-.36),(.24,-.24),(.14,0),(.24,.24),(.16,.36),(-.1,.36)):B0.append(np.stack([np.sin(a_)*(wx+o_),np.full(len(a_),2.0+h+.10*np.cos(a_)),np.cos(a_)*(wz+o_)+cz],1))
     bv,bf=tube(np.array(B0));G=[(bv,tri(bf))]
     def shell(c,z,y,s,m=9):  # a scallop
@@ -50,9 +58,9 @@ def merman(lo=False):
     # ---- shoulder shells, collar, bracers, armlets
     for s,g in(('L',1),('R',-1)):
         a=J('upperarm01.'+s);ax=unit(J('lowerarm01.'+s)-a);out_=unit(A3(g*1,.55,.1))
-        for j,(rr_,off) in enumerate(((1.22,0),(1.06,.52),(.92,.98))):l=lathe([(rr_,-.30),(rr_+.10,-.22),(rr_*.99,-.02),(rr_*.78,.34),(rr_*.42,.60),(0,.68)],sb(22,8));G.append((frame(l[0],a+ax*(off+.05)+out_*(.12-.05*j),unit(out_-ax*.25*j),[0,0,1]),l[1]))
+        for j,(rr_,off) in enumerate(((1.06,0),(.93,.46),(.80,.86))):l=lathe([(rr_,-.30),(rr_+.10,-.22),(rr_*.99,-.02),(rr_*.78,.34),(rr_*.42,.60),(0,.68)],sb(22,8));G.append((frame(l[0],a+ax*(off+.05)+out_*(.12-.05*j),unit(out_-ax*.25*j),[0,0,1]),l[1]))
         G.append(fan(a+out_*.65,unit(out_+A3(0,.35,-.35)),(0,0,1),1.7,.5,.6,sb(6,4)))
-        e=J('lowerarm01.'+s);w=J('wrist.'+s);d=unit(w-e);l=lathe([(.50,0),(.60,.05),(.56,.2),(.47,1.2),(.55,1.32),(.44,1.4)],sb(16,7));G.append((frame(l[0],e+d*.95,d,[0,0,1]),l[1]));G.append(fan(e+d*1.0+unit(np.cross(d,[0,0,1]))*(-g)*.4,unit(-d*.7+np.cross([0,0,1],d)*g),(0,0,1),1.3,.35,.5,sb(5,3)))
+        e=J('lowerarm01.'+s);w=J('wrist.'+s);d=unit(w-e);l=lathe([(.46,0),(.55,.05),(.52,.2),(.41,1.2),(.48,1.32),(.38,1.4)],sb(16,7));G.append((frame(l[0],e+d*.95,d,[0,0,1]),l[1]));G.append(fan(e+d*1.0+unit(np.cross(d,[0,0,1]))*(-g)*.4,unit(-d*.7+np.cross([0,0,1],d)*g),(0,0,1),1.3,.35,.5,sb(5,3)))
     nk=J('neck01');G.append((lambda l:(frame(l[0],nk+[0,-.28,.05],unit(A3(0,1,.18)),[0,0,1]),l[1]))(lathe([(1.55,-.42),(1.62,-.30),(1.05,.10),(.82,.42),(.92,.52),(.74,.55)],sb(26,9))))
     G.append(shell(nk+A3(0,-1.15,1.18),(0,.35,1),(0,1,0),.78))
     # ---- helmet: a cap with cheek guards, a high crest and two ear fins. A beard below
