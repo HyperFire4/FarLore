@@ -185,6 +185,7 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
    else if(K==52.){/* ribbed stems and spires with rows of small lights. vU.x: 0 to 1 round, vU.y: metres up */
     near=1.-smoothstep(80.,260.,dist);float a=vU.x*14.,r=abs(fract(a)-.5);c*=.72+.56*smoothstep(.5,.1,r);mark=step(.44,r)*.5;float y=vU.y*.38;vec2 f=vec2(r,abs(fract(y)-.5));float id=h3(vec3(floor(a),floor(y),4.));if(id>.52&&length(f*vec2(1.,.8))<.21){c=id>.9?vec3(1.,.72,.95):id>.72?vec3(.62,1.,.95):vec3(.35,.80,1.);c*=.75+.25*sin(uT*1.1+id*50.);em=1.;hot=1.;}else hot=.0;}
    else if(K==53.){/* hanging strands of light */
+    if(dist<70.){/* from near they are beads on a thread */float f=vU.y*1.7,q=length(vec2((vU.x-.5)*.42,(fract(f)-.5)*.59)),w=.10+.09*h3(vec3(floor(f),floor(wp.xz*.5)));if(q>w&&abs(vU.x-.5)>.05+dist*.002)discard;}
     float b=fract(vU.y*.42+h3(vec3(floor(wp.xz*.2),1.)));float r=fract(vU.y*.035-uT*.09);c=mix(c*.55,min(vec3(1.),c*1.4+.2),step(.55,b))*(.65+.6*smoothstep(.75,1.,r));em=1.;hot=(.25+.8*step(.55,b))*(.4+.6*min(1.,uGlow));}
    else if(K==54.){/* smooth skin of the animals: dark back, pale belly, spots of light along the side. vU.y: along the body in metres */
     near=1.-smoothstep(60.,200.,dist);c=mix(c,vec3(.80,.90,.94),smoothstep(-.05,-.55,nn.y)*.85);float s=step(.80,h3(vec3(floor(vU*vec2(5.,.9)),6.)))*step(length(fract(vU*vec2(5.,.9))-.5),.24)*step(abs(nn.y),.62);if(s>.5){c=vec3(.45,.95,1.);em=1.;hot=.9;}}
