@@ -1,6 +1,6 @@
 /* Flying ships, sky, clouds and mountains */
 import * as T from 'three';
-import {ST} from './state.js';
+import {ST,P} from './state.js';
 import {PI,sin,cos,abs,max,hypot,floor,sqrt,atan2,mix,calm,rnd,rr,pick,V,now} from './palette.js';
 import {TREES,TAU} from './land.js';
 import {S,NOISE,mat,inkM} from './ink.js';
@@ -9,38 +9,42 @@ import {chunk,win,WD,tower} from './blocks.js';
 import {buildGeo,finishVars} from './instancing.js';
 import {HB} from './landmarks.js';
 import {HY,SMOKE} from './library.js';
+import {merchant,taxi,flagship,wreck,coat,hinges} from './shipyard.js';
+import {addMover,floorOf} from './collide.js';
 import {berth,moveHarbour,showPlanks} from './harbour.js';
 
 /* =============== FLYING SHIPS =============== */
-const hullG=(L,B,D,c,c2)=>{const g=new T.SphereGeometry(1,20,10,0,TAU,PI/2,PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),e=abs(x)**2.6;p.setXYZ(i,x*L/2,y*D+e*D*.75,z*B/2*(1-.25*e))}g.computeVertexNormals();put(g,c,3);
- for(const s of[-1,1]){const P=[],Q=[];for(let i=0;i<=12;i++){const x=-1+i/6,w=sqrt(max(0,1-x*x)),e=abs(x)**2.6;P.push(V(x*L/2,e*D*.75+.05*D,s*w*B/2*(1-.25*e)));const w2=sqrt(max(0,1-x*x-.2));Q.push(V(x*L/2*.95,-D*.42+e*D*.95,s*w2*B/2*1.02))}tube('#ffbf2f',0,P,D*.075,D*.075,20,6);tube(c2,0,Q,D*.07,D*.07,18,5)}
- put(new T.CylinderGeometry(1,1,.06,20),'#e0a060',0,M4(0,.06*D,0,[L*.46,1,B*.45]));tube(WD,3,[V(-L*.44,-D*.1,0),V(0,-D*1.12,0),V(L*.5,D*.2,0)],D*.1,D*.08,10,6);tube('#ffbf2f',0,[V(L*.46,D*.55,0),V(L*.56,D*1.1,0),V(L*.66,D*1.25,0)],D*.13,D*.03,6,6)};
-const sail=(x,y,w,h,c,b=.28)=>{const g=new T.PlaneGeometry(w,h,6,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)/w*2,v=p.getY(i)/h*2;p.setZ(i,(1-u*u)*(1-v*v*.6)*w*b);p.setX(i,p.getX(i)*(1-.12*v))}g.computeVertexNormals();put(g,c,0,M4(x,y,0,[1,1,1],[0,PI/2,0]))};
-const mast=(x,y,h,w,c,n=2)=>{cyl(WD,3,x,y+h/2,0,h*.016,h*.028,h,7);for(let i=0;i<n;i++){const q=1-i*.2,H0=h/n*.82,Y=y+h*.16+(i+.42)*h/n*.92;box(WD,3,x,Y+H0/2,0,.3,.3,w*q*1.12);sail(x+.2,Y,w*q,H0,i%2?'#fff0cc':c)}box(c,0,x-h*.05,y+h*1.01,0,h*.1,h*.045,.08)};
-const finW=(x,y,z,l,c)=>{for(const s of[-1,1]){const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(l*.5,l*.95);sh.lineTo(-.1*l,l*.8);sh.lineTo(-.35*l,l);sh.lineTo(-.6*l,l*.55);sh.lineTo(-.5*l,0);put(new T.ShapeGeometry(sh),c,0,M4(x,y,s*z,[1,1,1],[s*1.15,0,0]));for(const q of[[.5,.95],[-.35,1],[-.6,.55]])put(new T.CylinderGeometry(l*.012,l*.02,l*hypot(...q),5).translate(0,l*hypot(...q)/2,0).rotateZ(-atan2(q[0],q[1])),WD,0,M4(x,y,s*z,[1,1,1],[s*1.15,0,0]))}};
-const envelope=(x,y,L,D,c,c2)=>{const P=[];for(let i=0;i<=16;i++){const t=-1+i/8;P.push([sqrt(max(0,1-t*t))*D/2*(1+.12*t),t*L/2])}const g=lathe(P,16).rotateZ(-PI/2);put(g,c,0,M4(x,y,0));for(let i=0;i<8;i++){const a=i/8*TAU;tube(c2,0,P.filter((_,j)=>j%2===0).map(([r,q])=>V(x+q,y+cos(a)*r*1.01,sin(a)*r*1.01)),D*.018,D*.018,12,5)}for(const q of[-.55,0,.55])put(new T.TorusGeometry(sqrt(1-q*q)*D/2*(1+.12*q)*1.01,D*.016,5,26).rotateY(PI/2),'#ffbf2f',0,M4(x+q*L/2,y,0));for(let i=0;i<4;i++){const a=i*PI/2+PI/4,s=new T.Shape();s.moveTo(0,D*.2);s.lineTo(-L*.17,D*.62);s.lineTo(-L*.2,D*.3);s.lineTo(-L*.12,D*.1);put(new T.ShapeGeometry(s),c2,0,M4(x-L*.36,y,0,[1,1,1],[a,0,0]))}put(new T.ConeGeometry(D*.05,D*.4,7).rotateZ(-PI/2),'#ffbf2f',0,M4(x+L/2+D*.12,y,0))};
-const merchant=(c,c2)=>()=>{hullG(26,7.4,4.2,'#a8683c',c2);box('#c9824a',3,-9.4,2.4,0,5.6,3.4,5.4);box(c2,0,-9.4,4.3,0,6.2,.5,6);for(const s of[-1,1])for(const x of[-10.8,-8.2])win(x,2.5,s*2.75,1,1.6,s>0?0:PI);roof(c,-9.4,4.5,0,3.5,2.6,4);mast(-2.5,0,17,10,c,2);mast(6,0,14,8.4,c,2);finW(-1,-.6,3.6,8,c);for(const s of[-1,1])for(const x of[-4,1,6])put(new T.SphereGeometry(.42,8,6),'#ffc94a',5,M4(x,1.1,s*3.5));put(new T.TorusGeometry(1.7,.2,6,14).rotateY(PI/2),WD,0,M4(-13.6,0,0));for(let i=0;i<3;i++)box('#ffbf2f',0,-13.7,0,0,.2,3.2,.5,0,i*TAU/6)};
-const taxi=c=>()=>{hullG(8,3,1.8,c,'#ffbf2f');sail(-.3,3.4,3.6,3.8,'#fff0cc');cyl(WD,0,-.4,2.7,0,.1,.13,5.4,6);finW(-.6,0,1.4,3.2,'#fff0cc');put(new T.SphereGeometry(.28,7,5),'#ffc94a',5,M4(3.9,1.7,0))};
-const flagship=()=>{hullG(74,19,12,'#8a4a2a','#1fa7a8');for(const[x,y,w,h,d]of[[-24,7.4,19,9,15],[-26,15,14,6.6,12],[24,5.6,12,5,11]]){box('#a8683c',3,x,y,0,w,h,d);box('#ffbf2f',0,x,y+h/2,0,w+1,.7,d+1);const n=floor(w/3);for(let i=0;i<n;i++)for(const s of[-1,1])win(x-w/2+(i+.5)*w/n,y,s*(d/2+.05),1.5,h*.55,s>0?0:PI)}for(let i=0;i<4;i++)win(-33.6,7.6,-5+i*3.4,2,5,-PI/2);
- roof('#1fa7a8',-26,18.4,0,8.6,7,4,1,.86);dome('#ffbf2f',-18,12.4,0,3);for(const s of[-1,1]){tower(-32,8,s*6.6,.75,'#ff6a1f',11);for(let i=0;i<8;i++){put(new T.CylinderGeometry(1.1,1.1,.5,12).rotateX(PI/2),'#ffbf2f',0,M4(-12+i*5,-1.6,s*8.9));put(new T.CircleGeometry(.8,12),'#ffc94a',5,M4(-12+i*5,-1.6,s*9.2,[1,1,1],[0,s>0?0:PI,0]))}for(let i=0;i<12;i++)box('#ffbf2f',0,-12+i*3,1.7,s*8.2,.35,2,.35);box('#ffbf2f',0,4.5,2.8,s*8.2,35,.35,.5)}
- envelope(0,40,88,29,'#e8431f','#fff0cc');for(const x of[-28,-14,0,14,28])for(const s of[-1,1])tube('#1a1218',0,[V(x,2,s*8),V(x*1.02,15,s*11),V(x*1.04,30,s*11.4)],.2,.2,4,4);finW(-6,-2,9,27,'#ff6a1f');finW(20,-1,8.4,17,'#ffbf2f');for(const s of[-1,1]){put(new T.CylinderGeometry(2.4,3,7,10).rotateZ(PI/2),'#c9973f',0,M4(-20,-4.4,s*11));for(let i=0;i<4;i++)put(new T.BoxGeometry(.5,11,1.6),WD,3,M4(-24,-4.4,s*11,[1,1,1],[i*PI/4,.2,0]))}mast(12,2,17,11,'#ff3127',2);box('#1fa7a8',0,-36,27,0,.3,12,.3);box('#ff3127',0,-40,31,0,8,4,.2)};
-const SHIPS=[];const ship=(f,s,far,path)=>{const[g,h]=buildGeo(f),G=new T.Group(),i=new T.Mesh(h,inkM);G.add(new T.Mesh(g,mat),i);G.scale.setScalar(s);S.add(G);const o={G,i,path,far};SHIPS.push(o);return o};
+const SHIPS=[];/* one coat a ship, for its wings beat at their own pace. body: what is solid, for those who stand on it */
+const ship=(f,s,far,path)=>{let L;const[g,h]=buildGeo(()=>{f();L=ST.bin}),G=new T.Group(),c=coat();hinges(g,h,L);const m=new T.Mesh(g,c.a),i=new T.Mesh(h,c.b);G.add(m,i);G.scale.setScalar(s);S.add(G);const o={G,i,path,far,fly:c.fly,s,kind:f.kind,beat:rate[f.kind],aboard:false,body:null};
+ const src=BODY[f.kind]??={g,soft:g.soft};g.computeBoundingSphere();o.body=addMover({src,x:0,y:-999,z:0,r:0,m:new T.Matrix4,inv:new T.Matrix4,s,at:g.boundingSphere});SHIPS.push(o);return o};
+/* ships of a kind have the same shape, so they share one search tree */
+const BODY={};
+const rate={merchant:1.55,taxi:3.6,flagship:.62},made=(k,f)=>{f.kind=k;return f};
 /* paths: position for a time value; heading follows the path */
 const oval=(x,z,a,b,y,sp,ph,bob=2)=>t=>{const q=t*sp+ph;return[x+cos(q)*a,y+sin(q*3+ph)*bob,z+sin(q)*b]};
-ship(flagship,1.15,1400,oval(0,-215,410,345,190,.017,1.15,4));
+ship(made('flagship',flagship),1.15,1400,oval(0,-215,410,345,190,.017,1.15,4));
 const MC=[['#ff3127','#ffbf2f'],['#2f6fe0','#fff0cc'],['#1fa7a8','#ffbf2f'],['#8a4fd0','#ffbf2f'],['#ff6a1f','#1fa7a8']];
-ship(merchant(...MC[0]),1.25,800,oval(0,-128,120,78,84,.045,0));ship(merchant(...MC[1]),1.05,800,oval(0,-128,112,70,92,.045,PI));
-ship(merchant(...MC[2]),1.5,900,oval(0,-250,350,300,150,-.028,2.2));ship(merchant(...MC[3]),1.4,900,oval(0,-250,358,306,170,-.028,4.6));ship(merchant(...MC[4]),1.3,900,oval(0,-60,150,70,120,.04,2));
-TREES.forEach((t,i)=>{for(let k=0;k<3;k++)ship(taxi(pick(['#ff3127','#2f6fe0','#ffbf2f','#1fa7a8'])),1.25,320,oval(t.x,t.z,104+k*7,104+k*7,t.y+62+k*3,(k%2?-1:1)*.11,k*2.1+i,1.5))});
+ship(made('merchant',merchant(...MC[0])),1.25,800,oval(0,-128,120,78,84,.045,0));ship(made('merchant',merchant(...MC[1])),1.05,800,oval(0,-128,112,70,92,.045,PI));
+ship(made('merchant',merchant(...MC[2])),1.5,900,oval(0,-250,350,300,150,-.028,2.2));ship(made('merchant',merchant(...MC[3])),1.4,900,oval(0,-250,358,306,170,-.028,4.6));ship(made('merchant',merchant(...MC[4])),1.3,900,oval(0,-60,150,70,120,.04,2));
+TREES.forEach((t,i)=>{for(let k=0;k<3;k++)ship(made('taxi',taxi(pick(['#ff3127','#2f6fe0','#ffbf2f','#1fa7a8']))),1.25,320,oval(t.x,t.z,104+k*7,104+k*7,t.y+62+k*3,(k%2?-1:1)*.11,k*2.1+i,1.5))});
 /* at the harbour: these four come and go, see harbour.js */
 {const dock=(f,s,b)=>{const o=ship(f,s,700,null);o.berth=berth(o,b)},{x,z}=HB;
-dock(merchant('#ff3127','#fff0cc'),1.25,{x:x+38,y:HY+.2,z:z-13,r:0,deck:.29,off:10,dock:84,go:34,gone:22,board:[5,3.1],gate:[x+44.3,HY,z-3,-1],len:5.9,rise:.09,wide:1.7,out:[[0,0,0],[0,7,0],[34,14,-3],[130,40,-30],[330,95,-150],[620,165,-420],[860,220,-760]],back:[[0,0,0],[0,7,2],[-4,14,34],[40,34,120],[190,80,260],[460,140,420],[820,200,560]]});
-dock(merchant('#1fa7a8','#ffbf2f'),1.15,{x:x+37,y:HY,z:z+12,r:PI,deck:.29,off:97,dock:84,go:34,gone:22,board:[5,3.1],gate:[x+31.2,HY,z+3,1],len:5.6,rise:.08,wide:1.7,out:[[0,0,0],[0,7,0],[6,13,22],[60,34,90],[230,85,190],[520,150,330],[880,210,470]],back:[[0,0,0],[0,6,0],[26,12,0],[120,34,-14],[320,85,-90],[600,150,-260],[880,210,-520]]});
-dock(taxi('#ffbf2f'),1.3,{x:x+30,y:HY-.1,z:z+29.9,r:0,deck:.14,off:4,dock:46,go:20,gone:12,board:[2,1.15],gate:[x+32.6,HY,z+27,1],len:1.7,rise:.02,wide:1,out:[[0,0,0],[0,4,1],[16,9,8],[60,22,50],[150,50,170],[300,90,340]],back:[[0,0,0],[0,5,2],[-14,10,10],[-30,24,60],[20,60,170],[120,100,330]]});
-dock(taxi('#2f6fe0'),1.3,{x:x+44,y:HY-.1,z:z+29.9,r:0,deck:.14,off:56,dock:46,go:20,gone:12,board:[2,1.15],gate:[x+46.6,HY,z+27,1],len:1.7,rise:.02,wide:1,out:[[0,0,0],[0,4,1],[18,9,3],[70,24,-10],[180,60,-20],[360,110,0]],back:[[0,0,0],[0,5,2],[-10,10,14],[10,26,60],[90,60,150],[260,100,260]]})}
+dock(made('merchant',merchant('#ff3127','#fff0cc')),1.25,{x:x+38,y:HY+.2,z:z-13,r:0,deck:.29,off:10,dock:84,go:34,gone:22,board:[5,3.1],gate:[x+44.3,HY,z-3,-1],len:5.9,rise:.09,wide:1.7,out:[[0,0,0],[0,7,0],[34,14,-3],[130,40,-30],[330,95,-150],[620,165,-420],[860,220,-760]],back:[[0,0,0],[0,7,2],[-4,14,34],[40,34,120],[190,80,260],[460,140,420],[820,200,560]]});
+dock(made('merchant',merchant('#1fa7a8','#ffbf2f')),1.15,{x:x+37,y:HY,z:z+12,r:PI,deck:.29,off:97,dock:84,go:34,gone:22,board:[5,3.1],gate:[x+31.2,HY,z+3,1],len:5.6,rise:.08,wide:1.7,out:[[0,0,0],[0,7,0],[6,13,22],[60,34,90],[230,85,190],[520,150,330],[880,210,470]],back:[[0,0,0],[0,6,0],[26,12,0],[120,34,-14],[320,85,-90],[600,150,-260],[880,210,-520]]});
+dock(made('taxi',taxi('#ffbf2f')),1.3,{x:x+30,y:HY-.1,z:z+29.9,r:0,deck:.14,off:4,dock:46,go:20,gone:12,board:[2,1.15],gate:[x+32.6,HY,z+27,1],len:1.7,rise:.02,wide:1,out:[[0,0,0],[0,4,1],[16,9,8],[60,22,50],[150,50,170],[300,90,340]],back:[[0,0,0],[0,5,2],[-14,10,10],[-30,24,60],[20,60,170],[120,100,330]]});
+dock(made('taxi',taxi('#2f6fe0')),1.3,{x:x+44,y:HY-.1,z:z+29.9,r:0,deck:.14,off:56,dock:46,go:20,gone:12,board:[2,1.15],gate:[x+46.6,HY,z+27,1],len:1.7,rise:.02,wide:1,out:[[0,0,0],[0,4,1],[18,9,3],[70,24,-10],[180,60,-20],[360,110,0]],back:[[0,0,0],[0,5,2],[-10,10,14],[10,26,60],[90,60,150],[260,100,260]]})}
 /* an old wreck, caught in the lantern tree */
-chunk(()=>at(-230+58,16+126,-250+48,.8,()=>{at(0,0,0,0,()=>{const o=ST.base;ST.base=o.clone().multiply(M4(0,0,0,[1.5,1.5,1.5],[.5,0,-.35]));hullG(26,7.4,4.2,'#6a5a5a','#8a7a6a');cyl('#5a4638',3,-2,5,0,.3,.45,10,7);sail(-1.8,6,6,4,'#cfc4b0');for(const h of[4.1,7.9])box('#5a4638',3,-1.9,h,0,.3,.3,6.6);box('#7a6a5a',3,-9,2.4,0,5,3.2,5);ST.base=o})}),900);
-const moveShips=(dt,cp)=>{moveHarbour(dt,ST.time);showPlanks(hypot(cp.x-HB.x-30,cp.z-HB.z));for(const o of SHIPS){const{G,path}=o;if(path){const t=calm?0:ST.time,p=path(t),q=path(t+.4);G.position.set(...p);G.rotation.set(sin(ST.time*.5+p[0]*.01)*.03,atan2(-(q[2]-p[2]),q[0]-p[0]),sin(ST.time*.37)*.025)}o.i.visible=G.position.distanceTo(cp)<o.far}};
+chunk(()=>at(-230+58,16+126,-250+48,.8,()=>{at(0,0,0,0,()=>{const o=ST.base;ST.base=o.clone().multiply(M4(0,0,0,[1.5,1.5,1.5],[.5,0,-.35]));wreck();ST.base=o})}),900);
+/* the wings beat slowly and wide in the air. At the pier they are folded up, and the turbine all but stands still */
+const flutter=(o,dt)=>{const f=o.fly,b=o.berth,rest=!!b&&(b.phase==='unload'||b.phase==='board'||b.phase==='cast'),k=1-Math.exp(-dt*(rest?1.2:1.6));if(!calm)f.x=(f.x+dt*o.beat*(rest?.25:b&&b.phase==='leave'?1.5:1))%(TAU*170);f.y+=((rest?1.12:.16)-f.y)*k;f.z+=((rest?.02:calm?0:o.kind==='flagship'?.24:.44)-f.z)*k};
+/* solid ships: only those near the hero, and none that melts into the haze. Whoever stands on one is taken along, also while he jumps */
+const at0=V(),old=new T.Matrix4,NEAR=90;
+const stands=o=>{const b=o.body;if(!b.r||P.ride||P.swim||P.gl||P.hide||ST.mode!=='play')return false;if(!P.gr)return o.aboard&&hypot(P.x-b.x,P.z-b.z)<b.r&&P.y>b.y-b.r;return abs(floorOf(b,P.x,P.y,P.z,.6,.6)-P.y)<.5};
+const solid=o=>{const{G,body:b,berth:w}=o;G.updateMatrixWorld();const s=G.scale.x;if(!G.visible||s<o.s*.99||w&&w.gone01>.55||hypot(P.x-G.position.x,P.y-G.position.y,P.z-G.position.z)>NEAR){b.r=0;b.y=-999;return}b.m.copy(G.matrixWorld);b.inv.copy(b.m).invert();b.s=s;at0.copy(b.at.center).applyMatrix4(b.m);b.x=at0.x;b.y=at0.y;b.z=at0.z;b.r=b.at.radius*s};
+const moveShips=(dt,cp)=>{const on=SHIPS.find(stands);for(const o of SHIPS)o.aboard=o===on;let yaw=0;if(on){old.copy(on.body.inv);yaw=on.G.rotation.y}
+ sail(dt,cp);for(const o of SHIPS)solid(o);
+ if(on&&on.body.r){at0.set(P.x,P.y,P.z).applyMatrix4(old).applyMatrix4(on.body.m);const d=on.G.rotation.y-yaw,a=atan2(sin(d),cos(d));P.x=at0.x;P.y=at0.y;P.z=at0.z;P.a+=a;ST.mdir+=a;ST.yaw+=a}};
+const sail=(dt,cp)=>{moveHarbour(dt,ST.time);showPlanks(hypot(cp.x-HB.x-30,cp.z-HB.z));for(const o of SHIPS){const{G,path}=o;flutter(o,dt);if(path){const t=calm?0:ST.time,p=path(t),q=path(t+.4);G.position.set(...p);G.rotation.set(sin(ST.time*.5+p[0]*.01)*.03,atan2(-(q[2]-p[2]),q[0]-p[0]),sin(ST.time*.37)*.025)}o.i.visible=G.position.distanceTo(cp)<o.far}};
 /* chimney smoke */
 const PUFF=(()=>{const n=SMOKE.length*6,I=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:'#fff'}),n),J=new T.InstancedMesh(ns(new T.IcosahedronGeometry(1,1)),inkM,n);J.instanceMatrix=I.instanceMatrix;I.frustumCulled=J.frustumCulled=false;S.add(I,J);return I})();
 const moveSmoke=()=>{SMOKE.forEach((p,i)=>{for(let k=0;k<6;k++){const f=((calm?0:ST.time*.13)+k/6+i*.17)%1,s=(.3+f*1.5)*(f>.75?(1-f)*4:1);PUFF.setMatrixAt(i*6+k,M4(p[0]+f*3+sin(f*5+i)*.5,p[1]+f*11,p[2]+f*1.4,[s,s,s]))}});PUFF.instanceMatrix.needsUpdate=true;PUFF.material.color.copy(now.ca)};

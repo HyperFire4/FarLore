@@ -1,7 +1,7 @@
 /* Walking, swimming, gliding and the camera */
 import {ST,P,intent,diving} from './state.js';
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,calm,V,TIMES,WOODS,COL,NUM,now,tmp} from './palette.js';
-import {TOWNLAND,CZ,PZ,TREES,SW,FH,FR,mod,R0,R1,CAN,LB,H,BRG,brP,DECKS,WATER} from './land.js';
+import {TOWNLAND,CZ,PZ,TREES,SW,FH,FR,mod,R0,R1,CAN,LB,H,BRG,TAU,brP,DECKS,WATER} from './land.js';
 import {TOWNLOOK,R,S,cam,sun,amb,U} from './ink.js';
 import {FOL,sortLeaves} from './kit.js';
 import {lamps} from './solids.js';
@@ -20,6 +20,7 @@ import {GROVE,SPIRIT,LAKE,ISLE,LEDGE,HOLLOW,SHRINE,RUIN,VILLAGE,GUARD,MEADOW,MOO
 import {TH,HB} from './landmarks.js';
 import {GLOBE,arenaY,SAILS,HY} from './library.js';
 import {petalM} from './rootbridges.js';
+import {plankAt} from './harbour.js';
 import {moveShips,moveSmoke,skyM,sky,PL} from './ships.js';
 import {A,finish} from './region.js';
 import {GATES,moveGrove} from '../forest/grove.js';
@@ -32,12 +33,12 @@ import {begin,gather,gathered,calmDown,cushion,landed,moveLeap,useFloor as useAi
 import {special,findEdge,letGo,useFloor,steer,pivot,rollOut} from './moves.js';
 
 /* =============== WALKING =============== */
-const rampAt=(t,k,x,z)=>{const dx=x-t.x,dz=z-t.z,r=hypot(dx,dz);if(r<R0-.9||r>R1+.2)return null;const s=mod(t.dir*(atan2(dz,dx)-(k?t.a1:t.a0)));return s>SW[k]+.15?null:{s,y:t.y+.05+(k?FH[0]+(FH[1]-FH[0])*min(1,s/SW[1]):FH[0]*min(1,s/SW[0]))}};
+const rampAt=(t,k,x,z)=>{const dx=x-t.x,dz=z-t.z,r=hypot(dx,dz);if(r<R0-.9||r>R1+.2)return null;const s=mod(t.dir*(atan2(dz,dx)-(k?t.a1:t.a0)));/* the landing at the foot of the upper one */if(k&&s>TAU-.172)return{s:0,y:t.y+FH[0]+.05};return s>SW[k]+.15?null:{s,y:t.y+.05+(k?FH[0]+(FH[1]-FH[0])*min(1,s/SW[1]):FH[0]*min(1,s/SW[0]))}};
 const townGround=(x,z,y)=>{let h=H(x,z);const c=b=>{if(b!==null&&b>h&&b<=y+.9)h=b};
  for(const t of TREES){const dx=x-t.x,dz=z-t.z,q=hypot(dx,dz);if(q>80)continue;const al=dx*cos(t.ba)+dz*sin(t.ba),la=-dx*sin(t.ba)+dz*cos(t.ba);if(abs(la)<5&&al>54&&al<74)c(t.y+.1+1.7*sin((al-54)/20*PI));if(q<58)c(t.y+.3*(q>56.2));for(const k of[0,1]){const r=rampAt(t,k,x,z);if(r)c(r.y);if(q<FR)c(t.y+FH[k])}}
  for(const b of BRG){const p=brP(b,x,z);if(p)c(p.y)}
  for(const d of DECKS){const u=x-d.x,v=z-d.z;if(abs(u)>d.R||abs(v)>d.R)continue;const a=u*d.c-v*d.s,b=u*d.s+v*d.c;if(abs(a)<=d.hx&&abs(b)<=d.hz)c(mix(d.y0,d.y1,(b/d.hz+1)/2))}
- c(arenaY(x,z));return h};
+ if(x>240&&x<300&&z>-125&&z<-50)c(plankAt(x,z));c(arenaY(x,z));return h};
 const ground=(x,z,y)=>A.ground(x,z,y);
 /* the ground, or whatever solid thing is underfoot: steps, crates, roofs */
 const floorY=(x,z,y,h=.5)=>max(ground(x,z,y),floorAt(x,z,y,h));
@@ -60,7 +61,7 @@ finish({id:'town',title:'Town of the great trees',land:TOWNLAND,times:TIMES.slic
  mood:p=>deep(p.x,p.z)*.92,
  aurora:1,
  name:()=>{if(boxD(P.x,P.z)>0)return wildName();const tn=TR(P.x,P.z,58);return onBridge?'Root bridge':tn&&P.y>tn.y+83?tn.name+', upper terrace':tn&&P.y>tn.y+43&&P.y<tn.y+47?tn.name+', lower terrace':tn&&P.y>tn.y+6?'The winding climb':TR(P.x,P.z,104)?.name??(hypot(P.x,P.z-PZ)<20?'Market square':P.z>-14?'Forest gate':hypot(P.x-HB.x-10,P.z-HB.z)<48?'Sky harbour':abs(P.x-CAN.x)<48&&abs(P.z-CAN.z)<52?'Canal quarter':hypot(P.x-TH[0],P.z-TH[1])<25?'Open-air theatre':abs(P.z+250)<14&&abs(P.x)>84?'Night market':P.x>122&&P.z>-215?"Craftsmen's row":P.x>10&&P.x<74&&abs(P.z-LB.z)<28?'Grand library':P.z<-212?'Upper town':P.z<-94?'Market quarter':'Lantern street')},
- update:(dt,c)=>{moveShips(dt,c);if(!(ST.frame%2))moveSmoke();GLOBE.rotation.y=calm?0:ST.time*.25;SAILS.forEach((g,i)=>{if(!calm)g.rotation.z=ST.time*.5+i});petalM.uniforms.n.value=now.night;moveBoats(ST.time);moveSpirits(dt,c);moveMagic(dt,c);moveWhale(dt,c);moveGuardian(dt,c);moveRuins(dt,c);moveGrove(ST.time)}});
+ carry:moveShips,update:(dt,c)=>{if(!(ST.frame%2))moveSmoke();GLOBE.rotation.y=calm?0:ST.time*.25;SAILS.forEach((g,i)=>{if(!calm)g.rotation.z=ST.time*.5+i});petalM.uniforms.n.value=now.night;moveBoats(ST.time);moveSpirits(dt,c);moveMagic(dt,c);moveWhale(dt,c);moveGuardian(dt,c);moveRuins(dt,c);moveGrove(ST.time)}});
 
 const tgt=V(0,1.5,5),tmp2=tmp.clone();
 /* move somewhere at once */

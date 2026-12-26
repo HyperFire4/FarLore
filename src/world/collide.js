@@ -7,7 +7,9 @@ import {bodies,solid,obbs} from './solids.js';
 import {VARS} from './instancing.js';
 import {FLOCKS} from '../forest/flock.js';
 
-const CELL=16;let grid=new Map,all=[];
+const CELL=16;let grid=new Map,all=[],movers=[];
+/* things that travel, such as the flying ships. They stand in no square of the grid, so they are looked at every time; whoever moves them keeps x, y, z, r, m, inv and s right */
+export const addMover=o=>{movers.push(o);ck=null;return o};
 const add=o=>{o.id=all.length;all.push(o);for(let i=floor((o.x-o.r)/CELL);i<=floor((o.x+o.r)/CELL);i++)for(let j=floor((o.z-o.r)/CELL);j<=floor((o.z+o.r)/CELL);j++){const k=i*4096+j,l=grid.get(k);l?l.push(o):grid.set(k,[o])}};
 /* soft[t] is 1 for triangles you can pass through: water, flowers, ferns, string lights */
 export const finishBodies=()=>{for(const b of bodies){const c=b.g.boundingSphere;add({src:b,x:c.center.x,z:c.center.z,y:c.center.y,r:c.radius,m:null})}
@@ -17,15 +19,15 @@ const tree=b=>b.src.bvh??=new MeshBVH(b.src.g,{indirect:true,targetLeafSize:8});
 let leafGrid=new Map;export const finishLeaves=()=>{for(const o of FOL){if(o.s<.9)continue;for(let i=floor((o.x-o.s)/CELL);i<=floor((o.x+o.s)/CELL);i++)for(let j=floor((o.z-o.s)/CELL);j<=floor((o.z+o.s)/CELL);j++){const k=i*4096+j,l=leafGrid.get(k);l?l.push(o):leafGrid.set(k,[o])}}};
 
 let here=[],leaves=[],hard=[],ck=null;
-const gather=(x,z)=>{const k=floor(x/4)*8192+floor(z/4);if(k===ck)return;ck=k;const s=new Set,l=new Set;for(let i=floor((x-14)/CELL);i<=floor((x+14)/CELL);i++)for(let j=floor((z-14)/CELL);j<=floor((z+14)/CELL);j++){const q=i*4096+j;for(const b of grid.get(q)||[])if(hypot(b.x-x,b.z-z)<b.r+14)s.add(b);for(const o of leafGrid.get(q)||[])l.add(o)}here=[...s];leaves=[...l];
+const gather=(x,z)=>{const k=floor(x/4)*8192+floor(z/4);if(k===ck)return;ck=k;const s=new Set,l=new Set;for(let i=floor((x-14)/CELL);i<=floor((x+14)/CELL);i++)for(let j=floor((z-14)/CELL);j<=floor((z+14)/CELL);j++){const q=i*4096+j;for(const b of grid.get(q)||[])if(hypot(b.x-x,b.z-z)<b.r+14)s.add(b);for(const o of leafGrid.get(q)||[])l.add(o)}here=[...s,...movers];leaves=[...l];
   hard=[...solid.filter(o=>o.hard&&hypot(o.x-x,o.z-z)<o.r+14),...obbs.filter(o=>o.hard&&hypot(o.x-x,o.z-z)<o.R+14)]};
 /* each place has its own search grid. useWorld gives back the old one */
-export const newWorld=()=>{grid=new Map;all=[];leafGrid=new Map;ck=null};
-export const useWorld=w=>{const o={grid,all,leafGrid};if(w)({grid,all,leafGrid}=w);ck=null;here=[];leaves=[];hard=[];return o};
+export const newWorld=()=>{grid=new Map;all=[];movers=[];leafGrid=new Map;ck=null};
+export const useWorld=w=>{const o={grid,all,leafGrid,movers};if(w)({grid,all,leafGrid,movers=[]}=w);ck=null;here=[];leaves=[];hard=[];return o};
 /* build the heaviest search trees while the loading screen is up. at: only round this spot, prepare() makes the others on the way there */
 export const prebuild=(n=15000,at=null,reach=0)=>{for(const o of all)if(!o.src.bvh&&o.src.g.attributes.position.count/3>n&&(!at||hypot(o.x-at[0],o.z-at[1])-o.r<reach||o.src.g.attributes.position.count/3>36000))tree(o)};
 /* build a few search trees ahead of time while the player moves about */
-export const prepare=(x,z,reach=70)=>{let b=null,d=reach;for(const o of all){if(o.src.bvh)continue;const q=hypot(o.x-x,o.z-z)-o.r;if(q<d){d=q;b=o}}if(b)tree(b)};
+export const prepare=(x,z,reach=70)=>{let b=null,d=reach;for(const o of[...all,...movers]){if(o.src.bvh)continue;const q=hypot(o.x-x,o.z-z)-o.r;if(q<d){d=q;b=o}}if(b)tree(b)};
 
 const seg=new T.Line3,bb=new T.Box3,ca=V(),cb=V(),a=V(),dir=V(),ray=new T.Ray,nm=V();let nb=null;
 /* push a standing body out of anything it overlaps. Returns how deep it was */
@@ -59,6 +61,8 @@ export const wallAt=(x,y,z,dx,dz,len)=>{const d=cast(x,y,z,dx,0,dz,len);if(d===I
 export const crosses=(x,y,z,X,Y,Z)=>{const dx=X-x,dy=Y-y,dz=Z-z,L=hypot(dx,dy,dz);return L>1e-4&&cast(x,y+1.1,z,dx/L,dy/L,dz/L,L+.02)<Infinity};
 /* top of whatever is under this point, at most h above y. -Infinity when there is nothing */
 export const floorAt=(x,z,y,h=.5,drop=60)=>{const d=cast(x,y+h,z,0,-1,0,drop,true);return d===Infinity?-Infinity:y+h-d};
+/* what is under this point of one single thing, as a height, or -Infinity */
+export const floorOf=(o,x,y,z,h=.5,drop=1.2)=>{const d=line(o,x,y+h,z,0,-1,0,drop+h,true);return d<drop+h?y+h-d:-Infinity};
 /* for tests: which way the first face along a line looks. Above 0: it is seen from behind, so one stands inside of something */
 export const look=import.meta.env.DEV&&((x,y,z,dx,dy,dz,len)=>{let best=len,k=0;const n=V();for(const o of all){ca.set(o.x-x,o.y-y,o.z-z);const t=max(0,min(best,ca.x*dx+ca.y*dy+ca.z*dz));if(hypot(ca.x-dx*t,ca.y-dy*t,ca.z-dz*t)>o.r)continue;ray.origin.set(x,y,z);ray.direction.set(dx,dy,dz);let s=1;if(o.inv){ray.origin.applyMatrix4(o.inv);const e=o.inv.elements,d=ray.direction;d.set(e[0]*dx+e[4]*dy+e[8]*dz,e[1]*dx+e[5]*dy+e[9]*dz,e[2]*dx+e[6]*dy+e[10]*dz);s=1/d.length();d.multiplyScalar(s)}const h=tree(o).raycastFirst(ray,T.DoubleSide);if(!h||h.distance*s>=best||o.src.soft?.[h.faceIndex])continue;best=h.distance*s;k=h.face.normal.dot(ray.direction)}return k});
 export const debugBodies=()=>({all,leaves:leafGrid});

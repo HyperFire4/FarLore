@@ -1,7 +1,7 @@
 /* The sky harbour at work: ships cast off, climb away over the hills, and others come in and settle at the same berths.
    Each berth keeps its own time. Who boards and who gets off is up to people/voyage.js */
 import * as T from 'three';
-import {PI,sin,cos,min,max,atan2,ss,calm,V} from './palette.js';
+import {PI,sin,cos,abs,min,max,atan2,ss,calm,V} from './palette.js';
 import {S,mat,inkM} from './ink.js';
 import {M4,box} from './kit.js';
 import {WD} from './blocks.js';
@@ -14,8 +14,13 @@ export const berth=(o,b)=>{const c=l=>new T.CatmullRomCurve3(l.map(p=>V(...p)),f
 /* unload: people get off. board: people get on. cast: the gangway goes up. leave, gone, come */
 const phaseOf=(b,t)=>t<b.dock*.2?'unload':t<b.dock-6?'board':t<b.dock?'cast':t<b.dock+b.go?'leave':t<b.dock+b.go+b.gone?'gone':'come';
 const p=V(),q=V(),e=.004;
-export const moveHarbour=(dt,time)=>{for(const b of BERTHS){if(!calm)b.t=(b.t+dt)%b.cyc;const t=b.t,G=b.o.G;b.phase=phaseOf(b,t);let k=1,yaw=b.r,roll=0,vis=true;p.set(0,0,0);
-  if(b.phase==='leave'||b.phase==='come'){const off=b.phase==='leave',f=off?(t-b.dock)/b.go:1-(t-b.dock-b.go-b.gone)/b.go,u=min(1-e,f**1.35),c=off?b.way:b.home;c.getPoint(u,p);c.getPoint(u+e,q).sub(p);if(!off)q.negate();const a=atan2(-q.z,q.x),turn=ss(.08,.42,u),d=atan2(sin(a-b.r),cos(a-b.r));yaw=b.r+d*turn;roll=.09*sin(turn*PI)*(d>0?1:-1);/* far out it melts into the haze */k=1-ss(.86,.995,u)}
+/* the round trip, 100 seconds: straight up from the berth, over the lake and the town, and straight down again */
+const TOUR=100,HX=270,HZ=-90,TRIP=new T.CatmullRomCurve3([[270,0,-90],[270,9,-90],[272,36,-90],[310,56,-40],[330,60,90],[250,60,230],[90,58,290],[-70,56,220],[-130,56,80],[-95,56,-50],[-10,56,-110],[90,56,-120],[190,56,-110],[262,42,-92],[270,14,-90],[270,0,-90]].map(l=>V(...l)),false,'centripetal');
+export const moveHarbour=(dt,time)=>{for(const b of BERTHS){if(!calm)b.t=(b.t+dt)%b.cyc;const t=b.t,G=b.o.G;b.phase=phaseOf(b,t);
+  /* with the hero on board it does not sail away for good: it takes him round over the lake and the town and brings him home */
+  if(b.phase==='leave'&&!b.tour&&t-b.dock<1&&b.o.aboard)b.tour=1e-4;if(b.tour){b.t=b.dock+.5;b.tour+=dt/TOUR;b.phase=b.tour<.75?'leave':'come';if(b.tour>=1){b.tour=0;b.t=0;b.phase='unload'}}let k=1,yaw=b.r,roll=0,vis=true;p.set(0,0,0);
+  b.gone01=0;if(b.tour){const u=min(1-e,b.tour),w=ss(0,1,ss(0,1,u))*.25+u*.75;TRIP.getPoint(w,p);const /* above its own berth it only goes up and down; it turns and moves off once it is higher than all masts */n=ss(.125,.20,w)*(1-ss(.79,.866,w));TRIP.getPoint(min(1,w+e),q).sub(p);p.x-=b.x*n+HX*(1-n);p.z-=b.z*n+HZ*(1-n);p.y-=b.y*n;const a=atan2(-q.z,q.x),turn=ss(.115,.19,w)*(1-ss(.79,.866,w)),d=atan2(sin(a-b.r),cos(a-b.r));yaw=b.r+d*turn}
+  else if(b.phase==='leave'||b.phase==='come'){const off=b.phase==='leave',f=off?(t-b.dock)/b.go:1-(t-b.dock-b.go-b.gone)/b.go,u=min(1-e,f**1.35),c=off?b.way:b.home;c.getPoint(u,p);c.getPoint(u+e,q).sub(p);if(!off)q.negate();const a=atan2(-q.z,q.x),turn=ss(.08,.42,u),d=atan2(sin(a-b.r),cos(a-b.r));yaw=b.r+d*turn;roll=.09*sin(turn*PI)*(d>0?1:-1);/* far out it melts into the haze */k=1-ss(.86,.995,u);b.gone01=u}
   else if(b.phase==='gone')vis=false;
   const still=b.phase==='unload'||b.phase==='board'||b.phase==='cast'?.35:1;
   G.position.set(b.x+p.x,b.y+p.y+(calm?0:sin(time*.8+b.z)*.22*still),b.z+p.z);G.rotation.set(calm?0:sin(time*.6+b.z)*.02*still+roll,yaw,0);G.scale.setScalar(b.s*max(.001,k));G.visible=vis;
@@ -29,3 +34,6 @@ const PLANK=new T.InstancedMesh(g,mat,8),EDGE=new T.InstancedMesh(h,inkM,8);EDGE
 export const showPlanks=d=>{PLANK.visible=EDGE.visible=d<150};
 /* where a point of the deck is right now. x along the ship, z across, in the ship's own measure */
 export const deck=(b,x,z,out)=>{const G=b.o.G,s=G.scale.x,c=cos(G.rotation.y),n=sin(G.rotation.y);out.x=G.position.x+(x*c+z*n)*s;out.z=G.position.z+(-x*n+z*c)*s;out.y=G.position.y+b.deck*s-z*G.rotation.x*s;return out};
+
+/* the way over a gangway, for the hero's feet. null where there is none */
+export const plankAt=(x,z)=>{for(const b of BERTHS){if(b.plank<.93)continue;const[gx,gy,gz,f]=b.gate,d=(z-gz)*f;if(d>-.1&&d<b.len+.1&&abs(x-gx)<b.wide/2)return gy+.11+d*b.rise}return null};
