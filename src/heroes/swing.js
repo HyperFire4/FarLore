@@ -93,8 +93,12 @@ const heading=(mx,mz,m)=>m>.05?atan2(mx,mz):atan2(-sin(ST.yaw),-cos(ST.yaw));
 export const press=()=>{if(P.edge||P.sit||P.climb||P.ride)return;SW.want=aimed=true;SW.cool=0;SW.none=0};
 export const release=()=>{SW.want=false};
 export const reset=()=>{SW.on=SW.want=WALL.on=false;P.swing=null;P.flip=0;for(const r of SW.ropes)r.st='idle'};
+/* something else takes hold of him, such as an edge he climbs over: the ropes let go at once, or they would bend him towards their hooks */
+export const quit=()=>{if(!SW.on)return;SW.on=SW.want=WALL.on=false;P.swing=null;P.flip=P.fling=0;SW.tilt.set(0,1,0);for(const r of SW.ropes)drop(r)};
+/* a somersault needs time: is he still well above everything on his way when it ends? */
+const roomToFlip=()=>{for(const t of[.35,.6,.85]){const x=P.x+sin(ST.mdir)*P.v*t,z=P.z+cos(ST.mdir)*P.v*t,y=P.y+P.vy*t-12*t*t;if(y<max(floorY(x,z,P.y+2,.5),WATER(x,z))+.5)return false}return true};
 /* off the ropes. boost: how much he kicks himself up */
-const leave=boost=>{SW.on=WALL.on=false;P.swing=null;for(const r of SW.ropes)drop(r);if(!P.gr){P.vy=min(P.vy+boost,big()?27:19);P.fling=1;P.airT=.05;if(P.vy>4.5&&P.v>7&&!ST.FPV)P.flip=1}};
+const leave=boost=>{SW.on=WALL.on=false;P.swing=null;for(const r of SW.ropes)drop(r);if(!P.gr){P.vy=min(P.vy+boost,big()?27:19);P.fling=1;P.airT=.05;if(P.vy>4.5&&P.v>7&&!ST.FPV&&roomToFlip())P.flip=1}};
 export const hop=()=>{if(!SW.on)return false;SW.want=false;leave(7);return true};
 
 export const move=(dt,mx,mz,m)=>{const v=SW.v;SW.cool-=dt;
