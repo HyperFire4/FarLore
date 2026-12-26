@@ -14,7 +14,7 @@ const id=n=>n==='#p'?PROP:n[0]==='#'?SKIRT+ +n.slice(1):BONE[n],add=(l,w)=>TOOLS
 /* slots: 0 own colour, 1 skin, 2 hair, 3 to 5 cloth, 6 trousers, 7 the painted face */
 export const SKIN=1,HAIR=2,CA=3,CB=4,CC=5,CD=6,FACE=7;
 /* pieces, the same numbers for both where it makes sense */
-export const PART={hairA:1,hairB:2,hairC:3,hairD:4,beard:5,tash:6,straw:7,cap:8,scarfHead:9,vest:10,robe:11,apron:12,cape:13,scarf:14,sleeve:15,bare:16,satchel:17,skirt:18,broom:19,basket:20,crate:21,hammer:22,lute:23,hem:24,legs:25};
+export const PART={hairA:1,hairB:2,hairC:3,hairD:4,beard:5,tash:6,straw:7,cap:8,scarfHead:9,vest:10,robe:11,apron:12,cape:13,scarf:14,sleeve:15,bare:16,satchel:17,skirt:18,broom:19,basket:20,crate:21,hammer:22,lute:23,hem:24,legs:25,case:26,bag:27,pack:28,captain:29,helm:30,spear:31,rod:32,book:33,can:34,mug:35,sun:36,chef:37};
 const LEA='#8a4a24',LEA2='#5e3217',WOOD='#a5672f',STRAW='#e9bf62',GLD='#f2bd45',IRON='#7f8796';
 
 let D=2,X=null;/* D: how fine. 2 near, 1 further off, 0 far away */
@@ -129,6 +129,26 @@ const body=sex=>{const F=sex==='w',TR=cr(TRUNK[sex],4),ta=y=>{let i=0;while(i<TR
  as(0,PART.crate,()=>{const w=33,h=21,d=25;add([[new T.BoxGeometry(w,h-3,d-3),'#8a5528']],wP);if(D)for(const s of[-1,1]){for(const y of[-7,0,7])add([[new T.BoxGeometry(w+1,5.4,1.6).translate(0,y,s*(d/2-1)),y?WOOD:'#b87738'],[new T.BoxGeometry(1.6,5.4,d).translate(s*w/2,y,0),y?WOOD:'#b87738']],wP);for(const z of[-1,1])add([[new T.BoxGeometry(2.6,h+1,2.6).translate(s*w/2,0,z*(d/2-1)),LEA2]],wP)}if(D)for(let i=0;i<q3(9,4);i++)add([[xf(new T.IcosahedronGeometry(4.7,0),(i%3-1)*9.6,10+(i%2),(Math.floor(i/3)-1)*7.4),['#ff4a30','#e8323a','#ff6a3a'][i%3]]],wP)});
  as(0,PART.hammer,()=>add([[cy(1.3,1.5,30,0,11,0),WOOD],[new T.BoxGeometry(7,7,15).translate(0,26,0),IRON]],wP));
  as(0,PART.lute,()=>{const b=xf(new T.SphereGeometry(1,q3(12,7,5),q3(8,5,4)),0,-2,-4,[13.5,18,9]);add([[b,'#a4582a'],[cy(12.6,12.6,1.4,0,0,0,16).rotateX(PI/2).scale(1,1.32,1).translate(0,-2,4.2),'#e6b368'],[cy(4,4,.6,0,0,0,10).rotateX(PI/2).translate(0,1,5.2),LEA2],[new T.BoxGeometry(4.4,46,2.6).translate(0,36,3.6),LEA],[new T.BoxGeometry(6.4,11,2.4).rotateX(-.7).translate(0,62,.8),LEA2],[new T.BoxGeometry(9,1.6,1.6).translate(0,-11,5.4),LEA2]],wP);if(D===2)for(const x of[-1.3,0,1.3])add([[new T.BoxGeometry(.3,67,.3).translate(x,22,5.8),'#fff6dc']],wP)});
+ /* hang from the right hand */
+ as(0,PART.case,()=>{const w=13,h=30,d=44;add([[new T.BoxGeometry(w,h,d).translate(0,-29,2),LEA],[new T.BoxGeometry(2.4,2.6,13).translate(0,-10.5,2),LEA2]],wP);if(D)for(const z of[-11,15])add([[new T.BoxGeometry(w+1.4,h+1.4,3).translate(0,-29,z),LEA2]],wP);if(D===2)for(const z of[-11,15])add([[new T.BoxGeometry(w+2.2,3.4,2).translate(0,-19,z),GLD]],wP)});
+ as(CB,PART.bag,()=>{const g=new T.LatheGeometry([[0,-46],[8.5,-46],[11.5,-39],[11,-27],[8.6,-21],[9.4,-19]].map(p=>new T.Vector2(...p)),q3(10,6,5));add([[out(g).scale(.8,1,1.15),g1]],wP);if(D)for(const s of[-1,1])add([[cap3(.8,1,V(s*2,-20,-8),V(s*.6,-8,0)),g3],[cap3(.8,1,V(s*2,-20,8),V(s*.6,-8,0)),g3]],wP)});
+ as(0,PART.bag,()=>{if(!D)return;add([[cap3(2.2,1,V(1,-24,5),V(3,-10,13),1),'#d98f44'],[cap3(1.8,1,V(-2,-24,2),V(-4,-11,9),1),'#e0a052'],[xf(new T.IcosahedronGeometry(5,0),-1,-18.5,-4,[1,1.1,1]),'#5fae3a'],[xf(new T.IcosahedronGeometry(3.6,0),3.6,-18.5,-1),'#ff4a30']],wP)});
+ /* a traveller's pack with a rolled blanket, on the back */
+ as(0,PART.pack,()=>{const w=rig(['Spine2',.6],['Spine1',.4]);add([[new T.BoxGeometry(27,33,15).translate(0,124,-20.5),'#8a6a42'],[new T.BoxGeometry(28,9,16.4).translate(0,138,-20.5),'#6a4e30'],[new T.CylinderGeometry(6,6,36,q3(9,6,4)).rotateZ(PI/2).translate(0,148,-19.5),'#b04a3a']],w);if(D)for(const s of[-1,1]){add([[new T.BoxGeometry(2.4,11.4,13).translate(s*10.5,148,-19.5),LEA2]],w);cloth([[s*9.5,146,-14],[s*9.5,149,-5],[s*10.4,143,5.6],[s*11.5,132,9.6],[s*13.6,122,6.5],[s*15.6,117,-7]].map(([x,y,z])=>[-1.5,1.5].map(u=>[x+u*s,y+.4,z])),LEA2,LEA2,wT,.5,1)}});
+ /* a flat cap with a shining peak: sailors and the harbour master */
+ hat([[12.4,-.6],[12.9,2.6],[15,5.6],[14.4,7.6],[8,9],[0,9.3]],PART.captain,CB,g1,-.10);hat([[12.6,-.8],[13.2,-.6],[13.3,1.9],[12.8,2]],PART.captain,0,GLD,-.10);
+ as(0,PART.captain,()=>{const n=q3(9,5,3);cloth([0,1].map(i=>Array.from({length:n},(_,j)=>{const a=mix(-1.05,1.05,j/(n-1)),r=i?18.4-3*abs(a):12.3;return[sin(a)*r*.93,178.6-i*2.2,cos(a)*r*1.05-2.6]})),'#2a2430','#2a2430',wH,.6)});
+ /* town guards */
+ hat([[13,-3.4],[13.2,2],[12.4,7],[9,11.4],[4,13.6],[0,14.2]],PART.helm,0,IRON,-.12);hat([[13.1,-3.6],[15.6,-3.8],[15.8,-2.6],[13.3,-1.6]],PART.helm,0,GLD,-.12);if(D)as(0,PART.helm,()=>add([[xf(new T.ConeGeometry(2,9,6),0,196,-4.4),GLD]],wH));
+ as(0,PART.spear,()=>{add([[cy(1.4,1.5,196,0,98,0,7),WOOD],[xf(new T.ConeGeometry(4,24,4),0,208,0,[1,1,.4]),IRON],[cy(2.4,2.4,3,0,195,0),GLD]],wP)});
+ as(0,PART.rod,()=>{add([[cy(.7,1.7,210,0,75,0,6),WOOD],[cy(2.2,2.2,22,0,-18,0),LEA2]],wP);/* the line hangs from the tip, whichever way the rod leans: see fish in pose.js */if(D){const a=V(0,180,0),b=V(0,75,310);add([[cap3(.35,1,a,b),'#e8e4d8'],[xf(new T.IcosahedronGeometry(3,0),b.x,b.y,b.z),'#ff4a30']],wP)}});
+ as(CB,PART.book,()=>add([[new T.BoxGeometry(17,1.2,23).rotateZ(.22).translate(-8.4,0,0),g1],[new T.BoxGeometry(17,1.2,23).rotateZ(-.22).translate(8.4,0,0),g1]],wP));as(0,PART.book,()=>{if(D)add([[new T.BoxGeometry(15,2,21).rotateZ(.22).translate(-7.8,1.4,0),'#fff6dc'],[new T.BoxGeometry(15,2,21).rotateZ(-.22).translate(7.8,1.4,0),'#fff6dc']],wP)});
+ as(0,PART.can,()=>{add([[cy(8,9.4,17,0,-20,0,10),'#5f9a92'],[cap3(1.5,1,V(0,-24,8),V(0,-10,27)),'#4a807a'],[xf(new T.ConeGeometry(4.4,6,q3(8,5,4)),0,-8,30,[1,1,1],[-1.0+PI,0,0]),'#d8a048']],wP);if(D){const h=[V(0,-12,-7),V(0,-3,-5),V(0,-3,4),V(0,-12,7)];for(let i=0;i<3;i++)add([[cap3(1.1,1,h[i],h[i+1]),'#4a807a']],wP)}});
+ as(0,PART.mug,()=>{add([[cy(4.6,4.2,11,0,0,3,9),WOOD],[cy(4.9,4.9,2,0,-3.4,3,9),GLD],[cy(4.3,3.6,3,0,6.4,3,8),'#fff8e8']],wP)});
+ /* a parasol */
+ as(0,PART.sun,()=>add([[cy(.9,1.1,92,0,38,0,6),WOOD]],wP));as(CA,PART.sun,()=>{const n=q3(16,10,8),g=[[0,90],[22,84],[40,73],[50,61]].map(([r,y])=>Array.from({length:n+1},(_,j)=>[sin(j/n*TAU)*r,y+(r>45&&j%2?3:0),cos(j/n*TAU)*r]));cloth(g,g1,g2,wP,.9)});
+ /* the baker's tall hat */
+ hat([[12.3,-1],[12.6,5.5],[15.6,10],[16,14.6],[11,18],[0,18.6]],PART.chef,0,'#fffaf0',-.12);
 };
 /* a plait lies on the chest further down */
 const y0=y=>TOOLS.rig(['Head',ss(150,164,y)],['Spine2',1-ss(150,164,y)]);

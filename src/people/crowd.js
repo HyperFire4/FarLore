@@ -12,7 +12,7 @@ import {make,PART} from './body.js';
 import {faces} from './faces.js';
 
 /* most people drawn at each distance, and where that distance ends, in metres */
-const LOD=[{n:4,d:8},{n:16,d:34},{n:110,d:210}],MAX=160;
+const LOD=[{n:4,d:8},{n:16,d:34},{n:80,d:170}],MAX=520;
 let B=null,META=null;
 /* one row a person: the colours of the slots */
 const COLS=8,pal=new Float32Array(COLS*MAX*4),palT=new T.DataTexture(pal,COLS,MAX,T.RGBAFormat,T.FloatType);
@@ -53,8 +53,10 @@ export const stats=()=>D.map(d=>[d.sex,d.l,d.n]);
 
 /* ---- people ---- */
 export const FOLK=[];const c=new T.Color(),CSLOT={skin:1,hair:2,ca:3,cb:4,cc:5,legs:6};
+/* put a piece on, or take it off. The numbers are kept in two halves, sixteen to thirty-nine in the second */
+export const don=(p,w,on)=>{const n=PART[w],k=n<16?'lo':'hi',b=1<<(n<16?n:n-16);p[k]=on?p[k]|b:p[k]&~b};
 /* o: sex, x, y, z, a (which way they face), wear: list of pieces, colours by slot, face 0 to 7, size, stout, head, move */
-export const person=o=>{const i=FOLK.length,p={i,a:0,size:1,stout:1,head:1,face:0,t:(i*37%101)/101*8,look:0,up:0,wl:0,wu:0,old:-1,fade:0,mv:'idle',v:0,blink:(i*13%29)/7,say:0,...o};p.mask=0;if(o.sex==='m'&&!o.wear.includes('robe'))p.mask|=1<<PART.hem|1<<PART.legs;for(const w of o.wear)p.mask|=1<<PART[w];for(let k=0;k<COLS;k++)pal.set([1,1,1,1],(i*COLS+k)*4);for(const k in CSLOT)if(o[k]){c.set(o[k]);pal.set([c.r,c.g,c.b,1],(i*COLS+CSLOT[k])*4)}palT.needsUpdate=true;FOLK.push(p);return p};
+export const person=o=>{const i=FOLK.length,p={i,a:0,size:1,stout:1,head:1,face:0,t:(i*37%101)/101*8,look:0,up:0,wl:0,wu:0,old:-1,fade:0,mv:'idle',v:0,blink:(i*13%29)/7,say:0,...o};p.lo=p.hi=0;if(o.sex==='m'&&!o.wear.includes('robe'))for(const w of['hem','legs'])don(p,w,true);for(const w of o.wear)don(p,w,true);for(let k=0;k<COLS;k++)pal.set([1,1,1,1],(i*COLS+k)*4);for(const k in CSLOT)if(o[k]){c.set(o[k]);pal.set([c.r,c.g,c.b,1],(i*COLS+CSLOT[k])*4)}palT.needsUpdate=true;FOLK.push(p);return p};
 /* go over to another movement. The old pose fades out */
 export const play=(p,mv,o={})=>{if(p.mv===mv&&!o.anew)return;const m=META[p.mv];p.old=m.row+(p.t*m.fps|0)%m.n;p.fade=1;p.fs=1/(o.over??.28);p.mv=mv;p.once=o.once??null;p.t=o.t??(o.once?0:p.t%3)};
 /* v: how fast someone walks. Steps are as long as the way they cover */
@@ -63,7 +65,7 @@ const life=(p,dt)=>{const m=META[p.mv];p.t+=dt*(m.stride?p.v/(m.stride*p.size):1
  const k=1-Math.exp(-dt*5);p.look+=(p.wl-p.look)*k;p.up+=(p.wu-p.up)*k;p.blink-=dt;if(p.blink<-.12)p.blink=2+((p.i*7+p.t*10)%30)/9;if(p.say>0)p.say-=dt};
 const write=(d,p,i)=>{const s=p.size,w=s*p.stout,c=cos(p.a),n=sin(p.a),M=d.m.instanceMatrix.array,o=i*16;M[o]=c*w;M[o+1]=0;M[o+2]=-n*w;M[o+3]=0;M[o+4]=0;M[o+5]=s;M[o+6]=M[o+7]=0;M[o+8]=n*w;M[o+9]=0;M[o+10]=c*w;M[o+11]=0;M[o+12]=p.x;M[o+13]=p.y;M[o+14]=p.z;M[o+15]=1;
  const m=META[p.mv],f=p.once?min(m.n-1.01,p.t*m.fps):(p.t*m.fps)%m.n,a=Math.floor(f);d.a.aA.array.set([m.row+a+.1,m.row+(p.once?min(m.n-1,a+1):(a+1)%m.n)+.1,f-a,p.fade>0?p.old+.1:-1],i*4);d.a.aB.array.set([p.fade>0?p.fade*p.fade*(3-2*p.fade):0,p.look,p.up,p.head],i*4);
- d.a.aC.array.set([p.mask&65535,p.i,p.face+(p.blink<0?8:p.say>0&&sin(p.say*21)+sin(p.say*13)>.1?16:0),p.mask>>>16],i*4)};
+ d.a.aC.array.set([p.lo,p.i,p.face+(p.blink<0?8:p.say>0&&sin(p.say*21)+sin(p.say*13)>.1?16:0),p.hi],i*4)};
 const near=[];
 export const draw=dt=>{if(!B)return;const c=cam.position;near.length=0;for(const p of FOLK){if(p.hid)continue;const dx=p.x-c.x,dy=p.y+1-c.y,dz=p.z-c.z,d=hypot(dx,dy,dz);life(p,dt);if(d>LOD[2].d||d>9&&dx*fwd.x+dy*fwd.y+dz*fwd.z<d*view.k-3)continue;p.d=d;near.push(p)}near.sort((a,b)=>a.d-b.d);
  for(const d of D)d.n=0;for(const p of near){let l=p.d<LOD[0].d?0:p.d<LOD[1].d?1:2;const k=p.sex==='w'?3:0;while(l<3&&D[k+l].n>=LOD[l].n)l++;if(l>2)continue;const d=D[k+l];write(d,p,d.n++)}
