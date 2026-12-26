@@ -57,6 +57,11 @@ button{font:700 16px/1.1 "Baloo 2",system-ui,sans-serif;color:inherit;background
 #aim{--d:clamp(6px,.5vw,10px);position:fixed;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2);border-radius:50%;background:var(--paper);box-shadow:0 0 0 1.5px var(--ink);opacity:0;pointer-events:none;transition:opacity .3s,background .1s,transform .1s}
 .play #aim{opacity:.9}.play #aim.on{opacity:1;background:var(--gold);transform:scale(1.3)}
 .nohud #aim{opacity:0!important}
+/* what townspeople say */
+#words{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.film #words,.nohud #words{visibility:hidden}
+#words p{position:absolute;left:0;top:0;margin:0;padding:3px 14px 4px;font-weight:700;font-size:19px;line-height:1.3;white-space:nowrap;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:15px;visibility:hidden;transform-origin:0 0;will-change:transform}
+#words p::after{content:"";position:absolute;left:50%;top:100%;width:12px;height:12px;margin:-6px 0 0 -6px;background:inherit;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
 #hud{opacity:0;visibility:hidden;transition:opacity .4s .35s}
 .play #hud{opacity:1;visibility:visible}
 .nohud #hud{opacity:0!important;visibility:hidden}

@@ -33,3 +33,5 @@ import './hero.js';
 import './dust.js';
 import './animation.js';
 import './walk.js';
+/* the people of the town */
+import '../people/index.js';
