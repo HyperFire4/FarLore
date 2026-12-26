@@ -157,3 +157,8 @@ input[type=range]{width:100%;accent-color:var(--roof);height:30px}input[type=che
 
 /* the menu row is long: on a middle-sized screen the phone card says less */
 @media(max-width:1560px){#pair .say>span{display:none}}
+
+/* on board a train or a ship the picture is a film: two dark bars slide in, and away again as soon as one looks round by hand */
+#bars{position:fixed;inset:0;border:solid #04121c;border-width:0;pointer-events:none;transition:border-width .5s ease}
+body.film.play:not(.open) #bars{border-width:7.5vh 0}
+@media(prefers-reduced-motion:reduce){#bars{transition:none}}

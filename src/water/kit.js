@@ -8,7 +8,7 @@ import {limb as branch,glow,paint} from '../forest/shapes.js';
 export {glow,paint};
 export const TAU=PI*2,PEARL='#f4ede2',PEARL2='#dfe3e4',GOLD='#ecb845',TEAL='#17a7b8',SEAG='#5ff2ff',WARM='#ffcf7a',PINK='#ff7d92',ORANGE='#ff9448',VIOLET='#9a6bff',GREEN='#2fd6a0';
 /* kinds, see world/ink.js */
-export const K={glow:41,pearl:42,pave:43,canal:44,fall:45,pane:46,wire:47,floor:48,coral:49,para:50,tile:51,stem:52,strand:53,skin:54,warm:55,weed:56,gold:10};
+export const K={glow:41,pearl:42,pave:43,canal:44,fall:45,pane:46,wire:47,floor:48,coral:49,para:50,tile:51,stem:52,strand:53,skin:54,warm:55,weed:56,coat:57,gold:10};
 /* no outline */
 export const bare=f=>{const o=ST.noInk;ST.noInk=true;f();ST.noInk=o};
 /* six times the volume a list of triangles closes in. Below 0 the shape is inside out */

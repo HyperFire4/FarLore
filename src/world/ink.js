@@ -369,6 +369,12 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
    else if(K==54.){/* smooth skin of the animals: dark back, pale belly, spots of light along the side. vU.y: along the body in metres */
     near=1.-smoothstep(60.,200.,dist);c=mix(c,vec3(.80,.90,.94),smoothstep(-.05,-.55,nn.y)*.85);float s=step(.80,h3(vec3(floor(vU*vec2(5.,.9)),6.)))*step(length(fract(vU*vec2(5.,.9))-.5),.24)*step(abs(nn.y),.62);if(s>.5){c=vec3(.45,.95,1.);em=1.;hot=.9;}}
 #endif
+#if defined(HAS_57)
+   else if(K==57.){/* painted metal and glass of things that move: smooth and bright, with the sea mirrored in it. Nothing in it hangs on the place where it is,
+      or the pattern would run over the body while it drives */
+    near=1.;vec3 v=normalize(cameraPosition-wp),r=reflect(-v,nn);float dk=1.-smoothstep(.10,.42,dot(c,vec3(.33)));float up=smoothstep(-.015,.015,r.y-.10),st=smoothstep(.0,.012,r.y-.40)*(1.-smoothstep(.0,.012,r.y-.52));
+    c*=mix(.84,1.,up);c=mix(c,mix(uTop,vec3(1.),.45),(up*.16+st*.34)*mix(.55,1.,dk));}
+#endif
 #if defined(HAS_55)
    else if(K==55.){/* lit city windows from afar and lamps: warm */
     c*=.9+.1*sin(uT*3.+wp.x);em=1.;hot=.75*min(1.,.3+uGlow);}
@@ -394,7 +400,7 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
  if(K==6.)outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.55+.45*min(1.,uSun)),.6);
 #ifdef UNDERSEA
  if(uSea>.5){/* light dances over everything that looks up, and water lies between the eye and the thing */
-  vec3 sd=normalize(wp-cameraPosition);float L=length(wp-cameraPosition),uy=normalize(wn).y;if(em<.5&&uy>-.1&&L<240.)outgoingLight*=1.+(caus(wp.xz*.021+wp.y*.012)*1.2-.08)*smoothstep(-.1,.5,uy)*smoothstep(.12,.3,lit)*(1.-smoothstep(110.,240.,L))*min(1.,uSun*1.2);
+  vec3 sd=normalize(wp-cameraPosition);float L=length(wp-cameraPosition),uy=normalize(wn).y;if(em<.5&&K!=57.&&uy>-.1&&L<240.)outgoingLight*=1.+(caus(wp.xz*.021+wp.y*.012)*1.2-.08)*smoothstep(-.1,.5,uy)*smoothstep(.12,.3,lit)*(1.-smoothstep(110.,240.,L))*min(1.,uSun*1.2);
   if(em<.5){/* shade is blue, not grey, and gold keeps its warmth in the dark */outgoingLight*=mix(vec3(.80,.96,1.16),vec3(1.05,1.01,.95),smoothstep(.12,.35,lit));if(K==10.)outgoingLight+=diffuseColor.rgb*vec3(.34,.17,.05)*(1.-min(1.,uSun));
    /* the light of the lamps, trees and canals nearby. It comes from above the street, so roofs get little */
    if(L<900.){vec2 q=(wp.xz-uLmO.xy)*uLmO.z;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 m=textureLod(uLm,q,0.);float h=wp.y-(m.a*161.9-96.),nk=smoothstep(.5,1.25,uGlow);/* the hall of the palace is always lit by its heart */if(dot(wp.xz,wp.xz)<5600.&&wp.y>19.&&wp.y<70.)nk=1.1;

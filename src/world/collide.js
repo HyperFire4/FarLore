@@ -48,7 +48,8 @@ export const strike=(x,y,z,dx,dy,dz,len)=>{const d=cast(x,y,z,dx,dy,dz,len);if(d
 /* the same for long lines, such as a thrown rope: first pick everything round the thrower, then look along as many lines as needed.
    Only uses search trees that are already there, so a throw never makes the picture stutter */
 let far=[],crowns=[];
-export const lookRound=(x,y,z,len)=>{far=all.filter(o=>o.src.bvh&&hypot(o.x-x,o.y-y,o.z-z)<o.r+len);crowns=FOL.filter(o=>o.s>1.6&&hypot(o.x-x,o.y-y,o.z-z)<o.s+len)};
+/* ok: which things count, all if left out */
+export const lookRound=(x,y,z,len,ok)=>{far=all.filter(o=>o.src.bvh&&hypot(o.x-x,o.y-y,o.z-z)<o.r+len&&(!ok||ok(o)));crowns=FOL.filter(o=>o.s>1.6&&hypot(o.x-x,o.y-y,o.z-z)<o.s+len)};
 export const castFar=(x,y,z,dx,dy,dz,len)=>{let best=len;for(const o of far)best=line(o,x,y,z,dx,dy,dz,best,false);
   for(const o of crowns){const k=o.s/o.sy,ox=x-o.x,oy=(y-o.y)*k,oz=z-o.z,ey=dy*k,a=dx*dx+ey*ey+dz*dz,b=ox*dx+oy*ey+oz*dz,c=ox*ox+oy*oy+oz*oz-o.s*o.s*.7,q=b*b-a*c;if(c<0||q<0)continue;const t=(-b-Math.sqrt(q))/a;if(t>0&&t<best)best=t}
   return best<len?best:Infinity};

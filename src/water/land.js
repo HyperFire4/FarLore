@@ -22,12 +22,12 @@ export const DOMES=[
  {id:'g3',name:'Western lookout',x:-850,z:20,y:-34,r:60,small:1,canal:(u,v)=>hypot(u,v)-15},
  {id:'g4',name:'Eastern lookout',x:850,z:20,y:-28,r:60,small:1,canal:(u,v)=>hypot(u,v)-15},
  /* the dry halls of the harbour, right behind its quay. A hair lower than the quay, so that the two floors do not fight */
- {id:'port',name:'Leviathan Terminal',x:922,z:660,y:-40.05,r:72,apron:5,canal:(u,v)=>hypot(u,v)-13}];
+ {id:'port',name:'Leviathan Terminal',x:985,z:660,y:-40.05,r:116,apron:5,canal:(u,v)=>hypot(u,v)-19}];
 export const D=Object.fromEntries(DOMES.map(d=>[d.id,d]));
 /* the hall between gate and great dome, and the terrace in front of the gate */
 export const HALL={z0:284,z1:556,hw:19,y:0,h:27},GATE={z:566,y:0,R:27,cy:29},TERR={x:0,z:640,y:0,r:76},PORTAL={x:0,z:694,y:0,ry:PI};
-/* two great places in the open sea: the harbour of the whale ships, open to the west, and the crack in the sea floor from which the kingdom draws its power */
-export const HARB={x:730,z:660,y:-40,floor:-57,r:178,ry:-PI/2},REACT={x:-930,z:-330,y:-84,r:128};
+/* two great places in the open sea (s: the scale at which the harbour is built): the harbour of the whale ships, open to the west, and the crack in the sea floor from which the kingdom draws its power */
+export const HARB={x:695,z:660,y:-40,floor:-63,r:240,ry:-PI/2,s:1.2},REACT={x:-930,z:-330,y:-84,r:128};
 /* how far a point lies from the edge of the crack: below 0 in it */
 export const crack=(u,v)=>abs(u+7*sin(v*.045)+3*sin(v*.13+1))-(19+3*sin(v*.09+2))*max(0,1-(v/136)**4);
 /* the ball of water that floats in the arena, and the streams that rise to it. One can swim in both */
