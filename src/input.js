@@ -44,8 +44,9 @@ export function pollGamepad(dt){
   look(dead(g.axes[2]||0)*620*dt,dead(g.axes[3]||0)*480*dt);
   const go=edge('a',b(0)),side=ST.mode==='home'&&!ST.open,/* the start menu is a row, so left and right work too */
     up=edge('u',b(12)||(!playing()&&gamepad.mz<-.6)||side&&(b(14)||gamepad.mx<-.6)),dn=edge('d',b(13)||(!playing()&&gamepad.mz>.6)||side&&(b(15)||gamepad.mx>.6));
-  if(playing()){if(go)act.jump()}else{if(go)act.press();if(up)act.move(-1);if(dn)act.move(1)}
-  hold('pad',playing()&&(b(5)||b(6)));playing()&&b(1)?dives.add('pad'):dives.delete('pad');playing()&&b(0)?rises.add('pad'):rises.delete('pad');
+  /* before the jump, so that it is known whether the button stays down */
+  playing()&&b(0)?rises.add('pad'):rises.delete('pad');if(playing()){if(go)act.jump()}else{if(go)act.press();if(up)act.move(-1);if(dn)act.move(1)}
+  hold('pad',playing()&&(b(5)||b(6)));playing()&&b(1)?dives.add('pad'):dives.delete('pad');
   if(edge('y',b(3)))act.view();if(edge('x',b(2))&&playing())act.time();if(edge('b',b(1))&&playing())act.sit();
   if(edge('s',b(9)||(b(1)&&!playing())))act.menu();
 }

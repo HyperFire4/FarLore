@@ -4,7 +4,7 @@ import {PREFIX,peerOptions,iceServers,openRelay} from './link.js';
 const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),tap=(ms=12)=>navigator.vibrate?.(ms);
 let id='';try{id=sessionStorage.getItem('farlore.phone')||''}catch(e){}if(!/^[a-z0-9]{5,12}$/.test(id)){id=Math.random().toString(36).slice(2,10)+'x';try{sessionStorage.setItem('farlore.phone',id)}catch(e){}}
 let peer=null,conn=null,relay=null,linked=false,code='',busy=false,heard=0,tries=null,lookX=0,lookY=0,tilt=false,turnNo=0;
-const st={mx:0,mz:0,run:false,ab:0,dv:0};
+const st={mx:0,mz:0,run:false,ab:0,dv:0,jp:0};
 const direct=()=>!!conn?.open;
 const send=m=>{try{direct()?conn.send(m):relay?.send(m)}catch(e){}};
 
@@ -66,18 +66,18 @@ const gyro=e=>{const r=e.rotationRate;if(!r)return;const a=screen.orientation?.a
 $('bTilt').onclick=async()=>{if(!tilt&&typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)try{if(await DeviceMotionEvent.requestPermission()!=='granted')return}catch(e){return}tilt=!tilt;$('bTilt').setAttribute('aria-pressed',tilt);(tilt?addEventListener:removeEventListener)('devicemotion',gyro);tap()};
 /* ---- buttons ---- */
 const press=(i,f,up)=>{const b=$(i);b.onpointerdown=e=>{e.preventDefault();grab(b,e.pointerId);b.classList.add('down');tap();f()};b.onpointerup=b.onpointercancel=()=>{b.classList.remove('down');up?.()}};
-press('bJump',()=>send({t:'jump'}));press('bView',()=>send({t:'view'}));press('bSit',()=>{st.dv=1;send({t:'sit'})},()=>{st.dv=0});press('bAble',()=>{st.ab=1},()=>{st.ab=0});
+press('bJump',()=>{st.jp=1;send({t:'jump',h:1})},()=>{st.jp=0;send({t:'jumpEnd'})});press('bView',()=>send({t:'view'}));press('bSit',()=>{st.dv=1;send({t:'sit'})},()=>{st.dv=0});press('bAble',()=>{st.ab=1},()=>{st.ab=0});
 $('bTime').onclick=()=>{send({t:'time'});tap()};$('bMenu').onclick=()=>{send({t:'menu'});tap()};$('bTravel').onclick=()=>{$('spots').hidden=!$('spots').hidden;tap()};$('bStart').onclick=()=>{send({t:'start'});$('start').hidden=true;tap(20);full()};
 
 /* ---- sending. Nothing is sent while idle, except a small sign of life ---- */
 let last='',at=0;
-setInterval(()=>{if(!linked)return;const x=Math.round(lookX),y=Math.round(lookY),k=[st.mx.toFixed(2),st.mz.toFixed(2),st.run,st.ab,st.dv].join(),now=performance.now();if(k===last&&!x&&!y&&now-at<250)return;if(!direct()&&now-at<30)return;
-  send({t:'in',mx:+st.mx.toFixed(3),mz:+st.mz.toFixed(3),run:st.run,ab:st.ab,dv:st.dv,lx:x,ly:y});last=k;at=now;lookX-=x;lookY-=y},16);
+setInterval(()=>{if(!linked)return;const x=Math.round(lookX),y=Math.round(lookY),k=[st.mx.toFixed(2),st.mz.toFixed(2),st.run,st.ab,st.dv,st.jp].join(),now=performance.now();if(k===last&&!x&&!y&&now-at<250)return;if(!direct()&&now-at<30)return;
+  send({t:'in',mx:+st.mx.toFixed(3),mz:+st.mz.toFixed(3),run:st.run,ab:st.ab,dv:st.dv,jp:st.jp,lx:x,ly:y});last=k;at=now;lookX-=x;lookY-=y},16);
 setInterval(()=>{if(linked||direct())send({t:'ping',ts:performance.now()})},1500);
 
 /* ---- keep the screen on, and go full screen ---- */
 async function awake(){try{await navigator.wakeLock?.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(linked)awake()}else{st.mx=st.mz=st.ab=st.dv=0;st.run=false;send({t:'in',mx:0,mz:0,run:false,ab:0,lx:0,ly:0})}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(linked)awake()}else{st.mx=st.mz=st.ab=st.dv=st.jp=0;st.run=false;send({t:'in',mx:0,mz:0,run:false,ab:0,jp:0,lx:0,ly:0})}});
 const root=document.documentElement;
 function full(){if(document.fullscreenElement||!root.requestFullscreen)return;root.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}
 $('bFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(root.requestFullscreen)full();else $('ios').hidden=false};

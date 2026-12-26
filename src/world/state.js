@@ -7,7 +7,7 @@ export const ST={
   pr:Math.min(devicePixelRatio,1.5),
 };
 /* the player: position, speeds, facing, on ground, gliding */
-export const P={x:0,z:5,y:0,vy:0,v:0,a:Math.PI,ph:0,gr:true,gl:false};
+export const P={x:0,z:5,y:0,vy:0,v:0,a:Math.PI,ph:0,gr:true,gl:false,charge:0,leap:null};
 /* input: keyboard, on-screen stick, phone and gamepad */
 export const key={};
 export const touchStick={on:false,dx:0,dy:0};

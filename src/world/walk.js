@@ -28,6 +28,7 @@ import {hero,GL,HS,WHO} from './hero.js';
 import {MP,HEADI,v1,v2,animate} from './animation.js';
 import {moveDust} from './dust.js';
 import {SW as SEA,swim,enter,exit,tilt} from './swim.js';
+import {begin,gather,gathered,calmDown,cushion,landed,moveLeap,useFloor as useAir} from './leap.js';
 import {special,findEdge,letGo,useFloor,steer,pivot,rollOut} from './moves.js';
 
 /* =============== WALKING =============== */
@@ -40,7 +41,7 @@ const townGround=(x,z,y)=>{let h=H(x,z);const c=b=>{if(b!==null&&b>h&&b<=y+.9)h=
 const ground=(x,z,y)=>A.ground(x,z,y);
 /* the ground, or whatever solid thing is underfoot: steps, crates, roofs */
 const floorY=(x,z,y,h=.5)=>max(ground(x,z,y),floorAt(x,z,y,h));
-useFloor(floorY,ground);finishBodies();finishLeaves();
+useFloor(floorY,ground);useAir(floorY);finishBodies();finishLeaves();
 const TR=(x,z,m)=>A.trees&&TREES.find(t=>hypot(x-t.x,z-t.z)<m);let onBridge=false;
 /* rails: stay on ramps, floors and root bridges unless you jump */
 const rails=()=>{onBridge=false;for(const b of BRG){if(!b.root)continue;const p=brP(b,P.x,P.z);if(p&&abs(p.y-P.y)<1.2){onBridge=true;const L=b.w-.4;if(p.t>.012&&p.t<.988&&abs(p.l)>L){const e=(abs(p.l)-L)*(p.l<0?-1:1);P.x-=b.nx*e;P.z-=b.nz*e}return}}
@@ -63,8 +64,10 @@ finish({id:'town',title:'Town of the great trees',land:TOWNLAND,times:TIMES.slic
 
 const tgt=V(0,1.5,5),tmp2=tmp.clone();
 /* move somewhere at once */
-const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,sea:false,a:w+PI,sit:null,edge:null,climb:null,turn:null,roll:null,act:null,wind:0,swim:false,ride:null,swing:null,flip:0,fling:0});WHO.kit?.reset();ST.yaw=w;ST.pitch=-.03;if(hypot(x-safe[0],z-safe[2])>60)been=[];safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);lp.x=x;lp.z=z;ST.frame=0};
-const jump=()=>{if(P.sea){SEA.up=5;return}if(P.ride){(A.leave??leave)();return}if(letGo(true)||P.wind>0)return;if(P.turn)P.turn=P.act=null;if(P.gr&&!P.swim&&P.v<1.2&&move.move<.05){P.wind=.14;return}if(P.gr){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-floorY(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
+const warp=(x,z,w,y)=>{Object.assign(P,{x,z,y:y??H(x,z),vy:0,v:0,gl:false,gr:true,sea:false,a:w+PI,sit:null,edge:null,climb:null,turn:null,roll:null,act:null,wind:0,swim:false,ride:null,swing:null,flip:0,fling:0});WHO.kit?.reset();calmDown();ST.yaw=w;ST.pitch=-.03;if(hypot(x-safe[0],z-safe[2])>60)been=[];safe=[x,P.y,z];lastN='';tgt.set(x,P.y+1.6,z);lp.x=x;lp.z=z;ST.frame=0};
+const jump=()=>{if(P.sea){SEA.up=5;return}if(P.ride){(A.leave??leave)();return}if(letGo(true)||P.wind>0)return;if(P.turn)P.turn=P.act=null;if(P.gr&&begin())return;hop(0)};
+/* held: how long the button was down before, if he waited to see whether it would become a leap of the wind */
+const hop=held=>{if(P.gr&&!P.swim&&P.v<1.2&&move.move<.05){P.wind=max(.03,.14-held);return}if(P.gr||held){P.vy=P.swim?11.5:9;P.gr=false}else if(P.gl)P.gl=false;else if(P.y-floorY(P.x,P.z,P.y)>.9){P.gl=true;P.v=max(P.v,9)}};
 /* fall in small steps: slide off anything too steep to stand on, and stop if wedged between two of them */
 const fall=(d,g)=>{const n=Math.ceil(-d/.2);for(let i=0;i<n;i++){const ox=P.x,oy=P.y,oz=P.z;P.y=max(g,P.y+d/n);if(P.y<=g)return g;push(P,.3,.5);if(crosses(ox,oy,oz,P.x,P.y,P.z)){P.x=ox;P.y=oy;P.z=oz;return oy}if(P.x!==ox||P.z!==oz){g=floorY(P.x,P.z,P.y,.35);const W=WATER(P.x,P.z);if(g<W-1.1)g=W-1.1}}return g};
 const setView=f=>{ST.FPV=f;for(const m of WHO.head)m.visible=!f;cam.near=f?.06:.15;size()};
@@ -72,15 +75,15 @@ const turn=(a,b,k)=>a+atan2(sin(b-a),cos(b-a))*k,lerpR=(o,x,y,z,k)=>{o.rotation.
 /* ---- the dive, for whoever flies on wings: hold it and he drops like a falcon, let go and the speed carries him on ----
    It has to be pressed anew in every flight, so that somebody who jumps off a roof at a sprint does not dive by accident. Close to the
    ground he pulls out by himself */
-let fresh=false,kick=0,nose=false,near=0;
+let level=null,fresh=false,kick=0,nose=false,near=0;
 const canDive=()=>!!(P.gl&&!P.ride&&WHO.kit?.wings);
 const plunge=dt=>{const want=diving(),was=P.dive;if(!canDive()){fresh=P.dive=false;return}if(!want)fresh=true;
   let go=want&&fresh;if(go){const k=P.v*.3,x=P.x+sin(P.a)*k,z=P.z+cos(P.a)*k,low=max(floorY(P.x,P.z,P.y,.35),floorY(x,z,P.y,.35),WATER(P.x,P.z),WATER(x,z));if(P.y-low<(was?max(5,-P.vy*.27+4):16)){go=false;if(was)fresh=false}}
   P.dive=go;if(!go)return;const top=A.id==='giants'?82:64;if(!was){P.ds=hypot(P.v,min(0,P.vy));nose=true}P.ds=min(top,P.ds+(P.ds<30?44:27)*dt);P.da=max(.72,min(1.42,1.03+(ST.pitch-(ST.FPV?.85:.98))*.45));P.held=0};
 /* wedged in where no step leads out, whatever brought him there: back to the last place where he walked freely */
-let been=[],beenT=0,trap=0;
-const blocked=()=>{const{x,y,z}=P,out=[0,1,2,3,4,5,6,7].some(i=>{const a=i*PI/4;P.x=x;P.y=y;P.z=z;for(let k=0;k<5;k++){const ox=P.x,oz=P.z;P.x+=sin(a)*.12;P.z+=cos(a)*.12;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)||ground(P.x,P.z,P.y)-P.y>.86)return false;const g=floorY(P.x,P.z,P.y,.5);if(P.y-g<.95)P.y=g}return hypot(P.x-x,P.z-z)>.4&&!(floorAt(P.x,P.z,P.y+1,.6,1.1)>P.y+.1)});P.x=x;P.y=y;P.z=z;return!out};
-const freed=(dt,go,moved)=>{if(ST.mode!=='play'||!P.gr||P.act||P.edge||P.sea){trap=0;return}if(moved>.02&&(beenT+=dt)>.4){beenT=0;been.push([P.x,P.y,P.z]);if(been.length>12)been.shift()}
+let been=[],beenT=0,trap=0,hungY=0;
+const blocked=()=>{const{x,y,z}=P,out=[0,1,2,3,4,5,6,7].some(i=>{const a=i*PI/4;P.x=x;P.y=y;P.z=z;for(let k=0;k<9;k++){const ox=P.x,oz=P.z;/* as he feels ahead when he walks */if(ground(ox+sin(a)*.52,oz+cos(a)*.52,P.y)-P.y>1.1)return false;P.x+=sin(a)*.12;P.z+=cos(a)*.12;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)||ground(P.x,P.z,P.y)-P.y>.86)return false;const g=floorY(P.x,P.z,P.y,.5);if(P.y-g<.95)P.y=g}return hypot(P.x-x,P.z-z)>.85&&!(floorAt(P.x,P.z,P.y+1,.6,1.1)>P.y+.1)});P.x=x;P.y=y;P.z=z;return!out};
+const freed=(dt,go,moved)=>{/* caught between two things in mid-air he does not fall either */const hung=!P.gr&&!P.gl&&abs(P.y-hungY)<.03;hungY=P.y;if(ST.mode!=='play'||!P.gr&&!hung||P.act||P.edge||P.sea||P.swing){trap=0;return}if(P.gr&&moved>.02&&(beenT+=dt)>.4){beenT=0;been.push([P.x,P.y,P.z]);if(been.length>12)been.shift()}
   trap=go&&moved<.004?trap+dt:0;if(trap<.6)return;trap=0;if(!blocked())return;const o=P.x,q=P.z,w=P.y;
   while(been.length){const[x,y,z]=been.pop();if(hypot(x-o,z-q)<.8)continue;P.x=x;P.y=y;P.z=z;if(!blocked()){const p=ST.pitch;warp(x,z,ST.yaw,y);ST.pitch=p;return}}P.x=o;P.y=w;P.z=q};
 /* on stairs his feet are always exactly on the step he has reached, and the body is drawn a little behind, so that he glides over the edges.
@@ -88,16 +91,17 @@ const freed=(dt,go,moved)=>{if(ST.mode!=='play'||!P.gr||P.act||P.edge||P.sea){tr
 let foot=0,drawn=NaN,rise=0;
 const move={move:0,air:0,left:0,back:false,side:0,floor:(x,z)=>floorY(x,z,P.gr&&P.y===drawn?foot:P.y,.5)};
 function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
- plunge(dt);const mx=-sin(ST.yaw)*f+cos(ST.yaw)*s,mz=-cos(ST.yaw)*f-sin(ST.yaw)*s,m=hypot(mx,mz),fast=run,top=P.dive?P.ds*cos(P.da):P.gl?min(23,max(8,12+ST.pitch*13)):m>.05?ST.speed*(WHO.kit?.pace??1)*k*(P.swim?.5:fast?1.5:ST.walkOn?.27:1)/Math.sqrt(1+.6*rise*rise):0;const fast2=top>2.4;move.move=P.gl?0:top;
+ plunge(dt);const mx=-sin(ST.yaw)*f+cos(ST.yaw)*s,mz=-cos(ST.yaw)*f-sin(ST.yaw)*s,m=hypot(mx,mz),fast=run,top=P.dive?P.ds*cos(P.da):P.gl?min(23,max(8,12+ST.pitch*13)):m>.05?ST.speed*(WHO.kit?.pace??1)*k*(P.swim?.5:gathered()?.8:fast?1.5:ST.walkOn?.27:1)/Math.sqrt(1+.6*rise*rise):0;const fast2=top>2.4;move.move=P.gl?0:top;
  if(P.wind>0&&(P.wind-=dt)<=0){P.wind=0;if(P.gr){P.vy=9;P.gr=false}}
+ gather(dt,hop,m);
  /* in the open sea he swims in every direction. The skin of a dome is where that begins and ends */
  if(A.sea){const w=!P.ride&&!P.sit&&A.sea(P.x,P.y+1,P.z);if(w&&!P.sea){P.sea=true;P.edge=P.climb=null;enter();A.onSkin?.(true);ST.onSea?.()}else if(!w&&P.sea){P.sea=false;exit(P.y-floorY(P.x,P.z,P.y));A.onSkin?.(false)}
   if(!P.sea&&!ST.FPV&&ST.pitch<-.6)ST.pitch=min(-.6,ST.pitch+dt*1.6)}
  if(P.sea){const v=swim(dt,f,s,k,run,A,floorY);move.move=v>1?3:0;move.air=0;move.side=0}else{
  const held=P.ride&&(A.ride??ride)(dt,m)||special(dt,mx,mz,m);/* in the water, or at an edge, a roll or a turn is over, or he would stay folded up in it */if((P.roll||P.turn)&&(P.edge||P.swim&&P.gr||P.ride))P.roll=P.turn=P.act=null;
- if(held)WHO.kit?.quit?.();else{if(!P.turn&&!P.roll&&P.gr&&!P.swim&&!ST.FPV&&m>.05&&fast2&&P.v>3.2){const d=atan2(sin(atan2(mx,mz)-P.a),cos(atan2(mx,mz)-P.a));if(abs(d)>2.25)pivot(d)}
+ if(held)WHO.kit?.quit?.();else{if(!P.turn&&!P.roll&&P.gr&&!P.swim&&!P.charge&&!ST.FPV&&m>.05&&fast2&&P.v>3.2){const d=atan2(sin(atan2(mx,mz)-P.a),cos(atan2(mx,mz)-P.a));if(abs(d)>2.25)pivot(d)}
  if(!WHO.kit?.move(dt,mx,mz,m)&&!steer(dt,m)){P.v+=(top-P.v)*min(1,dt*(P.dive?5:P.gl?mix(1.6,.24,ss(19,28,P.v)):P.gr?m>.05?(fast2?10:5):8:P.fling?.3:3));if(P.gl){ST.yaw-=s*dt*1.5;P.a=turn(P.a,ST.yaw+PI,min(1,dt*4))}else if(ST.FPV){P.a=turn(P.a,ST.yaw+PI,min(1,dt*18));if(m>.05)ST.mdir=atan2(mx,mz)}else if(m>.05)P.a=turn(P.a,atan2(mx,mz),min(1,dt*(P.fling&&!P.gr?2.4:12)));if(!ST.FPV||P.gl)ST.mdir=P.a}
- const on=P.gr&&!P.swim,shown=P.y;if(!on||shown!==drawn)foot=shown;P.y=foot;let up=0,going=0;
+ const on=P.gr&&!P.swim,shown=P.y;if(!on)drawn=NaN;if(shown!==drawn)foot=shown;P.y=foot;let up=0,going=0;
  if(P.v>.05){const n=Math.ceil(P.v*dt/.2),d=P.v*dt/n,L=P.gr?.86:.3;let moved=0;
   for(let i=0;i<n;i++){let ok=0;for(const o of[0,.6,-.6,1.2,-1.2]){const a=ST.mdir+o,nx=P.x+sin(a)*d*cos(o),nz=P.z+cos(a)*d*cos(o);if(ground(P.x+sin(a)*(d+.4),P.z+cos(a)*(d+.4),P.y)-P.y<L+d*2&&ground(nx,nz,P.y)-P.y<L){const ox=P.x,oz=P.z;P.x=nx;P.z=nz;if(push(P)>.12&&push(P)>.02||crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz;continue}ok=1;const l=hypot(P.x-ox,P.z-oz);moved+=l;if(on){/* step by step, or at a sprint he would run into the stairs instead of up them */const g=floorY(P.x,P.z,P.y,.5);if(P.y-g<.95){up+=max(0,g-P.y);P.y=g}}break}}if(!ok)break}going=moved;if(on&&moved>.01)rise+=(min(1.6,up/moved)-rise)*(1-Math.exp(-moved*1.4));
   if(P.gl&&moved<P.v*dt*.25){P.gl=false;P.v=0}else if(moved<P.v*dt*.3){P.v*=1-min(1,dt*6);if(P.swim&&P.gr&&m>.05)findEdge(floorY,ground)}else if(A.sea&&P.swim&&P.gr&&m>.05&&moved<P.v*dt*.9)/* slanted banks of the winding canals */findEdge(floorY,ground)}else{const ox=P.x,oz=P.z;push(P);if(crosses(ox,P.y,oz,P.x,P.y,P.z)){P.x=ox;P.z=oz}}
@@ -105,14 +109,14 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  if(P.gr&&A.trees)rails();
  A.bound(P);
  let g=floorY(P.x,P.z,P.y,P.gr?.5:.35);const W=WATER(P.x,P.z);P.swim=g<W-1.1;if(P.swim)g=W-1.1+(A.swim?A.swim(P.x,P.z):calm?0:sin(ST.time*2)*.05);
- if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0;if(P.turn||P.roll)P.turn=P.roll=P.act=null}else if(on&&!P.swim){foot=g;const d=g-shown;P.y=g-max(-.34,min(.34,d*Math.exp(-dt*(18+60*max(0,abs(d)-.1)))));drawn=P.y}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.dive)P.vy+=(-P.ds*sin(P.da)-P.vy)*(1-Math.exp(-5*dt));else if(P.gl){/* after a dive the drop turns into speed, and with a look upwards the speed into height again */const o=P.vy,sk=-min(11,max(1.3,1.9+ST.pitch*8))*(1-.7*ss(24,34,P.v))+max(0,P.v-17)*.85*ss(.04,-.30,ST.pitch);P.vy+=(sk-P.vy)*(1-Math.exp(-mix(3,4.6,ss(-12,-20,o))*dt*(1-(P.held||0))));if(o<-12)P.v=min(A.id==='giants'?62:48,P.v+(P.vy-o)*.5);P.held=0}else P.vy-=24*dt;if(!P.dive)P.vy=max(P.vy,P.gl?-90:min(-42,P.vy+70*dt));if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;P.imp=-P.vy;if(P.vy<-9)ST.onLand?.(-P.vy);if(P.vy<-15.5&&!P.swim){if(P.v>2.2&&move.move>0&&!ST.FPV)rollOut();else P.v*=.35}P.vy=0;if(P.gl&&P.v>17&&!P.swim){if(!ST.FPV)rollOut();P.v=14}P.gl=false}}
+ if(P.gr){if(P.y-g>.95){P.gr=false;P.vy=0;if(P.turn||P.roll)P.turn=P.roll=P.act=null}else if(on&&!P.swim){foot=g;const d=g-shown;P.y=g-max(-.34,min(.34,d*Math.exp(-dt*(18+60*max(0,abs(d)-.1)))));drawn=P.y}else P.y+=(g-P.y)*min(1,dt*18)}else{if(P.dive)P.vy+=(-P.ds*sin(P.da)-P.vy)*(1-Math.exp(-5*dt));else if(P.gl){/* after a dive the drop turns into speed, and with a look upwards the speed into height again */const o=P.vy,sk=-min(11,max(1.3,1.9+ST.pitch*8))*(1-.7*ss(24,34,P.v))+max(0,P.v-17)*.85*ss(.04,-.30,ST.pitch);P.vy+=(sk-P.vy)*(1-Math.exp(-mix(3,4.6,ss(-12,-20,o))*dt*(1-(P.held||0))));if(o<-12)P.v=min(A.id==='giants'?62:48,P.v+(P.vy-o)*.5);P.held=0}else P.vy-=24*dt;if(!P.dive)P.vy=max(P.vy,P.gl?-90:P.leap?max(-42,cushion(g)):min(-42,P.vy+70*dt));if(P.vy>0&&cast(P.x,P.y+1.5,P.z,0,1,0,.35+P.vy*dt)<Infinity)P.vy=0;if(P.vy<0)g=fall(P.vy*dt,g);else P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){P.y=g;P.gr=true;P.imp=-P.vy;if(P.leap)landed(P.imp,P.swim);if(P.vy<-9)ST.onLand?.(-P.vy);if(P.vy<-15.5&&!P.swim){if(P.v>2.2&&move.move>0&&!ST.FPV)rollOut();else P.v*=.35}P.vy=0;if(P.gl&&P.v>17&&!P.swim){if(!ST.FPV)rollOut();P.v=14}P.gl=false}}
  if(!on)rise=0;
  {const d=max(0,P.y-g);move.air=(P.vy+Math.sqrt(P.vy*P.vy+48*d))/24}}}
  burn(dt);if(A.portals&&ST.mode==='play')for(const o of A.portals)if(inPortal(P,o)){ST.onPortal?.(o.to);break}
  /* what carries him along moves before he is drawn, never after, or he would trail it by a frame */
  A.carry?.(dt,cam.position);ST.hover?.(dt);
  /* pose */
- ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl&&!WHO.kit?.wings;GL.rotation.set(-.1,0,ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;hero.visible=!P.hide;if(A.sea||SEA.tilt)tilt(hero,dt);{let d=ST.FPV&&!P.gl&&!P.sea&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);WHO.kit?.after(dt,move.air);moveDust(dt);if(P.gr||P.gl)P.fling=0;
+ ST.turnV+=((P.gl?s:0)-ST.turnV)*min(1,dt*4);GL.visible=P.gl&&!WHO.kit?.wings;GL.rotation.set(-.1,0,ST.turnV*.45);P.airT=P.gr?0:(P.airT||0)+dt;hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.a;hero.visible=!P.hide;if(A.sea||SEA.tilt)tilt(hero,dt);{let d=ST.FPV&&!P.gl&&!P.sea&&P.v>.05?atan2(sin(ST.mdir-P.a),cos(ST.mdir-P.a)):0;move.back=abs(d)>1.75;if(move.back)d=atan2(sin(d-PI),cos(d-PI));move.side=max(-1.2,min(1.2,d))}move.left=P.v/8;animate(dt,P.v,move);WHO.kit?.after(dt,move.air);moveLeap(dt);moveDust(dt);if(P.gr||P.gl)P.fling=0;
  /* time of day */
  if(ST.auto&&(ST.clock+=dt)>35){ST.clock=0;ST.tod=(ST.tod+1)%3;ST.onTime?.()}const w=TIMES[ST.tod],b=1-Math.exp(-dt*(ST.auto?.35:ST.ease||3)),md=A.mood?.(P)??0,wd=WOODS[ST.tod];for(const c of COL){tmp.set(w[c]);if(md)tmp.lerp(tmp2.set(wd[c]),md);now[c].lerp(tmp,b)}for(const n of NUM)now[n]+=(mix(w[n],wd[n],md)-now[n])*b;
  U.spi.value+=((A.aurora||A.mist?SPI[ST.tod]:1)-U.spi.value)*b;if(A.mist){/* mist that fills the whole valley from a fixed height */U.mist.value+=(A.mist[ST.tod]-U.mist.value)*b;U.mistY.value=A.mistY;U.mistC.value.copy(now.low)}else{U.mist.value=A.aurora?U.spi.value**2*min(1,md*1.15):0;U.mistY.value+=(H(P.x,P.z)-U.mistY.value)*min(1,dt*1.5);U.mistC.value.copy(now.low).lerp(MISTC,.16)}
@@ -124,12 +128,14 @@ function step(dt){ST.time+=dt;U.time.value=ST.time;const{f,s,k,run}=intent();
  ST.lookT+=dt;
  /* in a dive the view tips down with him, and up again afterwards, unless somebody turns it by hand */
  if(!P.gl||ST.lookT<.4)nose=false;if(P.dive&&ST.lookT>.6)nose=true;if(nose&&!ST.drag){const t=P.dive?ST.FPV?.85:.98:.10;ST.pitch+=(t-ST.pitch)*(1-Math.exp(-dt*(P.dive?2.6:3.2)));if(!P.dive&&abs(t-ST.pitch)<.02)nose=false}
- if(!calm){const t=P.gl&&WHO.kit?.wings?14*ss(22,62,hypot(P.v,P.vy)):P.sea?13*max(0,SEA.flow-.15):0;kick+=(t-kick)*(1-Math.exp(-dt*4));if(abs(kick-(cam.kick||0))>.02||!t&&cam.kick&&kick<.05){cam.kick=!t&&kick<.05?0:kick;cam.fov=lens+cam.kick;cam.updateProjectionMatrix()}}
+ /* thrown up by the wind he sees the land open up below him, and once he is down the view is as it was before */
+ if(ST.lookT<.4||P.gl||ST.FPV)level=null;if(P.leap&&ST.lookT>.4&&!ST.FPV){level=P.leap.pitch;if(P.leap.t>.15&&ST.pitch<.34)ST.pitch+=(.36-ST.pitch)*(1-Math.exp(-dt*1.5*P.leap.k))}else if(level!==null&&!ST.drag){ST.pitch+=(level-ST.pitch)*(1-Math.exp(-dt*2.4));if(abs(level-ST.pitch)<.01)level=null}
+ if(!calm){const t=P.gl&&WHO.kit?.wings?14*ss(22,62,hypot(P.v,P.vy)):P.leap?11*ss(8,40,P.vy):P.sea?13*max(0,SEA.flow-.15):0;kick+=(t-kick)*(1-Math.exp(-dt*4));if(abs(kick-(cam.kick||0))>.02||!t&&cam.kick&&kick<.05){cam.kick=!t&&kick<.05?0:kick;cam.fov=lens+cam.kick;cam.updateProjectionMatrix()}}
 if(!ST.FPV&&P.v>1&&ST.lookT>1.6&&!ST.drag&&!(s&&!f)&&f>=0){ST.yaw=turn(ST.yaw,P.a+PI,min(1,dt*1.3))}
  {/* trails him by the same distance whether frames come evenly or not, so he never jitters on the screen */
   const E=Math.exp(-18*dt);if(hypot(P.x-lp.x,P.z-lp.z)>(P.sea?20:9)){lp.x=P.x;lp.z=P.z}if(abs(P.y-lp.y)>5)lp.y=P.y;for(const a of['x','z']){const d=(P[a]-lp[a])/max(dt,1e-4)/18;tgt[a]=P[a]-d+(tgt[a]-lp[a]+d)*E;lp[a]=P[a]}
-  near+=((P.dive?1:0)-near)*(1-Math.exp(-dt*3));const r=9+40*near,d=(P.y-lp.y)/max(dt,1e-4)/r;tgt.y=P.y+1.75-d+(tgt.y-1.75-lp.y+d)*Math.exp(-r*dt);lp.y=P.y}
- camZ+=((P.dive?.74:P.sea?1.35+.35*SEA.flow:P.gl?1.65:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
+  near+=((P.dive?1:P.leap?.5:0)-near)*(1-Math.exp(-dt*(P.leap?12:3)));const r=9+40*near,d=(P.y-lp.y)/max(dt,1e-4)/r;tgt.y=P.y+1.75-d+(tgt.y-1.75-lp.y+d)*Math.exp(-r*dt);lp.y=P.y}
+ camZ+=((P.dive?.74:P.sea?1.35+.35*SEA.flow:P.gl?1.65:P.leap?1.7:WHO.kit?.zoom()??1)-camZ)*min(1,dt*2.5);const D=5.6*ST.zoom*camZ,dx=sin(ST.yaw)*cos(ST.pitch),dy=sin(ST.pitch)+.05,dz=cos(ST.yaw)*cos(ST.pitch),dl=hypot(dx,dy,dz);let dist=D;const tt=TR(tgt.x,tgt.z,54),inT=tt&&tgt.y>tt.y+1;
  for(let i=1;i<=16;i++){const d=D*i/16,x=tgt.x+dx*d,y=tgt.y+dy*d,z=tgt.z+dz*d;let hit=H(x,z)+.3>y||(inT&&(q=>q<34.5||q<FR+1&&FH.some(f=>{const Y=tt.y+f;return tgt.y>Y?y<Y+.3:y>Y-3.2&&y<Y+2}))(hypot(x-tt.x,z-tt.z)));if(!hit)for(const b of nearLeaves)if(hypot(b.x-x,(b.y-y)*1.3,b.z-z)<b.s*1.12+.25){hit=1;break}if(hit){dist=max(1.1,d-D/16);break}}
  {const q=cast(tgt.x,tgt.y,tgt.z,dx/dl,dy/dl,dz/dl,dist*dl+.35);if(q<Infinity)dist=min(dist,max(.9,(q-.35)/dl))}
  ST.camD=dist<ST.camD?mix(ST.camD,dist,min(1,dt*20)):mix(ST.camD,dist,min(1,dt*3));cam.position.set(tgt.x+dx*ST.camD,tgt.y+dy*ST.camD,tgt.z+dz*ST.camD);if(P.swim&&!P.sea)cam.position.y=max(cam.position.y,WATER(P.x,P.z)+.35);cam.lookAt(tgt.x,tgt.y+.55,tgt.z);if(ST.FPV){const q=v1.copy(MP[HEADI]).multiplyScalar(HS).applyAxisAngle(v2.set(0,1,0),P.a),k=.17,K=WHO.kit,W=K?.wall?.on&&P.swing?K.wall:null;eyeY+=(q.y-eyeY)*min(1,dt*9);

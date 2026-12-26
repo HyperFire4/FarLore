@@ -59,6 +59,8 @@ const twist=(n,q)=>{const i=bi(n),p=PAR[i];if(p<0)LQ[i].premultiply(q);else{q4.c
 /* bend a leg or an arm so that its end reaches a point. The end keeps its own direction */
 const reach=(A,B,E,t)=>{const a=MP[A],b=MP[B],e=MP[E],l1=v1.copy(b).sub(a).length(),l2=v2.copy(e).sub(b).length();v3.copy(t).sub(a);const top=l1+l2,s0=.03*top,d0=v3.length(),d=max(Math.abs(l1-l2)+.5,d0<top-s0?d0:top-s0*Math.exp(-(d0-top+s0)/s0));v3.normalize();v1.copy(a).sub(b).divideScalar(l1);v2.copy(e).sub(b).divideScalar(l2);const now=Math.acos(max(-1,min(1,v1.dot(v2)))),want=Math.acos(max(-1,min(1,(l1*l1+l2*l2-d*d)/(2*l1*l2))));v4.crossVectors(v1,v2);if(v4.lengthSq()<1e-6)v4.set(1,0,0);v4.normalize();
  q1.setFromAxisAngle(v4,want-now);v2.multiplyScalar(l2).applyQuaternion(q1).add(b).sub(a).normalize();q2.setFromUnitVectors(v2,v3);q3.copy(MQ[E]);const ua=q2.clone().multiply(MQ[A]),ub=q2.multiply(q1).multiply(MQ[B]);LQ[A].copy(MQ[PAR[A]]).invert().multiply(ua);LQ[B].copy(ua).invert().multiply(ub);FKI(A);FKI(B);LQ[E].copy(MQ[B]).invert().multiply(q3);refresh(E)};
+/* the arms of the T-pose, bone by bone, and how far each part of the legs is bent when they dangle */
+const SP2=bi('Spine2'),FLAT=BQ.map((q,i)=>PAR[i]<0?q.clone():BQ[PAR[i]].clone().invert().multiply(q)),LOOSE=[['LeftUpLeg',-.42],['LeftLeg',.75],['RightUpLeg',.05],['RightLeg',.28]];
 const LEG=['Left','Right'].map(s=>[bi(s+'UpLeg'),bi(s+'Leg'),bi(s+'Foot'),bi(s+'ToeBase')]),ARM=['Left','Right'].map(s=>[bi(s+'Arm'),bi(s+'ForeArm'),bi(s+'Hand')]);
 /* With his arms back his legs swing straight forwards and back, like two rails side by side.
    track: each foot keeps to its own line, under its own hip, also when he leans into a turn. straight: the knee and the toes point the way he runs */
@@ -81,7 +83,7 @@ const blend=dt=>{const S=AS,y=1.386/S.hl,h=max(dt,1e-3);hT.set(...hp);
  v1.copy(hO);hO.copy(hT).add(hOff);if(dt>1e-4)hVo.copy(hO).sub(v1).divideScalar(h);hP.copy(hT);LP[HI].copy(hO)};
 
 /* ---- what he is doing ---- */
-const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,ap:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,gz:0,dash:0,low:0,sw:0,wall:0,wh:95,fy:[0,0],tilt:[0,0],pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
+const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,ap:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,gz:0,dash:0,low:0,chg:0,sw:0,wall:0,wh:95,fy:[0,0],tilt:[0,0],tilt2:0,wing:0,loose:0,gather:0,pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
 const go=(st,f=0,hl=.1,o)=>{Object.assign(AS,{st,f,hl,jolt:1},o)};
 /* another character takes his place */
 export const restart=()=>{if(AS.st!=='move')go('move',0,.2);AS.low=AS.dash=AS.sw=AS.wall=0};
@@ -99,13 +101,17 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  else if(P.gl){if(S.st!=='hang')go('hang',0,.2)}
  else if(P.swing){if(S.st!=='swing')go('swing',0,.17)}
  else if(P.flip&&air){if(S.st!=='flip'){const n=sin(ST.time*13)>0?'nflip':'ntwist';go('flip',FLIPS[n][0],.12,{fn:n})}}
- else if(P.wind>0){if(S.st!=='hop')go('hop',16,.07,{j0:9})}
+ else if(P.wind>0){if(S.st!=='hop')go('hop',16,.07,{j0:9});S.gather=0}
+ /* the wind leap: he crouches low while he gathers the wind, and flies up stretched out like an arrow */
+ else if(P.charge>0&&P.gr&&sp<1.2&&c.move<.05){if(S.st!=='hop'||!S.gather)go('hop',10,.09,{j0:9,gather:1,dn:0})}
+ else if(P.leap&&air){S.gather=0;if(S.st!=='soar'){if(P.vy>0||c.air>.6)go('soar',0,.075)}if(S.st==='soar'&&P.vy<0&&c.air<.26){const n=max(sp,c.move)>2.2?'hurdle':'hop';go(n,JUMP[own(n)][2]-c.air*30,.12,{m:0,dn:0})}}
+ else if(S.gather&&!air){S.gather=0;go('move',0,.14,{ph:.3})}
  else if(air){const jump=S.st==='leap'||S.st==='hurdle'||S.st==='hop',up=P.vy>4&&(!jump||S.dn),fast=max(sp,c.move)>2.2;
   if(up||(P.airT>.07&&!jump&&S.st!=='fall')){if(fast){const n=sp>3.3&&(up||c.air<.6)?'leap':'hurdle',J=JUMP[own(n)];go(n,up?J[0]:J[1],up?.075:.14,{m:cos((l-J[4])*PI*2)<0?1:0,j0:max(9,P.vy)})}else go('hop',up?JUMP.hop[0]:JUMP.hop[1],up?.08:.15,{j0:max(9,P.vy)});S.dn=0}
   else if(jump&&P.vy<0&&c.air>.55)go('fall',0,.17);
   else if(S.st==='fall'&&c.air<.3&&P.airT>.12){const n=fast?'hurdle':'hop';go(n,JUMP[own(n)][2]-c.air*30,.11,{m:sin(ST.time*7)>0?1:0,dn:0})}}
  else if(JUMP[S.st]&&!S.dn){const I=P.imp||0;S.dn=1;if(I>5&&!P.swim)ring(P.x,P.y,P.z,ss(6,20,I),sin(P.a)*sp,cos(P.a)*sp);if(sp>2.2||c.move>2.2){if(S.st==='hop')go('move',0,.12,{ph:.3});S.dv-=min(4.5,I*.24)}else if(I>13||S.st!=='hop')go('land',12,.09,{heavy:I>13?1:0,skip:0});else S.dv-=min(2.6,I*.2)}
- else if(S.st==='fall'||S.st==='flip')sp>2.2||c.move>2.2?go('move',0,.12,{ph:.3}):go('land',12,.09,{heavy:1});
+ else if(S.st==='fall'||S.st==='flip'||S.st==='soar')sp>2.2||c.move>2.2?go('move',0,.12,{ph:.3}):go('land',12,.09,{heavy:1});
  else if(JUMP[S.st]){const J=JUMP[own(S.st)];if(S.st==='hop'?f>=55||(f>43&&sp>.6):f>=J[3]||sp<1.5)go('move',0,S.st==='hop'?.16:.1,{ph:J[5]+(S.m?.5:0)})}
  else if(S.st==='land'){if(S.heavy&&KM?.land){if(S.f===12)S.f=3;if(f>9&&c.move>.05||f>=57)go('move',0,f>50?.25:.16)}else if(S.heavy?(f>25&&sp>.7):(f>14&&sp>.5))go('move',0,.13,{ph:.3});else if(f>=CLIP.land.n-1)go('move',0,.2)}
  else if(S.st==='edge'||S.st==='swim'||S.st==='hang'||S.st==='swing')go('move',0,.16,{ph:.3});
@@ -123,13 +129,14 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
   if(KM?.sprint)sample(Z,S.ph*Z.n,mv*rn*qn*g,1);else{/* the sprint clip rolls the shoulders and folds the arms across the chest, so back and arms keep the swing of the run */sample(Z,S.ph*Z.n,mv*rn*qn,1,2);sample(Q,S.ph*Q.n,mv*rn*qn,1,1)}leg=mix(1,.55,rn);const j=max(0,(qn-.3)/.7)*rn*mv;hp[0]*=1-.65*j;hp[1]+=(meanY(Z)-hp[1])*.3*j}
  else if(st==='start'){S.z0+=sp*dt/HS;let g=f;while(g<C.n-1&&hipZ(C,g)-C.h[2]<S.z0*.92)g+=.25;S.f=max(f+fr*.7,min(g,f+fr*2.4));sample(C,S.f,1);hp[2]=0}
  else if(st==='stop'||st==='brake'){const t=1-min(1,c.left/max(.02,S.z0)),e=st==='brake'?21:C.n-1,a=st==='brake'?hipZ(C,1):0,Z=mix(a,hipZ(C,e),t);let g=f;while(g<e&&hipZ(C,g)<Z)g+=.25;S.f=max(f+fr*(st==='brake'?.7:.85),min(g,f+fr*2.2));sample(C,S.f,1);hp[2]=0}
- else if(JUMP[st]){const J=JUMP[st];if(P.wind>0)S.f=max(f,mix(22.5,16,min(1,P.wind/.14)));
+ else if(JUMP[st]){const J=JUMP[st];if(S.gather&&P.charge>0)S.f=min(14.5,f+fr*.9);else if(P.wind>0)S.f=max(f,min(f+fr*2.4,mix(22.5,16,min(1,P.wind/.14))));
   else if(air){const g=P.vy>0?mix(J[1],J[0],min(1,P.vy/S.j0)):max(J[1],J[2]-c.air*30);S.f=max(f-fr,min(max(g,P.vy>0?J[0]:0),f+fr*2.4))}else S.f=f+fr*(st==='hop'?1.25:1.35);
   sample(C,S.f,1);/* the game lifts him, so take the height of the jump out of the clip */
   if(S.f>J[0]&&S.f<J[2]){const a=hipY(C,J[0]),b=hipY(C,J[2]);hp[1]=mix(a,b,(S.f-J[0])/(J[2]-J[0]))}hp[2]=0;leg=air?0:st==='hop'?1:.6}
  else if(st==='fall'){S.f+=dt*CLIP.fall.fps;sample(CLIP.fall,S.f,1,1);hp[1]=98;leg=0}
  else if(st==='swing'){e('wall',WHO.kit?.wall?.on&&P.swing?1:0,13);/* down the arc he hangs long, up the arc he kicks his legs forward */const k=S.kick=P.swing?P.swing.kick:S.kick||0;S.f+=dt;sample(CLIP.nrope,mix(8,38,ST.FPV?0:k)+sin(S.f*2.6)*1.4,1-S.wall);hp[0]=hp[2]=0;hp[1]=0;if(S.wall>.01){/* on a wall he runs */const Z=CLIP[own('sprint')];S.ph+=dt*max(1.3,min(2.2,P.swing?Math.hypot(P.v,P.vy)/(Z.speed*HS*Z.d):1.6));sample(Z,S.ph*Z.n,S.wall,1);hp[0]=hp[2]=0}hp[1]+=98*(1-S.wall);S.wh=hp[1];leg=0}
  else if(st==='flip'){/* and be done before he lands */const left=FLIPS[S.fn][1]-S.f;S.f+=dt*30*max(1.15,min(2.2,left/30/max(.05,c.air-.12)));if(S.f>=FLIPS[S.fn][1])P.flip=0;sample(CLIP[S.fn],S.f,1);hp[0]=hp[2]=0;hp[1]=96;leg=0}
+ else if(st==='soar'){S.f+=dt*CLIP.hang.fps;sample(CLIP.hang,S.f,1,1);hp[0]=hp[2]=0;hp[1]=100;leg=0}
  else if(st==='hang'){S.f+=dt*C.fps;sample(C,S.f,1,1);hp[1]=101;hp[2]=0;leg=0}
  else if(st==='land'&&S.heavy&&KM?.land){S.f+=fr*(f>14?1.5:1.05);sample(C,S.f,1);hp[2]*=.3}
  else if(st==='land'){if(!S.heavy&&!S.skip&&f>14.6){S.f=29;S.skip=1;S.hl=.15;S.jolt=1}S.f+=fr*(S.heavy?1.15:1.05);sample(CLIP.land,S.f,1)}
@@ -149,12 +156,20 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  if(S.wall>.01&&K){q1.identity().slerp(K.wallPose(q2,v1,S.wh),S.wall);LQ[HI].premultiply(q1);LP[HI].addScaledVector(v1,S.wall)}
  /* legs that go another way than the body faces */
  e('dir',c.side||0,9);if(Math.abs(S.dir)>.02)LQ[HI].premultiply(q1.setFromAxisAngle(v1.set(0,1,0),S.dir));
+ /* the leap: he screws himself up into the sky, along the way he flies, and hangs upright again at the top */
+ const lp=st==='soar'&&P.leap;e('tilt2',lp?(P.vy>0?.85*atan2(sp,max(P.vy,9)):.1*min(1,sp/8)):0,lp?6:10);if(Math.abs(S.tilt2)>.01||lp){if(lp&&!ST.FPV&&!calm){const u=min(1,lp.t/max(.45,min(1.5,lp.up*.85))),N=lp.k>.55?2:1;LQ[HI].premultiply(q1.setFromAxisAngle(v1.set(0,1,0),PI*2*N*(1-(1-u)**2.4)))}LQ[HI].premultiply(q1.setFromAxisAngle(v1.set(1,0,0),S.tilt2))}
  for(let i=0;i<NM;i++)FKI(i);
  if(Math.abs(S.dir)>.02)twist('Spine',q1.setFromAxisAngle(v1.set(0,1,0),-S.dir));
  e('ap',air&&!P.gl&&P.wind<=0?(P.vy>0?-.13*min(1,P.vy/7):.17*min(1,-P.vy/8)):0,9);const curl=S.ap-max(-.2,min(.05,S.dip))*1.5+(st==='move'?.12*qn*rn*gnd:0);if(Math.abs(curl)>.004)for(const n of['Spine','Spine1'])twist(n,q1.setFromAxisAngle(v1.set(1,0,0),curl*.5));
  /* eyes on the road: the head stays level and steady while the shoulders work */
  e('gz',(st==='move'?mv*mix(.35,.8,rn):JUMP[st]?.6:0)*(1-S.gl),8);if(S.gz>.02&&!(KM&&S.low>.5)){v6.set(0,0,1).applyQuaternion(q2.copy(MQ[HEADI]).multiply(q3.copy(BQ[HEADI]).invert()));const a=Math.asin(max(-1,min(1,v6.y)))-(JUMP[st]&&P.vy<0?-.16:-.04),b=atan2(v6.x,v6.z);for(const[n,k]of[['Neck',.4],['Head',.6]]){twist(n,q1.setFromAxisAngle(v1.set(1,0,0),a*k*S.gz));twist(n,q1.setFromAxisAngle(v1.set(0,1,0),-b*k*S.gz))}}
  if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-(FL?FL.neck(S.gl):pit*.36),0,0)));
+ /* gathering the wind: arms low and wide. After the top of a leap they are spread like wings */
+ e('chg',P.charge>.12&&P.gr&&!P.swim?1:0,P.charge>0?8:15);if(S.chg>.01)ARM.forEach((A,s)=>{v6.copy(MP[A[0]]);v6.x+=(s?-1:1)*30;v6.y-=36;v6.z-=26;v6.lerp(MP[A[2]],1-S.chg*.8);reach(...A,v6)});
+ e('wing',lp?1-ss(3,13,P.vy):0,lp?7:11);e('loose',lp?1:0,lp?9:11);if(S.loose>.01){const w=S.wing,b=sin(ST.time*3.1)*.035;if(w>.02){q3.copy(MQ[SP2]).multiply(q2.copy(BQ[SP2]).invert());ARM.forEach((A,s)=>{const o=s?-1:1;q1.copy(MQ[PAR[A[0]]]).invert().multiply(q2.copy(q3).multiply(q4.setFromEuler(eu.set(-.25,o*.26,o*(.2+b),'YZX'))).multiply(BQ[A[0]]));LQ[A[0]].slerp(q1,w);for(const i of under[A[0]])if(i!==A[0])LQ[i].slerp(FLAT[i],w*.86);refresh(A[0])});
+   q1.setFromAxisAngle(v1.set(1,0,0),.36*w);for(const n of['Neck','Head'])twist(n,q1)}
+  /* his legs hang loosely, not side by side like those of a tin soldier */
+  const k=(.25+.75*w)*S.loose;for(const[n,a]of LOOSE)twist(n,q1.setFromAxisAngle(v1.set(1,0,0),a*k))}
  if(S.dash>.02)ARM.forEach((A,s)=>{const k=s?-1:1,b=sin(S.ph*PI*4+s*PI)*3;v6.set(k*(24+b*.3),MP[A[0]].y-20+b,MP[A[0]].z-54);v6.lerp(MP[A[2]],1-S.dash*.85);reach(...A,v6)})
  if(Math.abs(S.look)>.01)for(const n of['Neck','Head'])twist(n,q1.setFromAxisAngle(v1.set(0,1,0),S.look*.5));
  /* feet: longer steps at speed, and each foot on its own bit of ground */
@@ -163,7 +178,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
   /* a foot that is down stays where it is, until it is lifted */
   const K=S.lk[s],wx=P.x+(t.x*ca+t.z*sa)*HS,wz=P.z+(t.z*ca-t.x*sa)*HS;if(gnd&&w>.3&&t.y<4.5&&(st==='stop'||st==='brake'||st==='start'||st==='land'||st==='hop'||st==='move'||HAB.includes(st))){if(!K.on){K.on=1;if(qn>.35&&st==='move'){const r=sin(ST.time*91);for(const j of[0,1])puff(P.x+(t.x*ca+t.z*sa)*HS-sa*.34+r*.06*j,P.y+.03,P.z+(t.z*ca-t.x*sa)*HS-ca*.34,-sa*(.7+j*.9)+ca*r*.5,.5+.35*j,-ca*(.7+j*.9)-sa*r*.5,.055+.025*j,.34)}K.x=wx+K.ox;K.z=wz+K.oz}K.ox=K.x-wx;K.oz=K.z-wz;const l=Math.hypot(K.ox,K.oz),m=st==='move'?mix(.13,.10,rn):.2;if(l>1.5)K.ox=K.oz=K.on=0;else if(l>m){K.ox*=m/l;K.oz*=m/l;K.x=wx+K.ox;K.z=wz+K.oz}}else{K.on=0;const q=Math.exp(-dt*9);K.ox*=q;K.oz*=q}});
  if(!act)S.pel+=(max(lo,min(...S.fy))-S.pel)*(1-Math.exp(-dt*12));else S.pel*=1-min(1,dt*8);
- const hx=MP[HI].x,hz=MP[HI].z,push=S.str-1,dn=(S.pel*w+S.dip)/HS;if(w>.02||Math.abs(S.dip)>.002){LP[HI].y+=dn-Math.abs(push)*3*w;for(let i=0;i<NM;i++)FKI(i);
+ const hx=MP[HI].x,hz=MP[HI].z,push=S.str-1,squat=st==='move'?S.chg*.15:0,dn=(S.pel*w+S.dip-squat)/HS;if(w>.02||Math.abs(S.dip)>.002||squat>.002){LP[HI].y+=dn-Math.abs(push)*3*w;for(let i=0;i<NM;i++)FKI(i);
   LEG.forEach((L,s)=>{const t=T_[s],al=(t.x-hx)*ds+(t.z-hz)*dc;t.x+=al*push*ds;t.z+=al*push*dc;{const K=S.lk[s];const kw=st==='move'?max(w,rn*gnd):w;t.x+=(K.ox*ca-K.oz*sa)*kw/HS;t.z+=(K.ox*sa+K.oz*ca)*kw/HS}if(S.dash>.02)track(s,t,hx,hz,ds,dc);t.y+=S.fy[s]*w/HS;reach(L[0],L[1],L[2],t);if(S.dash>.02)straight(L,s,ds,dc);const g=S.tilt[s]*w*(1-ss(12,26,t.y-S.fy[s]/HS));if(Math.abs(g)>.01)twist(BN[L[2]],q1.setFromAxisAngle(v1.set(1,0,0),-g))})}
  /* arms along the wings */
  if(FL&&S.gl>.02){/* each part is turned out of the T-pose, as his chest sees it, so elbows and guns always lie the same way */
