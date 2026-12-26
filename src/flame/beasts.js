@@ -9,7 +9,7 @@ import {TAU,GOLD,DARK} from './kit.js';
 import {fires,along} from './nature.js';
 import {TEMPLE,SPIRE} from './land.js';
 import {creature} from './works.js';
-import {dragonMesh,birdMesh,NS,DLEN} from './living.js';
+import {dragonMesh,birdMesh,phoenixMesh,NS,DLEN} from './living.js';
 import {SPIRE_H} from './colossal.js';
 
 const mesh=f=>{const[g,h]=buildGeo(f),m=new T.Mesh(g,mat);m.add(new T.Mesh(h,inkM));return m};
@@ -39,12 +39,52 @@ const dragons=()=>{const near=creature('dragon'),lo=creature('dragon~'),gold={'#
    /* breath of fire, taking turns */
    const br=(t+side*9)%18,f=br<3.4?sin(br/3.4*PI)**.5:0;D.u.uJaw.value=f*.22+.05*sin(t*1.3+side);FG.visible=f>.02;if(f>.02){Z.subVectors(pts[0],pts[2]).normalize();Y.copy(Z).addScaledVector(UP,-.32).normalize();for(let i=0;i<6;i++){const g=min(1,max(0,f*7-i));o.copy(pts[1]).addScaledVector(Z,DK*3.7).addScaledVector(Y,DK*i*1.5);F.setMatrixAt(i,along(o,Y,DK*(.55+i*.30)*g+.01,DK*(2.6+i*.55)*g+.01))}F.instanceMatrix.needsUpdate=true}})}};
 
-/* ---- the giant phoenix: circles its spire, then comes down on the burning nest and spreads its wings ---- */
+/* ---- the giant phoenix: circles its spire, then comes down on the burning nest, looks about, spreads its wings and leaps off again ----
+   One round lasts LAP seconds. c, the second of the round: 56 comes in, 69.6 touches down, 78 shows its wings, 87 crouches, 88 leaps */
 const PK=1.25,NEST=V(SPIRE.x,SPIRE.y+SPIRE_H+9.6*PK,SPIRE.z),LAP=96;
-const phoenix=()=>{const B=birdMesh(creature('phoenix'),1,[1.9,14,1.4,1.7]),w=B.wg.array;S.add(B.A,B.B);const pt=(t,v)=>{const c=t%LAP,k=ss(56,70,c)*(1-ss(88,96,c)),a=t*.125,r=mix(104,74,.5+.5*sin(t*.05));v.set(SPIRE.x+cos(a)*r,NEST.y+20+13*sin(t*.21),SPIRE.z+sin(a)*r);v.lerp(NEST,k);v.y+=10*k*(1-k);return k};
- MOVE.push(t=>{const k=pt(t,p),k2=pt(t+.25,q),v=p.distanceTo(q)*4,go=ss(1,7,v);if(!(B.A.visible=B.B.visible=seen(p.x,p.y,p.z,62)))return;const h=atan2(q.x-p.x,q.z-p.z),rest=-PI/2,yaw=rest+atan2(sin(h-rest),cos(h-rest))*go,up=max(-.5,min(.5,atan2(q.y-p.y,hypot(q.x-p.x,q.z-p.z))))*go,air=ss(.02,.5,k)*(1-ss(.93,1,k)),perch=ss(.93,1,k);
-  const glide=sin(t*.35)>.45?.25:1,f=t*mix(1.9,4.2,air),b=sin(t*2.1),bb=sin(t*4.2);w[0]=mix(mix(.10+.46*glide*b,.35+.62*bb,air),.70+.05*sin(t*1.1),perch);w[1]=mix(mix(-.05+.34*glide*sin(t*2.1-1),.05+.42*sin(t*4.2-1),air),.42+.04*sin(t*1.1-1),perch);B.wg.needsUpdate=true;
-  B.A.setMatrixAt(0,pose(p,yaw,up*.8+.30*air+.10*perch,-.26*go*(1-k),PK));B.A.instanceMatrix.needsUpdate=true})};
+/* leg from hip to hock to foot, seen from the side as [height, forward], when it stands */
+const HIP=[-2,-1],HOCK=[-5.5,-1.8],FOOT=[-8.1,-1.2],back=(a,b)=>atan2(a[1]-b[1],a[0]-b[0]),L1=hypot(HOCK[0]-HIP[0],HOCK[1]-HIP[1]),L2=hypot(FOOT[0]-HOCK[0],FOOT[1]-HOCK[1]),B1=back(HIP,HOCK),B2=back(HOCK,FOOT);
+/* bends a leg so that its foot stands at y, z. Gives the turn of hip and hock */
+const stand=(y,z)=>{const h=HIP[0]-y,f=HIP[1]-z,d=min(L1+L2-.01,hypot(h,f)),a=atan2(f,h)+Math.acos(min(1,(L1*L1+d*d-L2*L2)/(2*L1*d))),k=[HIP[0]-cos(a)*L1,HIP[1]-sin(a)*L1],hip=a-B1;return[hip,back(k,[y,z])-B2-hip]};
+/* a bird looks at one thing, then quickly at the next */
+const chance=i=>{const q=sin(i*127.1)*43758.5;return(q-Math.floor(q))*2-1},glance=(t,s,o)=>{const i=Math.floor(t/s),f=t/s-i;return mix(chance(i-1+o),chance(i+o),ss(0,.13,f))};
+const turnTo=x=>atan2(sin(x),cos(x));
+const phoenix=()=>{const B=phoenixMesh(creature('phoenix')),{uWi:{value:W},uLe:{value:L},uAb:{value:AB},uNe:{value:NE},uNf:{value:NF},uTa:{value:TA},uDr:{value:DR}}=B.u,G=B.G;S.add(G);G.scale.setScalar(PK);G.rotation.order='YXZ';
+ const pt=(t,v)=>{const c=t%LAP,k=ss(56,70,c)*(1-ss(88,96,c)),a=t*.125,r=mix(104,74,.5+.5*sin(t*.05));v.set(SPIRE.x+cos(a)*r,NEST.y+20+13*sin(t*.21),SPIRE.z+sin(a)*r);v.lerp(NEST,k);v.y+=10*k*(1-k);return k};
+ let last=0,beat=0,dh=0;
+ MOVE.push(t=>{const dt=min(.1,max(0,t-last)),c=t%LAP;last=t;const k=pt(t,p),leap=ss(87.9,88.4,c)*(1-ss(92,95,c)),air=max(ss(.02,.5,k)*(1-ss(.93,1,k)),leap);
+  /* on the nest the wings wait at the top of the beat, so that the leap begins with a stroke down */
+  if(c>71.5&&c<88)beat=PI*.36;else beat+=dt*mix(1.95,3.7,air);
+  if(!(G.visible=seen(p.x,p.y,p.z,62)))return;
+  pt(t+.25,q);pt(t+1,o);const v=p.distanceTo(q)*4,go=ss(1,7,v),h=atan2(q.x-p.x,q.z-p.z),rest=-PI/2,yaw=rest+turnTo(h-rest)*go,climb=max(-.5,min(.5,atan2(q.y-p.y,hypot(q.x-p.x,q.z-p.z))))*go;
+  /* how fast it turns. It leans into a turn little by little */
+  dh+=(max(-.3,min(.3,turnTo(atan2(o.x-q.x,o.z-q.z)-h)/.625))-dh)*(1-Math.exp(-dt*1.6));
+  /* sit: feet on the nest. reach: legs held out to land. perch: wings at rest. show: wings spread */
+  const sit=ss(68.8,69.8,c)*(1-ss(88.1,88.5,c)),reach=ss(61.5,67.5,c)*(1-ss(88.6,91.6,c)),perch=ss(69.6,72.4,c)*(1-ss(86.6,87.8,c)),show=ss(77.4,79.4,c)*(1-ss(82.4,84.4,c)),flare=ss(62,67,c)*(1-ss(68.6,70.6,c));
+  /* the beat: quick stroke down, slower and half folded up. Now and then a long glide */
+  const f=beat+.3*sin(beat),up=cos(f),g=mix(mix(.12,1,max(air,ss(-.15,.45,sin(t*.31)+.7*climb))),0,ss(69.4,71.4,c)*(1-ss(87.4,88,c))),heave=g*up,near=max(ss(65,67.5,c)*(1-ss(70,72,c)),ss(87,88,c)*(1-ss(90,91.5,c)));
+  const fold=max(0,up)*g*.34+.05,shiver=show*sin(t*9)*ss(.4,.9,sin(t*1.7))*.035,breath=sin(t*1.5);
+  for(const i of[0,1]){const s=i?-1:1,lag=i*.07,F=f-lag;W[i].set(
+    mix(.13+(mix(.50,.68,air)-.16*near)*g*sin(F)+.16*air+.20*near-s*dh*.35*go,mix(.34+.03*breath,.66+.05*sin(t*1.1)+shiver,show),max(perch,0)),
+    mix(.10*(1-g)-.05+.46*g*sin(F-1.15),mix(-.62,.40+.05*sin(t*1.1-1)+shiver*2,show),perch),
+    mix(fold+.10*flare,mix(.88+.02*breath,.04,show),perch),mix(.13*g*cos(F-.35)+.03*sin(t*2.3+i),.02*breath,perch))}
+  /* the body rises on the stroke down. On the nest it breathes, shifts its weight, sinks into the landing and crouches before the leap */
+  const T0=c-69.6,sink=T0>0?2.3*Math.exp(-T0*1.5)*sin(min(PI*.5,T0*3.2)):0,crouch=2.7*ss(86.4,87.7,c)*(1-ss(87.95,88.35,c)),shift=sit*(.55*sin(t*.47)+.25*sin(t*1.13)),low=sit*(.75+.14*breath+sink+crouch-.45*show),lean=sit*(-.05*crouch-.04*sink+.05*show+.03*sin(t*.6));
+  const pitch=climb*.7*(1-flare)+.52*flare*(1-sit*.7)+.22*leap*(1-ss(89,92,c))+.05*g*cos(f+.6)*(1-sit)+.08*sit+lean,roll=(-dh*2.1*go+.05*sin(t*.7)*go)*(1-k)+shift*.05;
+  /* over the thorns, coming and going */p.y+=1.15*heave*(1-sit)-low*PK+9*ss(61,65.5,c)*(1-ss(66.4,69.6,c))+9*ss(88.1,90,c)*(1-ss(91.5,95.5,c));p.z+=shift*PK;
+  G.position.copy(p);G.rotation.set(-pitch,yaw,roll);
+  /* legs. In the air they trail under the tail and swing with the beat, each in its own time. Then they reach out with open talons */
+  for(const i of[0,1]){const s=i?-1:1,w=f-1.1-i*.6;let hip=.98+.11*g*cos(w)+.05*sin(t*.8+i*2),hock=.52+.17*g*cos(w-.9)+.06*sin(t*1.1+i*1.4),toe=.45+.16*g*cos(w-1.7),grip=.34+.12*sin(t*.9+i*2);
+   const e=reach;hip=mix(hip,-.42+.10*cos(w)+.10*i,e);hock=mix(hock,.10+.12*cos(w-.9),e);toe=mix(toe,-.25,e);grip=mix(grip,-.22,e);
+   if(sit>0){const y=FOOT[0]+low-s*1.8*sin(roll),z=FOOT[1],C=cos(pitch),N=sin(pitch),[a,b]=stand(y*C+z*N,z*C-y*N);hip=mix(hip,a,sit);hock=mix(hock,b,sit);toe=mix(toe,pitch-a-b,sit);grip=mix(grip,.10+.06*breath,sit)}
+   L[i].set(hip,hock,toe,grip)}
+  AB.set(-shift/6.1,-shift/6.1);
+  /* neck stretched out in flight, drawn back to land, upright on the nest. The head stays level whatever the body does, and looks about */
+  const N0=mix(.52,.02,max(flare*.8,sit)),N1=mix(.30,.04,max(flare,sit)),sway=.05*sin(t*.9),calls=sit*show*ss(79.4,80,c)*(1-ss(81.6,82.4,c)),base=N0-.07*heave+.10*sit*sin(t*.55)-.16*low*.3*sit,mid=N1+.06*heave+sway,look=glance(t,2.6,0),nod=glance(t,3.7,9);
+  NE.set(base-.12*calls,mid-.10*calls,pitch*.85-base-mid+(.10+.16*nod)*mix(.4,1,sit)-.35*calls,mix(.22,.62,sit)*look*(1-calls)+dh*.8*go);NF.set(mix(.08,.42,sit)*glance(t-.12,2.6,0)*(1-calls)+dh*.5*go,.22*sit*glance(t,4.3,21)*(1-calls));
+  /* the train follows the turn, dips against the beat, fans out to brake and hangs over the edge of the nest */
+  TA.set(-.07*g*cos(f-1)*(1-sit)+.30*flare*(1-sit)-.10*climb-pitch*.75*sit,max(-.03,min(.03,dh*go*PK/max(4,v)))*(1-k)+.005*sin(t*.43),.45*flare*(1-sit)+.12*show*sit);DR.x=.95*ss(66,72,c)*(1-ss(87.8,91,c))+.05*sin(t*.7)*sit;
+ })};
 
 /* ---- hawks of fire: single hunters and flocks. All share two drawings, a fine one for the few that are close ---- */
 const hawks=()=>{const L=[];
