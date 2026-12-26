@@ -42,13 +42,13 @@ def hem(m,up=.12,out=.05,N=84,r=.07):
     for i in range(N):
         s=q[(b==i)|(b==(i+1)%N)];lo=s[:,1].min();s=s[np.abs(s[:,1]-lo-up)<.25];d=np.hypot(s[:,0]-c[0],s[:,2]-c[1]);R=np.percentile(d,92)+out;an=(i+1)/N*2*np.pi-np.pi;P.append([c[0]+np.sin(an)*R,lo+up,c[1]+np.cos(an)*R])
     return loop(smooth(np.array(P),1),r)
-def cuffs(m,wrist,r=.075,ends=(.06,.70)):
+def cuffs(m,wrist,r=.075,ends=(.16,.68)):
     """rings at both ends of a bracer"""
     v=m[0];c=v.mean(0);_,_,V=np.linalg.svd(v[::7]-c,full_matrices=False);d=V[0]*(1 if (c-wrist)@V[0]>0 else -1);u=(v-c)@d;a,b=u.min(),u.max();x=V[1];y=np.cross(d,x);O=[]
     for e in ends:
-        p=v[np.abs(u-(a+(b-a)*e))<(b-a)*.05];k=p-c-np.outer((p-c)@d,d);o=k.mean(0);k=k-o;an=np.arctan2(k@x,k@y);R=np.linalg.norm(k,axis=1);P=[]
+        p=v[np.abs(u-(a+(b-a)*e))<.07];p=p[np.linalg.norm(p-c-np.outer((p-c)@d,d),axis=1)<.75];k=p-c-np.outer((p-c)@d,d);o=k.mean(0);k=k-o;an=np.arctan2(k@x,k@y);R=np.linalg.norm(k,axis=1);P=[]
         for i in range(28):
-            t=i/28*2*np.pi-np.pi;w=np.abs(np.angle(np.exp(1j*(an-t))))<.3;rr=R[w].max() if w.any() else R.max();P.append(c+o+d*(a+(b-a)*e)+(x*np.sin(t)+y*np.cos(t))*(rr+.03))
+            t=i/28*2*np.pi-np.pi;w=np.abs(np.angle(np.exp(1j*(an-t))))<.3;rr=np.percentile(R[w],85) if w.any() else np.median(R);P.append(c+o+d*(a+(b-a)*e)+(x*np.sin(t)+y*np.cos(t))*(rr+.015))
         O.append(loop(smooth(np.array(P),2),r))
     return cat(*O)
 def front(ms,x,y,r=.35):
