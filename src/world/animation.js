@@ -186,6 +186,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  /* hands on the ledge */
  const E=P.edge;e('hand',E&&S.f>9?1:0,E?9:16);if(E)S.E=E;if(S.hand>.02&&S.E){const E2=S.E;ARM.forEach((A,s)=>{const x=(s?-.2:.2),wx=E2.x+E2.nx*.07+E2.nz*x-P.x,wz=E2.z+E2.nz*.07-E2.nx*x-P.z;v6.set((wx*ca-wz*sa)/HS,(E2.top+.045-P.y)/HS,(wx*sa+wz*ca)/HS);v6.lerp(MP[A[2]],1-S.hand);reach(...A,v6)})}
  if(S.sw>.02&&K)ARM.forEach((A,s)=>{const h=K.hand(s,MP[A[0]],v6);if(!h)return;v6.lerp(MP[A[2]],1-S.sw*h);reach(...A,v6)});
+ /* a pose laid over the finished one */K?.pose?.(dt);
  cloth(dt,tr);
  for(let i=0;i<BONES.length;i++){BONES[i].quaternion.copy(LQ[i])}BONES[HI].position.copy(LP[HI]);
  if(S.gl>.05){const l=MP[bi('LeftHandMiddle1')],r=MP[bi('RightHandMiddle1')];GL.position.set((l.x+r.x)/2*HS,(l.y+r.y)/2*HS+.02,(l.z+r.z)/2*HS)}
@@ -208,4 +209,4 @@ const cloth=(dt,tr)=>{const S=AS,A=CH[0].anchor,ez=(k,t,r)=>CS[k]+=(t-CS[k])*(1-
   c.on=1;
   c.ids.forEach((id,k)=>{v1.copy(c.pts[k+1]).sub(c.pts[k]).normalize().applyQuaternion(Rs);v2.copy(c.x[k+1]).sub(c.x[k]).normalize();q1.setFromUnitVectors(v1,v2).multiply(Rs);const p=PAR[id];LQ[id].copy(MQ[p]).invert().multiply(q1);MQ[id].copy(q1);MP[id].copy(c.x[k])})})};
 
-export {MP,HEADI,v1,v2,animate,AS,MQ,twist,reach,ARM};
+export {MP,HEADI,v1,v2,animate,AS,MQ,LP,twist,reach,ARM};
