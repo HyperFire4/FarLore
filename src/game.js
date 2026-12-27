@@ -33,6 +33,9 @@ export const lastHero=async()=>{const id=store.get('hero');if(id)try{await setHe
 /* the button that sits down also dives on wings, and sinks in the sea */
 const sinks=()=>canDive()||!!P.sea;export {sinks as canDive};
 export const jump=()=>{if(ST.mode==='play'&&!ST.open&&!WHO.kit?.hop())hop()};
+/* the five ways to fight, for a hero who can: 0 the main attack (held down it goes on), 1 to 3 the specials, 4 the great one */
+export const fight=(i,on)=>{const f=WHO.kit?.fight;if(!f)return false;if(!on)return f.release(i);return ST.mode==='play'&&!ST.open&&f.press(i)};
+export const fightState=()=>WHO.kit?.fight?.state()??null;export const deeds=()=>WHO.kit?.fight?.DEEDS??null;
 /* the special ability of a character, held down for as long as it should last */
 export const ability=on=>{if(P.sea){if(on&&ST.mode==='play'&&!ST.open)dash();else WHO.kit?.release();return}if(!on)WHO.kit?.release();else if(ST.mode==='play'&&!ST.open)WHO.kit?.press()};
 export const sit=()=>ST.mode!=='play'||ST.open||P.gl||P.sea||!P.gr?null:tryout();
@@ -91,4 +94,4 @@ let last=0;
 export const frame=ms=>{if(busy)return;pollGamepad(Math.min(.05,ms/1000));step(Math.min(.05,ms/1000));ST.onFrame?.();{const t=offered()+(ST.pad?'|':'');if(t!==said){said=t;ST.onOffer?.(offered())}}draw(S,cam,A.bloom)};
 const loop=n=>{const ms=Math.max(0,n-last);last=n;frame(ms);watch(ms);requestAnimationFrame(loop)};
 export const run=async()=>{size();await EARLY.done();goHome(true);frame(16);if(!window.HOLD)requestAnimationFrame(n=>{last=n;loop(n)});early()};
-if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={setHero,WHO,ability,setTitle:o=>{A.letters=o},ST,P,key,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,sit,AS,intent,setView,setTime,daybreak};
+if(window.HOLD!==undefined||import.meta.env.DEV)window.farlore={fight,fightState,setHero,WHO,ability,setTitle:o=>{A.letters=o},ST,P,key,cam,S,R,step,frame,warp,jump,play,goHome,travel,region:()=>A?.id,SPOT,ground,sit,AS,intent,setView,setTime,daybreak};

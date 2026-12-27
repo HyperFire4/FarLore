@@ -45,13 +45,13 @@ const mesh=(g,m,n)=>{const o=new T.InstancedMesh(g,m,n);o.frustumCulled=false;o.
 export const makeWings=paint=>{const f=mesh(FEATHER,paint,NF+NL),fi=mesh(shell(FEATHER),inkM,NF+NL),b=mesh(BEAM,paint,NB),bi_=mesh(shell(BEAM),inkM,NB);fi.instanceMatrix=f.instanceMatrix;bi_.instanceMatrix=b.instanceMatrix;f.castShadow=b.castShadow=true;return[f,fi,b,bi_]};
 
 /* how it moves. o: how far open, root to tip one after the other. flap: how hard he beats, ph: where in the beat he is */
-export const W={o:[0,0,0],v:0,flap:0,ph:0,phi:0,sweep:0,bank:0,flare:0,eye:0,dive:0,was:false};
+export const W={o:[0,0,0],v:0,flap:0,ph:0,phi:0,sweep:0,bank:0,flare:0,eye:0,dive:0,was:false,/* opened while he stands, for a fight */show:false};
 const SP=bi('Spine2'),B=new T.Matrix4(),M=new T.Matrix4(),R=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),qz=new T.Quaternion(),qx=new T.Quaternion(),p=V(0,0,0),at=V(0,0,0),dir=V(0,0,0),sc=V(1,1,1),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
-export const resetWings=()=>{W.o.fill(0);W.v=W.flap=W.dive=0;W.was=false};
+export const resetWings=()=>{W.o.fill(0);W.v=W.flap=W.dive=0;W.was=W.show=false};
 const put=(m,k)=>m.setMatrixAt(k,M.premultiply(B)),grow=o=>mix(.10,1,ss(-.05,.6,o));/* folded up they are small enough for the case */
 /* where the tips are, for the trails in the air */export const TIP=[V(0,0,0),V(0,0,0)];
 /* air: seconds until he touches down */
-export const moveWings=(parts,dt,air)=>{const on=P.gl?1:0,O=W.o,h=min(dt,.04);
+export const moveWings=(parts,dt,air)=>{const on=P.gl||W.show?1:0,O=W.o,h=min(dt,.04);
   if(on&&!W.was){W.flap=1.25;W.ph=PI*.62}W.was=!!on;
   /* they snap open with a spring that swings a little too far, and close without one */
   const w=on?13:10.5,z=on?.52:1;W.v+=((on-O[0])*w*w-2*z*w*W.v)*h;O[0]+=W.v*h;O[1]+=(O[0]-O[1])*(1-Math.exp(-h*(on?19:22)));O[2]+=(O[1]-O[2])*(1-Math.exp(-h*(on?17:26)));
@@ -64,7 +64,7 @@ export const moveWings=(parts,dt,air)=>{const on=P.gl?1:0,O=W.o,h=min(dt,.04);
   f.instanceMatrix.needsUpdate=true;if(!vis)return;
   const e=(k,t,r)=>W[k]+=(t-W[k])*(1-Math.exp(-dt*r)),sp=P.v;
   /* slow or climbing he beats his wings, at speed he holds them still, and in a dive he draws them in */
-  e('flare',on?(1-ss(.22,.55,air))*(P.dive?0:ss(-17,-11,P.vy)):0,7);e('dive',on&&P.dive?1:0,P.dive?6.5:5.5);e('flap',on&&!P.dive?max(sp<10.4?ss(10.4,8.4,sp):0,ss(-.2,1.2,P.vy)*.8*(1-(P.held||0)*.75),W.flare*.7):0,on?1.7:6);e('sweep',P.dive?1:ss(14.5,22,sp),3);e('bank',ST.turnV,6);e('eye',ST.FPV?1:0,8);/* through his own eyes they reach forward, so that their tips are in view */
+  e('flare',on?(1-ss(.22,.55,air))*(P.dive?0:ss(-17,-11,P.vy)):0,7);e('dive',on&&P.dive?1:0,P.dive?6.5:5.5);e('flap',on&&P.gl&&!P.dive?max(sp<10.4?ss(10.4,8.4,sp):0,ss(-.2,1.2,P.vy)*.8*(1-(P.held||0)*.75),W.flare*.7):0,on?1.7:6);e('sweep',P.dive?1:ss(14.5,22,sp),3);e('bank',ST.turnV,6);e('eye',ST.FPV?1:0,8);/* through his own eyes they reach forward, so that their tips are in view */
   const down=sin(W.ph)<0;W.ph+=dt*(down?8.4:6.2)*(.55+.45*min(1,W.flap));/* down is quick, up is slow */
   const A=min(1.2,W.flap),beat=cos(W.ph),up=max(0,sin(W.ph))*A,t=calm?0:ST.time,soar=(sin(t*1.25)*.028+sin(t*2.9+1)*.014)*(1-min(1,A));
   const V_=ss(0,1,W.dive),spread=1-V_;/* 1: shut for the dive */

@@ -17,6 +17,7 @@ import './townportal.js';
 import './trees.js';
 import './rootbridges.js';
 import './benches.js';
+import './yard.js';
 /* the forest and the lake outside of the town */
 import '../forest/index.js';
 import '../forest/flora.js';
