@@ -4,7 +4,7 @@ import {ST,P} from '../world/state.js';
 import {restart} from '../world/animation.js';
 export const HEROES=[
   {id:'rider',name:'Wind Rider',text:'Gathers the wind and leaps high over the roofs, then travels far on the great leaf.',load:null},
-  {id:'assassin',name:'Assassin',text:'Swings between towers on two grapple guns. Runs faster, and sneaks as a shadow.',ability:'Swing',load:()=>import('./assassin.js')},
+  {id:'assassin',name:'Assassin',text:'Swings between towers on two grapple guns. Fights with raven blades, hooks, shadows and a night full of ravens.',ability:'Swing',load:()=>import('./assassin.js')},
 ];
 /* the picture of each on the choice of characters is public/heroes/<id>.webp */
 const ready={rider:{body:WHO.body,head:WHO.head,faceM:WHO.faceM,FT:WHO.FT,kit:null,leap:true}};WHO.leap=true;

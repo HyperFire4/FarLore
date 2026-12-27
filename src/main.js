@@ -1,18 +1,21 @@
 /* Start-up: show the home screen at once, then build the world behind it */
 import {ST,P} from './world/state.js';
 import {REGIONS} from './places.js';
-import {initInput,act} from './input.js';
+import {initInput,act,look} from './input.js';
+import {makeDeeds} from './deeds.js';
 import {left} from './heal.js';
 import {initRemote,buzz,announce} from './remote.js';
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],B=document.body.classList,coarse=matchMedia('(pointer:coarse)').matches;
 let G=null,tab='places';
 const toast=(t,ms=2600)=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)};
 
+const deeds=makeDeeds($('deeds'),{keys:['Q','1','2','3','R'],hit:(i,on)=>act.fight(i,on),turn:(x,y)=>look(x,y)});
+
 /* ---- moving between home and play ---- */
-const hint=()=>{const able=G.heroNow().ability;$('hint').textContent=able?coarse?'Hold Swing to fly on your ropes, let go to leap. The dot turns gold where they will land. Jump twice to glide, then hold Dive.':'Hold F or the right mouse button to swing, let go to leap. The dot turns gold where your hooks will land. While gliding, hold Shift to dive.':coarse?'Left thumb walks, right thumb looks. Hold Jump to gather the wind, let go to leap high. Press it in the air to glide.':'W A S D to run, drag to look. Hold Space to gather the wind, let go to leap high. Press it in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
+const hint=()=>{const able=G.heroNow().ability;$('hint').textContent=able?coarse?'Hold Swing to fly on your ropes, let go to leap. The dot turns gold where they will land. Jump twice to glide, then hold Dive. Straw men to strike at wait in the Training yard.':'Hold F or the right mouse button to swing, let go to leap. The dot turns gold where your hooks will land. While gliding, hold Shift to dive. Click or press Q to strike, 1, 2, 3 and R for the great moves: straw men wait in the Training yard.':coarse?'Left thumb walks, right thumb looks. Hold Jump to gather the wind, let go to leap high. Press it in the air to glide.':'W A S D to run, drag to look. Hold Space to gather the wind, let go to leap high. Press it in the air to glide.';clearTimeout(hint.t);hint.t=setTimeout(()=>$('hint').textContent='',12000)};
 async function play(spot){if(!G)return;const was=ST.mode;if(was==='travel')return;close();const go=G.play(spot);B.add('play');document.activeElement?.blur();await go;if(ST.mode!=='play'){B.remove('play');return}if(was!=='play')hint();announce();sync()}
 function home(){close();G.goHome();B.remove('play','nohud');labels();announce();$('bPlay').focus({preventScroll:true})}
-function hero(){const n=G.heroNow();for(const b of all('#heroes button'))b.setAttribute('aria-pressed',b.dataset.id===n.id);const a=$('able');a.hidden=!n.ability;if(n.ability)a.textContent=n.ability;$('aim').hidden=!n.ability;announce()}
+function hero(){const n=G.heroNow();for(const b of all('#heroes button'))b.setAttribute('aria-pressed',b.dataset.id===n.id);const a=$('able');a.hidden=!n.ability;if(n.ability)a.textContent=n.ability;$('aim').hidden=!(n.ability||n.aim);deeds.set(G.deeds());announce()}
 function labels(){const s=!!G.saved();$('bPlay').textContent=s?'Continue':'Play';$('bFresh').hidden=!s}
 
 /* ---- the menu ---- */
@@ -52,7 +55,8 @@ function spots(){const head=t=>{const h=document.createElement('h3');h.textConte
 
 initInput();
 initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],groups:()=>G?groups():[],lands:()=>G?lands():[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)},
-  heroes:()=>G?G.HEROES.map(h=>({name:h.name,on:h===G.heroNow()})):[],hero:i=>{const h=G?.HEROES[i];if(h)choose(h)},ability:()=>G?.heroNow().ability,dive:()=>ST.mode==='play'&&!!G?.canDive(),offer:()=>G?.offered()});
+  heroes:()=>G?G.HEROES.map(h=>({name:h.name,on:h===G.heroNow()})):[],hero:i=>{const h=G?.HEROES[i];if(h)choose(h)},ability:()=>G?.heroNow().ability,dive:()=>ST.mode==='play'&&!!G?.canDive(),offer:()=>G?.offered(),deeds:()=>G?.deeds()?.map(({id,name,long,cool})=>({id,name,long,cool}))??[],fight:()=>G?.fightState()});
+setInterval(()=>{if(G&&ST.mode==='play')deeds.state(G.fightState())},90);
 
 /* choosing a character: his own files are fetched the first time */
 let busy=false;
@@ -64,9 +68,12 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
 (async()=>{
   await Promise.race([document.fonts.load('46px "Lilita One"'),new Promise(r=>setTimeout(r,1500))]);await paint();
   G=await import('./game.js');
-  Object.assign(act,{jump:G.jump,ability:G.ability,take:G.take,sit:()=>{if(!G.take()&&G.sit()===false)toast('Nothing to sit on here. Try a bench, a step or a low wall.')},view:G.toggleView,time:()=>{if(ST.mode==='play'){G.nextTime();toast(G.TIMES_OF_DAY[ST.tod])}},menu:()=>{if(ST.open)close();else if(ST.mode==='play')open()},start:()=>{if(ST.mode==='home')play()}});
+  Object.assign(act,{jump:G.jump,fight:G.fight,fights:()=>!!G.fightState(),ability:G.ability,take:G.take,sit:()=>{if(!G.take()&&G.sit()===false)toast('Nothing to sit on here. Try a bench, a step or a low wall.')},view:G.toggleView,time:()=>{if(ST.mode==='play'){G.nextTime();toast(G.TIMES_OF_DAY[ST.tod])}},menu:()=>{if(ST.open)close();else if(ST.mode==='play')open()},start:()=>{if(ST.mode==='home')play()}});
   $('hTime').onclick=e=>{G.nextTime();e.currentTarget.blur()};$('hView').onclick=e=>{G.toggleView();e.currentTarget.blur()};
   for(const h of G.HEROES){const b=document.createElement('button'),i=new Image(),n=document.createElement('b'),t=document.createElement('span');b.dataset.id=h.id;i.loading='lazy';i.alt='';i.width=400;i.height=440;i.src=`./heroes/${h.id}.webp`;n.textContent=h.name;t.textContent=h.text;b.append(i,n,t);b.onclick=()=>choose(h);$('heroes').append(b)}
+  /* a fight, felt in the hand */const rumble=(ms,k)=>{if(ST.pad)for(const p of navigator.getGamepads?.()??[])p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:Math.min(1,k*.4),weakMagnitude:Math.min(1,k*.5)}).catch(()=>{})};
+  ST.onHit=k=>{buzz(12+k*26|0);rumble(60+k*50,k)};ST.onNotYet=i=>deeds.no(i);ST.onNight=on=>B.toggle('night',on);
+  ST.onDeed=t=>{const e=$('deed');e.classList.remove('on');e.textContent=t;void e.offsetWidth;e.classList.add('on')};
   ST.onHero=hero;ST.onNoHook=()=>toast('Nothing for your hooks to grab here. Try near houses, trees or cliffs.');
   ST.onOffer=t=>{const b=$('offer');b.classList.toggle('on',!!t);b.tabIndex=t?0:-1;if(t){$('offerT').textContent=t;$('offerK').textContent=ST.pad?'B':'E'}};
   ST.onFilm=on=>B.toggle('film',on);ST.onAim=on=>$('aim').classList.toggle('on',on);ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n;$('sit').textContent=G.canDive()?'Dive':'Sit'};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};

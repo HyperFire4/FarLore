@@ -3,6 +3,7 @@
 @import '@fontsource/baloo-2/latin-500.css';
 @import '@fontsource/baloo-2/latin-700.css';
 @import '@fontsource/baloo-2/latin-800.css';
+@import './deeds.css';
 :root{--ink:#14141f;--paper:#fffdf4;--roof:#ff6a1f;--gold:#ffc51f;--sky:#8fdcff;--sea:#1fa7a8;--stone:#fff0c4;--slate:#2b3550;--night:#1b2550;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:500 16px/1.4 "Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
@@ -167,3 +168,21 @@ input[type=range]{width:100%;accent-color:var(--roof);height:30px}input[type=che
 #bars{position:fixed;inset:0;border:solid #04121c;border-width:0;pointer-events:none;transition:border-width .5s ease}
 body.film.play:not(.open) #bars{border-width:7.5vh 0}
 @media(prefers-reduced-motion:reduce){#bars{transition:none}}
+
+/* ---- fighting ---- a row in the lower right corner, or on a touch screen an arc round the jump button */
+#deeds{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:12px;transition:opacity .2s}
+#deeds .deed{width:62px;height:62px}#deeds .deed.first{width:70px;height:70px}#deeds .deed.great{width:80px;height:80px}
+#deeds .deed span{display:none}
+#deeds kbd{display:grid;place-items:center;position:absolute;z-index:2;left:50%;top:-13px;transform:translateX(-50%);min-width:23px;height:23px;padding:0 5px;border-radius:7px;background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);font:800 14px/1 "Baloo 2",sans-serif}
+.night #hud,.night #aim{opacity:0!important;visibility:hidden}
+/* the name of the great attack, across the picture */
+#deed{position:fixed;left:0;right:0;bottom:15vh;margin:0;text-align:center;font:400 clamp(30px,5.4vw,86px)/1 "Lilita One",serif;color:var(--paper);text-shadow:0 0 28px #35f0dcb0,4px 4px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink);opacity:0;pointer-events:none}
+#deed.on{animation:deed 1.9s cubic-bezier(.1,.8,.2,1) both}
+@keyframes deed{0%{opacity:0;letter-spacing:.5em}22%{opacity:1;letter-spacing:.03em}78%{opacity:1;letter-spacing:.02em}100%{opacity:0;letter-spacing:0}}
+@media(prefers-reduced-motion:reduce){#deed.on{animation:deedcalm 1.9s linear both!important}@keyframes deedcalm{0%,100%{opacity:0}15%,80%{opacity:1}}}
+@media(pointer:coarse){#deeds{display:block;inset:auto 0 0 auto;width:0;height:0}#deeds kbd{display:none}#deeds .deed{position:fixed;width:62px;height:62px}
+ #deeds .deed[data-i="0"]{width:88px;height:88px;right:max(24px,env(safe-area-inset-right));bottom:max(128px,calc(env(safe-area-inset-bottom) + 118px))}
+ #deeds .deed[data-i="1"]{right:max(214px,calc(env(safe-area-inset-right) + 190px));bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px))}
+ #deeds .deed[data-i="2"]{right:max(204px,calc(env(safe-area-inset-right) + 180px));bottom:max(182px,calc(env(safe-area-inset-bottom) + 172px))}
+ #deeds .deed[data-i="3"]{right:max(126px,calc(env(safe-area-inset-right) + 102px));bottom:max(196px,calc(env(safe-area-inset-bottom) + 186px))}
+ #deeds .deed[data-i="4"]{width:74px;height:74px;right:max(31px,calc(env(safe-area-inset-right) + 7px));bottom:max(228px,calc(env(safe-area-inset-bottom) + 218px))}}

@@ -1,6 +1,7 @@
 /* Phone controller, phone side: thumbstick, look pad, tilt and buttons, sent to the game about 60 times a second */
 import Peer from 'peerjs';
 import {PREFIX,peerOptions,iceServers,openRelay} from './link.js';
+import {makeDeeds} from './deeds.js';
 const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),tap=(ms=12)=>navigator.vibrate?.(ms);
 let id='';try{id=sessionStorage.getItem('farlore.phone')||''}catch(e){}if(!/^[a-z0-9]{5,12}$/.test(id)){id=Math.random().toString(36).slice(2,10)+'x';try{sessionStorage.setItem('farlore.phone',id)}catch(e){}}
 let peer=null,conn=null,relay=null,linked=false,code='',busy=false,heard=0,tries=null,lookX=0,lookY=0,tilt=false,turnNo=0;
@@ -8,14 +9,16 @@ const st={mx:0,mz:0,run:false,ab:0,dv:0,jp:0};
 const direct=()=>!!conn?.open;
 const send=m=>{try{direct()?conn.send(m):relay?.send(m)}catch(e){}};
 
+const deeds=makeDeeds($('deeds'),{hit:(i,on)=>{if(on)tap();send({t:'fight',i,on})},turn:(x,y)=>{lookX+=x*1.8;lookY+=y*1.8}});
 /* ---- messages from the game ---- */
 function hear(d){if(!d||typeof d!=='object')return;
   if(d.t==='busy'){busy=true;stop();gate('Another phone is already connected to this game.');return}
   heard=performance.now();if(!linked)link();
   if(d.t==='pong'){const ms=Math.round(performance.now()-d.ts);$('lat').textContent=`${direct()?'direct':'relay'} ${ms} ms`}
+  if(d.t==='fight')deeds.state(d);
   if(d.t==='buzz')tap(clamp(+d.ms||60,10,200));
   if(d.t==='hello'||d.t==='state'){if(d.place)$('place').textContent=d.place;$('start').hidden=d.mode!=='home'}
-  if(d.t==='state'){const b=$('bJump');b.textContent=['Jump','Glide','Let go','Climb','Stand'][d.air]||'Jump';b.classList.toggle('glide',d.air===1);const a=$('bAble'),n=String(d.able??'').slice(0,12);a.hidden=!n;if(n)a.textContent=n;else st.ab=0;const o=String(d.offer??'').split(' ')[0].slice(0,8),s=$('bSit');if(o&&!s.classList.contains('offer'))tap(30);s.classList.toggle('offer',!!o);s.textContent=o||(d.dive?'Dive':'Sit')}
+  if(d.t==='state'){deeds.set((Array.isArray(d.deeds)?d.deeds:[]).slice(0,5));$('btns').classList.toggle('fights',!$('deeds').hidden);const b=$('bJump');b.textContent=['Jump','Glide','Let go','Climb','Stand'][d.air]||'Jump';b.classList.toggle('glide',d.air===1);const a=$('bAble'),n=String(d.able??'').slice(0,12);a.hidden=!n;if(n)a.textContent=n;else st.ab=0;const o=String(d.offer??'').split(' ')[0].slice(0,8),s=$('bSit');if(o&&!s.classList.contains('offer'))tap(30);s.classList.toggle('offer',!!o);s.textContent=o||(d.dive?'Dive':'Sit')}
   if(d.t==='hello'&&Array.isArray(d.spots))places(d.spots.slice(0,400),d.groups,d.heroes,d.lands)}
 /* the places list: the names of the other kingdoms, then every spot of the one the hero is in */
 let inside='';

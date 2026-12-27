@@ -67,9 +67,9 @@ const wish=(mx,mz,m)=>m>.2?atan2(mx,mz):ST.FPV?ST.yaw+PI:P.a;
 
 /* =============== RAVEN BLADES =============== four hits. at: the frames in which a blade meets something, next: from here the next one can follow, on: the blades that draw ink, from and to which frame */
 export const COMBO=[
- {n:'fcut1',f0:1,at:[6],next:11,ink:[[1,3,10]],end:25,rate:1.25,dmg:1,f:1,side:-.9,step:.45,R:2.1,cone:1.1},
- {n:'fcut2',f0:1,at:[6],next:11,ink:[[0,3,10]],end:25,rate:1.25,dmg:1,f:1,side:.9,step:.45,R:2.1,cone:1.1},
- {n:'fcut3',f0:1,at:[8],next:15,ink:[[0,4,12],[1,4,12]],end:27,rate:1.2,dmg:1.5,f:1.3,side:0,step:.6,R:2.3,cone:1.1},
+ {n:'fcut1',f0:1,at:[6],next:11,ink:[[0,2,10]],end:25,rate:1.25,dmg:1,f:1,side:.9,step:.45,R:2.1,cone:1.1},
+ {n:'fcut2',f0:1,at:[6],next:11,ink:[[1,2,10]],end:25,rate:1.25,dmg:1,f:1,side:-.9,step:.45,R:2.1,cone:1.1},
+ {n:'fcut3',f0:1,at:[8],next:15,ink:[[0,5,13],[1,5,13]],end:27,rate:1.2,dmg:1.5,f:1.3,side:0,step:.6,R:2.3,cone:1.1},
  {n:'fcut4',f0:2,at:[8,13],next:27,ink:[[0,4,19],[1,4,19]],end:37,rate:1.25,dmg:1.5,f:1.9,side:0,step:.7,R:2.9,cone:PI,spin:1}];
 let foe=null,dir=0,want=false,done=0,go0=0,reachK=1;
 const cut=(k,mx,mz,m)=>{const c=COMBO[k];F.on='cut';F.k=k;F.t=0;want=false;done=0;dir=wish(mx,mz,m);foe=aimAt(P.x,P.y,P.z,4.2,dir,1.3);if(foe){dir=atan2(foe.x-P.x,foe.z-P.z)}act(c.n,{f:c.f0});go0=0;
@@ -153,7 +153,7 @@ const night=(mx,mz,m)=>{const a=wish(mx,mz,m);F.on='night';F.held=true;F.t=0;F.p
   const back=N.list.length?atan2(P.x-N.mid.x,P.z-N.mid.z):a;let best=1e9;for(let i=0;i<24;i++){const q=back+i/24*PI*2;let c=abs(atan2(sin(q-back),cos(q-back)))*1.1;N.a=q;for(const[f,r,h,k]of[[3.4,1.6,1.1,3],[1.7,.16,.9,3],[5,-.8,.6,3],[8.6,-2.3,.75,2],[3.2,-2.4,1.4,2]]){shot(K,f,r,h);c+=(1-clear(N.x,N.y+1.1,N.z,K,.35))*k*2}
     shot(K,-60,4,17);c+=(1-clear(N.x,N.y+2.4,N.z,K,0,true))*2.2;if(c<best){best=c;N.b=q}}N.a=N.b;
   best=1e9;for(let i=0;i<20;i++){const q=i/20*PI*2;let c=0;for(let j=0;j<5;j++){orbit(K,q,j/4);c+=1-clear(N.mid.x,N.mid.y+1.6,N.mid.z,K,.5,true)}if(c<best){best=c;N.o=q}}
-  act('fkneel',{leg:N.air?0:1,hl:.12});P.gl=false;for(const q of I.TRAIL)q.life=.4;ST.onFilm?.(true);ST.onDeed?.(null);ST.cine=film;Object.assign(FLOCK,{k:0,out:0,tight:0,away:0,rim:1,fast:1,r:7,h:6});FLOCK.c.copy(N.mid);N.at=null;return true};
+  act('fkneel',{leg:N.air?0:1,hl:.12});P.gl=false;for(const q of I.TRAIL)q.life=.4;ST.onFilm?.(true);ST.onNight?.(true);ST.cine=film;Object.assign(FLOCK,{k:0,out:0,tight:0,away:0,rim:1,fast:1,r:7,h:6});FLOCK.c.copy(N.mid);N.at=null;return true};
 /* how much of the way from (x,y,z) to K is free, 0 to 1. Straw men count too, unless told otherwise */
 const clear=(x,y,z,K,r,through)=>{const dx=K.x-x,dy=K.y-y,dz=K.z-z,D=hypot(dx,dy,dz);let c=min(D,castFar(x,y,z,dx/D,dy/D,dz/D,D));if(!through)for(const o of FOES){const t=((o.x-x)*dx+(o.z-z)*dz)/D;if(t<.1||t>D+1)continue;if(hypot(x+dx/D*t-o.x,z+dz/D*t-o.z)<(o.big?2.4:1)+r&&y+dy/D*t<o.y+o.h+.3)c=min(c,t)}return c/D};
 const orbit=(K,q,k)=>{const a=q+k*(calm?.5:1.7),r=mix(12,9,k);return K.set(N.mid.x+sin(a)*r,N.mid.y+mix(5.6,3.2,k),N.mid.z+cos(a)*r)};
@@ -166,10 +166,10 @@ const flash=i=>{const l=N.list,o=l.length?l[i%l.length]:null;let x,z,b;if(o){b=i
   I.feathers(x,P.y+1.1,z,7,.7);if(o){struck(o,1.2,b,1.1,{y:cy});shake=max(shake,.08)}ST.onHit?.(1)};
 const dreaming=dt=>{const t=F.t+=dt,D=I.DARK,G=I.GLOW;P.vy=P.v=0;P.swim=false;P.gr=!N.air;const A1=P.act;FLOCK.from.set(P.x,P.y,P.z);
   if(t<T_.hunt){P.x=N.x;P.y=N.y;P.z=N.z;P.a=turn(P.a,N.a,1-Math.exp(-dt*14))}
-  D.f=ss(.15,1.25,t)*1.35;D.k=t<T_.rise?.985:mix(.985,.88,ss(T_.rise,T_.rise+.5,t));
+  D.f=ss(.15,1.25,t)*1.35;D.k=t<T_.rise?.985:mix(.985,.88,ss(T_.rise,T_.rise+.5,t));D.s=.42*ss(T_.rise+.1,T_.rise+.8,t);{const c=v.copy(t>T_.hunt&&t<T_.wait?N.mid:P);c.y+=1.4;c.project(cam);D.p.set(c.x*.5+.5,c.y*.5+.5)}
   if(t<T_.rise){if(A1.n==='fkneel')A1.f=min(29,A1.f+dt*24)}
   /* first shut, then two sparks that open */
-  G.k=t<T_.eyes+.1?0:t<T_.cut?min(1,(t-T_.eyes-.1)*3.2)*(t<T_.eyes+.62&&t>T_.eyes+.52?.1:1):max(0,1-(t-T_.cut)*3);G.s=t<T_.rise?.052:.07;
+  G.k=t<T_.eyes+.1?0:t<T_.cut?min(1,(t-T_.eyes-.1)*3.2)*(t<T_.eyes+.62&&t>T_.eyes+.52?.1:1):max(0,1-(t-T_.cut)*3);G.s=t<T_.rise?.036:.042;
   if(t>=T_.rise&&!N.said){N.said=true;act('frise',{f:4,hl:.1,leg:N.air?0:1});ST.onDeed?.('Night of a Thousand Ravens');ST.onHit?.(2);I.feathers(P.x,P.y+1,P.z,60,1.8)}
   if(A1.n==='frise'&&t<T_.hunt)A1.f=min(58,A1.f+dt*30);WINGS.W.show=t>T_.rise+.2&&t<T_.hunt;
   FLOCK.k=t<T_.rise?0:t<T_.cut+1.3?1:0;FLOCK.out=ss(T_.rise+.05,T_.rise+1.9,t)*1.02;FLOCK.tight=ss(T_.wait-.1,T_.cut-.1,t);FLOCK.fast=mix(1,1.7,ss(T_.hunt,T_.hunt+.6,t))*(calm?.35:1);FLOCK.away=ss(T_.cut+.02,T_.cut+1.25,t);
@@ -195,24 +195,26 @@ const film=(cam,dt)=>{const t=F.t,E=(a,b)=>ss(a,b,t);let z=46;const back=K.copy(
   const o=t>=T_.hunt&&t<T_.wait?N.mid:v.set(N.x,N.y,N.z),ox=o.x,oy=o.y+1.3,oz=o.z,dx=K.x-ox,dy=K.y-oy,dz=K.z-oz,D=hypot(dx,dy,dz),c=castFar(ox,oy,oz,dx/D,dy/D,dz/D,D+.3);if(c<D+.3){const q=max(.8,c-.3)/D;K.set(ox+dx*q,oy+dy*q,oz+dz*q)}K.y=max(K.y,H(K.x,K.z)+.3,WATER(K.x,K.z)+.3);
   cam.position.copy(K);cam.lookAt(L);
   /* the moon stands behind him, seen from here, and hangs still once it is up */
-  if(t<T_.rise+.02||!N.moon){N.moon=true;shot(I.GLOW.moon,-150,10,38);I.GLOW.ms=62}
+  if(t<T_.rise+.02||!N.moon){N.moon=true;shot(I.GLOW.moon,-150,8,56);I.GLOW.ms=62}
   /* and back to where the game looks from */
   const e=E(T_.end-.7,T_.end);if(e>0){cam.position.lerp(back,e);cam.quaternion.slerp(bq,e);z=mix(z,fov||bf,e)}else if(t<.05)fov=bf;
   if(abs(cam.fov-z)>.01){cam.fov=z;cam.updateProjectionMatrix()}if(shake>.002&&!calm){cam.position.x+=(Math.random()-.5)*shake*.8;cam.position.y+=(Math.random()-.5)*shake*.8}};
-const wake=()=>{F.on=null;F.held=false;F.hide=P.hide=false;P.act=null;N.moon=false;WINGS.W.show=false;ST.cine=null;Object.assign(I.DARK,{k:0,f:0,cut:0,line:0});I.GLOW.k=I.GLOW.mk=0;FLOCK.k=0;ST.onFilm?.(false);if(N.fpv)setView(true);size();if(N.air)P.gr=false};
+const wake=()=>{F.on=null;F.held=false;F.hide=P.hide=false;P.act=null;N.moon=false;WINGS.W.show=false;ST.cine=null;Object.assign(I.DARK,{k:0,f:0,cut:0,line:0,s:0});I.GLOW.k=I.GLOW.mk=0;FLOCK.k=0;ST.onFilm?.(false);ST.onNight?.(false);if(N.fpv)setView(true);size();if(N.air)P.gr=false};
 
 /* =============== WHAT THE REST OF THE GAME CALLS =============== */
 const FN=[null,chain,step,storm,night];let last={mx:0,mz:0,m:0};
 /* button i goes down. false when that is not possible now */
-export const press=i=>{if(i===0){F.down=true;if(F.on){if(F.on==='cut'||F.on==='step'||F.on==='chain')want=true;return true}}else if(F.on==='night'||F.held)return false;
+export const press=i=>{if(i===0){F.down=true;if(F.on){if(F.on==='cut'||F.on==='step'||F.on==='chain')want=true;return true}}else if(F.on==='night'){if(i===4)skip();return false}else if(F.held)return false;
   if(!able()||ST.open)return false;if(i&&(i===4?F.power<1:cd[i]>0)){ST.onNotYet?.(i);return false}if(P.gl&&i!==3&&i!==4)return false;
-  if(W.SW.on)W.quit();if(F.on)stop();P.flip=0;P.charge=0;const{mx,mz,m}=last;went=0;F.burst=false;F.sheath=false;if(!i){cut(0,mx,mz,m);return true}FN[i](mx,mz,m);if(i<4)cd[i]=DEEDS[i].cool;ST.onDeed?.(i<4?DEEDS[i].long:null);return true};
+  if(W.SW.on)W.quit();if(F.on)stop();P.flip=0;P.charge=0;const{mx,mz,m}=last;went=0;F.burst=false;F.sheath=false;if(!i){cut(0,mx,mz,m);return true}FN[i](mx,mz,m);if(i<4)cd[i]=DEEDS[i].cool;return true};
+/* the scene can be cut short once it has begun. What it does, it does */
+const skip=()=>{if(F.t<1||F.t>T_.cut)return;for(const o of N.list)if(!o.down)struck(o,12,atan2(o.x-N.x,o.z-N.z),2.4);P.x=N.x;P.y=N.y;P.z=N.z;P.a=N.a;wake();I.feathers(P.x,P.y+1,P.z,30,1.3)};
 export const release=i=>{if(i===0)F.down=false};
 /* whatever he is doing ends, gently */
 export const stop=()=>{if(!F.on)return;if(F.on==='night'){wake();return}if(P.act&&!P.turn&&!P.roll&&!P.sit&&!P.climb)P.act=null;F.on=null;F.held=false;if(F.hide)F.hide=P.hide=false;WINGS.W.show=false;for(const q of I.TRAIL)q.on=0;for(const o of prey)o.pull=null;for(const r of W.SW.ropes)if(!W.SW.on&&r.st!=='idle'&&r.st!=='back'){r.st='back';r.t=0}};
 export const reset=()=>{stop();want=F.down=false;DART.length=0;LEFT.t=LEFT.d;for(const g of ghost)g.visible=false;LURE.on=null;I.clearInk();FLOCK.k=0;flock.visible=false;shake=0};
 /* a jump breaks off the end of a blow, but not its beginning. true: the jump is swallowed */
-export const hop=()=>{if(!F.on)return false;if(F.held)return true;if(F.on==='cut'&&P.act.f<COMBO[F.k].at[0])return true;if(F.on==='chain'&&F.st!=='end'&&F.st!=='reap')return true;stop();return false};
+export const hop=()=>{if(!F.on)return false;if(F.on==='night'){skip();return true}if(F.held)return true;if(F.on==='cut'&&P.act.f<COMBO[F.k].at[0])return true;if(F.on==='chain'&&F.st!=='end'&&F.st!=='reap')return true;stop();return false};
 /* true while he moves by these rules but through the ordinary walking code */
 export const steer=(dt,mx,mz,m)=>{last={mx,mz,m};if(P.gr)F.air=0;if(F.back>0){F.back-=dt;P.v=6;ST.mdir=P.a+PI;return true}if(!F.on||F.held)return false;if(P.roll||P.turn||!P.act){F.on=null;WINGS.W.show=false;for(const q of I.TRAIL)q.on=0;return false}
   if(F.on==='cut')cutting(dt,mx,mz,m);else if(F.on==='chain')chaining(dt,m);else if(F.on==='storm')storming(dt,m);else if(F.on==='step'){const f=P.act.f=min(30,P.act.f+dt*34);P.v=0;if(want||F.down&&f>16){stop();cut(0,mx,mz,m)}else if(f>=29.5||m>.3&&f>17)stop()}return true};

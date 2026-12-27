@@ -1,6 +1,7 @@
 @import '@fontsource/lilita-one/latin-400.css';
 @import '@fontsource/baloo-2/latin-700.css';
 @import '@fontsource/baloo-2/latin-800.css';
+@import './deeds.css';
 :root{--ink:#0b0d2e;--night:#16206b;--panel:#26339a;--paper:#fffdf4;--roof:#ff6a1f;--gold:#ffc51f;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom));color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night);color:var(--paper);font:700 15px/1.3 "Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -52,3 +53,22 @@ button:disabled{opacity:.6}
 @media(max-width:720px) and (orientation:landscape){#top button{padding:0 10px}#lat{display:none}}
 @media(max-height:330px){#bJump{width:96px;height:96px;font-size:19px}#bView,#bSit{width:66px;height:66px}#bAble{width:82px;height:82px;font-size:17px}#ring{width:116px;height:116px;margin:-58px}}
 #btns:has(#bAble:not([hidden])){gap:12px}#look:has(~#btns #bAble:not([hidden])) .lbl{display:none}
+
+/* a hero who fights has more buttons: jump and strike under the thumb, the specials round them */
+#btns.fights{display:block;width:272px;height:304px;transform-origin:100% 100%;pointer-events:none}
+#btns.fights>button,#btns.fights .deed{position:absolute;pointer-events:auto}
+#btns.fights #deeds{position:absolute;inset:0}
+#btns.fights #bJump{right:0;bottom:0;width:104px;height:104px;font-size:21px}
+#btns.fights #bAble{right:114px;bottom:0;width:82px;height:82px;font-size:18px}
+#btns.fights #bSit,#btns.fights #bView{width:60px;height:60px;font-size:15px;right:206px}
+#btns.fights #bSit{bottom:0}#btns.fights #bView{bottom:74px}
+.deed[data-i="0"]{width:100px;height:100px;right:2px;bottom:114px}.deed[data-i="0"] span{font-size:14px}
+.deed[data-i="1"]{width:70px;height:70px;right:116px;bottom:86px}
+.deed[data-i="2"]{width:70px;height:70px;right:118px;bottom:159px}
+.deed[data-i="3"]{width:70px;height:70px;right:100px;bottom:229px}
+.deed[data-i="4"]{width:78px;height:78px;right:8px;bottom:217px}
+#look:has(~#btns.fights) .lbl{display:none}
+@media(max-height:380px){#btns.fights{transform:scale(.9)}}
+@media(max-height:330px){#btns.fights{transform:scale(.76)}}
+@media(orientation:portrait){#btns.fights{transform:scale(min(.95,calc((50vw - 24px)/272px)))}}
+@media(orientation:portrait) and (max-width:560px){#btns.fights{transform:scale(.66)}}

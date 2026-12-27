@@ -12,7 +12,7 @@ const QUADS=1500,pos=new Float32Array(QUADS*12),col=new Float32Array(QUADS*16),u
 {const ix=[];for(let i=0;i<QUADS;i++){const a=i*4;ix.push(a,a+1,a+2,a+2,a+1,a+3)}g.setIndex(ix)}
 const at=(n,a,s)=>{const b=new T.BufferAttribute(a,s).setUsage(T.DynamicDrawUsage);g.setAttribute(n,b);return b},pa=at('position',pos,3),ca=at('color',col,4),ua=at('uvk',uvk,4);
 /* uvk: place on the piece, which kind it is, and a number that differs from piece to piece.
-   kinds: 0 stroke of a wet brush, 1 feather, 2 soft glow, 3 plain line with thin ends, 4 moon, 5 spark of a hit, 6 blot */
+   kinds: 0 stroke of a wet brush, 1 feather, 2 soft glow, 3 plain line with thin ends, 4 moon, 5 spark of a hit, 6 blot, 7 burning eye */
 const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:`attribute vec4 color;attribute vec4 uvk;varying vec4 c;varying vec4 q;void main(){c=color;q=uvk;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
 fragmentShader:`varying vec4 c;varying vec4 q;${NOISE}
 void main(){vec2 u=q.xy;float a=c.a,k=q.z;vec3 o=c.rgb;
@@ -28,6 +28,7 @@ void main(){vec2 u=q.xy;float a=c.a,k=q.z;vec3 o=c.rgb;
  else if(k<3.5){a*=(1.-smoothstep(.55,1.,abs(u.y)))*smoothstep(0.,.12,u.x)*smoothstep(1.,.75,u.x);}
  else if(k<4.5){float r=length(u),d=1.-smoothstep(.555,.565,r),m=n2(u*5.+3.)*.6+n2(u*13.)*.4;o=mix(vec3(.30,.42,.85),mix(vec3(.96,.97,.90),vec3(.70,.76,.86),smoothstep(.46,.64,m)),d);a*=max(d,pow(max(0.,1.-r),2.)*.75);}
  else if(k<5.5){float r=length(u),t=atan(u.y,u.x),s=abs(fract(t*1.4324+q.w)-.5)*2.,l=mix(.30,.98,pow(s,2.2)*(.6+.4*h1(vec2(floor(t*1.4324+q.w),q.w))));float i=1.-smoothstep(l-.05,l,r),w=1.-smoothstep(l*.70-.04,l*.70,r);o=mix(vec3(.03,.03,.06),o,w);a*=i;}
+ else if(k>6.5){/* a narrow eye that burns */float x=u.x,h=(1.-x*x)*.62,y=u.y-.12*x*x,i=1.-smoothstep(h-.16,h,abs(y));o=mix(o,vec3(1.),smoothstep(.62,.1,abs(y)/max(h,.01))*.92);a*=i;}
  else{float r=length(u),t=atan(u.y,u.x),l=.55+.40*n2(vec2(t*2.2+q.w*5.,q.w*11.));a*=1.-smoothstep(l-.06,l,r);}
  if(a<.004)discard;gl_FragColor=vec4(o,a);
  #include <colorspace_fragment>
@@ -85,15 +86,16 @@ export const BITS=BIT;
 
 /* ---- glowing eyes, and the moon behind him ---- */
 export const GLOW={eyes:[V(0,0,0),V(0,0,0)],k:0,s:.05,moon:V(0,0,0),mk:0,ms:60};
-const glow=()=>{if(GLOW.mk>.01)faceEye(GLOW.moon,GLOW.ms,INK,4,GLOW.mk);if(GLOW.k>.01)for(const p of GLOW.eyes){faceEye(p,GLOW.s*3.4,TEAL,2,GLOW.k*.55);faceEye(p,GLOW.s,TEAL,2,min(1,GLOW.k*1.6))}};
+const glow=()=>{if(GLOW.mk>.01)faceEye(GLOW.moon,GLOW.ms,INK,4,GLOW.mk);if(GLOW.k>.01){const m=cam.matrixWorld.elements,l=GLOW.eyes;/* which of the two is on the right in the picture decides how they slant */w.copy(l[1]).sub(l[0]);const f=w.x*m[0]+w.y*m[1]+w.z*m[2]>0?-1:1;l.forEach((p,i)=>{/* a little towards the eye of the camera, so that neither hood nor hands cover them */e.copy(cam.position).sub(p);const D=e.length(),b=min(.75,D*.4);v0.copy(p).addScaledVector(e,b/D);const z=GLOW.s*(1-b/D),s=(i?1:-1)*f*-.30,c=cos(s),n=sin(s);faceEye(v0,z*4.6,TEAL,2,GLOW.k*.5);const a=z*1.35,h=z*.8*min(1,GLOW.k);X.set(m[0]*c+m[4]*n,m[1]*c+m[5]*n,m[2]*c+m[6]*n).multiplyScalar(a);Y.set(-m[0]*n+m[4]*c,-m[1]*n+m[5]*c,-m[2]*n+m[6]*c).multiplyScalar(h);piece(v0,X,Y,TEAL,7,min(1,GLOW.k*2))})}};
 
-/* ---- the darkness ---- k: how dark, f: how far the ink has run over the picture from the point c, cut: how far it has been cut open along a slanted line */
-export const DARK={k:0,f:0,cut:0,c:new T.Vector2(.5,.5),line:0,ang:.32};
-const dm=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},f:{value:0},cut:{value:0},c:{value:DARK.c},asp:{value:1},t:{value:0},line:{value:0},ang:{value:.32}},vertexShader:'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
-fragmentShader:`varying vec2 u;uniform float k,f,cut,asp,t,line,ang;uniform vec2 c;${NOISE}
+/* ---- the darkness ---- k: how dark, f: how far the ink has run over the picture from the point c, cut: how far it has been cut open along a slanted line,
+   s: how much light is left round the point p */
+export const DARK={k:0,f:0,cut:0,c:new T.Vector2(.5,.5),line:0,ang:.32,s:0,p:new T.Vector2(.5,.5)};
+const dm=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},f:{value:0},cut:{value:0},c:{value:DARK.c},s:{value:0},p0:{value:DARK.p},asp:{value:1},t:{value:0},line:{value:0},ang:{value:.32}},vertexShader:'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+fragmentShader:`varying vec2 u;uniform float k,f,cut,asp,t,line,ang,s;uniform vec2 c,p0;${NOISE}
 void main(){vec2 p=(u-c)*vec2(asp,1.);float r=length(p),q=atan(p.y,p.x),tongue=n2(vec2(q*3.2,r*1.5-t*.35))*.55+n2(vec2(q*9.,r*4.-t*.8))*.25;
  float in_=smoothstep(-.02,.02,f*2.9-r-tongue*(.25+r*.6)),wash=n2(p*3.+t*.06)*.6+n2(p*9.-t*.05)*.4;
- vec3 o=mix(vec3(.006,.007,.018),vec3(.020,.026,.075),wash*smoothstep(1.,.75,k)+.25*(1.-smoothstep(0.,.9,length(u-.5))));float a=in_*k;
+ vec3 o=mix(vec3(.006,.007,.018),vec3(.020,.026,.075),wash*smoothstep(1.,.75,k)+.25*(1.-smoothstep(0.,.9,length(u-.5))));vec2 z=(u-p0)*vec2(asp,1.);float a=in_*k*(1.-s*exp(-dot(z,z)*5.));
  vec2 m=(u-.5)*vec2(asp,1.);float d=dot(m,vec2(-sin(ang),cos(ang))),l=dot(m,vec2(cos(ang),sin(ang))),j=(n2(vec2(l*9.,3.))-.5)*.05*smoothstep(0.,.1,cut);
  float open=1.-smoothstep(cut*1.5-.012,cut*1.5,abs(d)+j-step(cut,.0001));a*=1.-open*step(.0001,cut);
  float li=line*(1.-smoothstep(.0,.004+.020*line,abs(abs(d)-cut*1.5)))*smoothstep(1.,.0,abs(l)*.62);o=mix(o,vec3(.93,1.,1.),li);a=max(a,li);
@@ -103,9 +105,9 @@ void main(){vec2 p=(u-c)*vec2(asp,1.);float r=length(p),q=atan(p.y,p.x),tongue=n
 const dark=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)),dm);dark.frustumCulled=false;dark.renderOrder=40;dark.visible=false;
 
 export const inkParts=[mesh,dark];
-export const clearInk=()=>{for(const b of BIT)b.t=b.d;for(const t of TRAIL){t.on=0;for(const o of t.l)o.s=0}ARCS.length=0;GLOW.k=GLOW.mk=0;Object.assign(DARK,{k:0,f:0,cut:0,line:0});mesh.visible=dark.visible=false};
+export const clearInk=()=>{for(const b of BIT)b.t=b.d;for(const t of TRAIL){t.on=0;for(const o of t.l)o.s=0}ARCS.length=0;GLOW.k=GLOW.mk=0;Object.assign(DARK,{k:0,f:0,cut:0,line:0,s:0});mesh.visible=dark.visible=false};
 export const moveInk=dt=>{n=0;cam.updateMatrixWorld();glow();trails(dt);arcs(dt);if(alive)bits(dt);mesh.visible=n>0;if(n){g.setDrawRange(0,n*6);for(const[a,s]of[[pa,12],[ca,16],[ua,16]]){a.clearUpdateRanges();a.addUpdateRange(0,n*s);a.needsUpdate=true}}
-  dark.visible=DARK.k>.003||DARK.line>.003;if(dark.visible){const u=dm.uniforms;u.k.value=DARK.k;u.f.value=DARK.f;u.cut.value=DARK.cut;u.line.value=DARK.line;u.ang.value=DARK.ang;u.asp.value=cam.aspect;u.t.value+=dt}};
+  dark.visible=DARK.k>.003||DARK.line>.003;if(dark.visible){const u=dm.uniforms;u.k.value=DARK.k;u.s.value=DARK.s;u.f.value=DARK.f;u.cut.value=DARK.cut;u.line.value=DARK.line;u.ang.value=DARK.ang;u.asp.value=cam.aspect;u.t.value+=dt}};
 /* the shaders are made ready beforehand, so that the first stroke does not make the picture stutter */
 export const warm=(...more)=>{const l=[mesh,dark,...more],was=l.map(m=>m.visible);for(const m of l)m.visible=true;const s=new T.Scene();s.fog=SCENE.fog;const back=l.map(m=>m.parent);s.add(...l);try{R.compile(s,cam)}catch(e){}l.forEach((m,i)=>{m.visible=was[i];back[i]?back[i].add(m):m.removeFromParent()})};
 keep(mesh,dark);

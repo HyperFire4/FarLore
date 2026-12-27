@@ -1,0 +1,23 @@
+/* The buttons for what a hero can do in a fight. The game page and the phone use the same ones: a drawn sign, a name,
+   a shade that runs out while a special is resting, and for the great one a glow that fills up */
+const SIGN={
+  blades:'<path d="M4 3c7 2 13 8 16 17-9-2-15-8-16-17Z"/><path d="M20 3c-3 1-5 2-7 4l3 3c2-2 3-4 4-7ZM4 20c1-3 2-5 4-7l3 3c-2 2-4 3-7 4Z"/>',
+  chain:'<path d="M12 10v5a4 4 0 1 1-8 0l-2 2v-5h5l-2 2a1.6 1.6 0 0 0 4 1v-5Z"/><path d="M9 7a3.5 3.5 0 0 1 6-2l5-3 2 3-5 3a3.5 3.5 0 0 1-8-1Zm3.6-1.2a1.2 1.2 0 1 0 .1 0Z"/>',
+  step:'<path d="M15 2.5a3 3 0 1 1-.1 0ZM11 9h7l2 6h-2l-1 7h-2l-.5-6L13 22h-2l1-8Z"/><path opacity=".5" d="M7 4.5a2.6 2.6 0 1 1-.1 0ZM4 10h5l-1 5 1 7H7l-1-5-1 5H3l1-7H2Z"/>',
+  storm:'<path d="M12 2c3 4 3 9 0 15-3-6-3-11 0-15Zm-1 15h2v5h-2Z"/><path d="M3 6c4 2 6 5 7 11-5-2-7-6-7-11ZM21 6c0 5-2 9-7 11 1-6 3-9 7-11Z"/>',
+  night:'<path d="M12 7c1-2 2-3 4-3l2 1.6-2 .7c3 .2 5 2 7 6-2-1-3-1-4-.6l1 3c-2-1-3-1-4-.5L14 17l1 4-3-2-3 2 1-4-2-2.8c-1-.5-2-.5-4 .5l1-3c-1-.4-2-.4-4 .6 2-4 5-6 9-6Z"/>',
+  bow:'<path d="M6 2c9 1 13 9 10 20l-2-.5C16 12 13 6 5 4Z"/><path d="M5.5 4l9 17-.8.5L4.5 4.5ZM2 20l8-7 1.5 1.5L4 22Z"/><path d="m20 4-6 2 4 4Z"/>'};
+const NS='http://www.w3.org/2000/svg';
+/* box: where they go. hit(i,on) is told when one goes down and up, turn(dx,dy) when the thumb moves on it: one can look round while striking */
+export const makeDeeds=(box,{keys=[],hit,turn})=>{let was='',list=[],end=[],full=[],shown=0;const el=[];
+  const set=l=>{const k=JSON.stringify(l??[]);if(k===was)return;was=k;list=l??[];el.length=0;end=list.map(()=>0);full=list.map(()=>1);box.hidden=!list.length;
+    box.replaceChildren(...list.map((d,i)=>{const b=document.createElement('button'),s=document.createElementNS(NS,'svg'),n=document.createElement('span'),k=document.createElement('kbd');b.type='button';b.tabIndex=-1;b.className='deed '+(i===4?'great':i?'':'first');b.dataset.i=i;b.setAttribute('aria-label',String(d.long??d.name));
+      s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=SIGN[d.id]??'<circle cx="12" cy="12" r="6"/>';n.textContent=String(d.name).slice(0,12);k.textContent=keys[i]??'';b.append(s,n,k);
+      let x=0,y=0,id=null;b.onpointerdown=e=>{e.preventDefault();if(id!==null||e.button>0)return;id=e.pointerId;x=e.clientX;y=e.clientY;try{b.setPointerCapture(id)}catch(_){}b.classList.add('down');hit(i,true)};
+      b.onpointermove=e=>{if(e.pointerId!==id)return;turn?.(e.clientX-x,e.clientY-y);x=e.clientX;y=e.clientY};b.onpointerup=b.onpointercancel=e=>{if(e.pointerId!==id)return;id=null;b.classList.remove('down');hit(i,false)};b.oncontextmenu=e=>e.preventDefault();
+      el.push(b);return b}))};
+  const draw=()=>{const now=performance.now();el.forEach((b,i)=>{if(!i||i===4)return;const left=Math.max(0,end[i]-now),p=left/((list[i].cool||1)*1000),rest=left>0;b.style.setProperty('--rest',Math.min(1,p).toFixed(3));if(rest!==b.classList.contains('rest')){b.classList.toggle('rest',rest);if(!rest){b.classList.remove('ready');void b.offsetWidth;b.classList.add('ready')}}})};
+  /* s: {cool:[seconds left of each special], power: 0 to 1, able} */
+  const state=s=>{if(!s||!el.length)return;const now=performance.now();s.cool?.forEach((c,i)=>{const t=+c>0?now+c*1000:0;if(Math.abs(t-end[i+1])>180)end[i+1]=t});const g=el[4],p=Math.max(0,Math.min(1,+s.power||0));if(g){g.style.setProperty('--full',p.toFixed(3));g.classList.toggle('charged',p>=1)}const off=!s.able;if(off!==!!shown){shown=off;box.classList.toggle('off',off)}draw()};
+  const no=i=>{const b=el[i];if(!b)return;b.classList.remove('no');void b.offsetWidth;b.classList.add('no')};
+  return{set,state,no}};

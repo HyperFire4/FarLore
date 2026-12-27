@@ -34,6 +34,9 @@ Use the main address (`farlore.vercel.app`) for the phone controller. Vercel's l
 | First person | V | View | Y |
 | Swim in the open sea | Look where you want to go, Space up, E down | Jump up, Dive down | A up, B down |
 | Time of day | T | Time | X |
+| Strike (Assassin) | Q or a click, hold Q to go on | Blades | RT |
+| Specials (Assassin) | 1, 2, 3 | Chain, Shadow, Feathers | Hold LB, press X, Y, B |
+| Night of a Thousand Ravens (Assassin) | R when it glows, Space skips the scene | Ravens | Hold LB, press A |
 | Walk slowly | C | Push gently | Push gently |
 | Menu | Esc | Menu | Start |
 
@@ -64,6 +67,11 @@ Optional: for faster direct links on strict networks, add TURN details as enviro
 | `src/world/hero.js`, `animation.js` | The main character |
 | `src/world/walk.js` | Walking, swimming, gliding and the camera |
 | `src/world/moves.js` | Holding an edge, climbing out of water, sitting |
+| `src/deeds.js`, `src/deeds.css` | The fight buttons, on the game page and on the phone. A hero with `kit.fight` gets one for each entry in `DEEDS` |
+| `src/heroes/assassin-fight.js` | The assassin's five abilities, and the film of the great one |
+| `src/fight/ink.js`, `ravens.js` | Ink strokes, feathers, sparks, darkness and ravens |
+| `src/world/yard.js` | The training yard: everything that can be hit is in `FOES` |
+| `public/assassin-fight.json` | His fighting moves: `tools/animation/poses.mjs` keys them, then `tools/animation/fight.mjs` lays Mixamo cuts over some |
 | `public/hero-anim.json` | All the character's motion, converted from Mixamo by `tools/animation` |
 
 ## Credits
