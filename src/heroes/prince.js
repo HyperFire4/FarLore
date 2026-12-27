@@ -1,4 +1,4 @@
-/* The Flame Prince: an archer with a bow of living fire, who flies on jets of flame. This file is only downloaded when he is played */
+/* The Flame Prince: an archer with a bow of living fire, whose cape turns into burning wings when he flies. This file is only downloaded when he is played */
 import {ST,P} from '../world/state.js';
 import {S as SCENE} from '../world/ink.js';
 import {now,max,min,calm,sin,cos,V} from '../world/palette.js';
@@ -7,7 +7,7 @@ import {HS,bi,BP,BQ} from '../world/hero.js';
 import {MP,MQ,addClips} from '../world/animation.js';
 import {dress,CROWN} from './prince-body.js';
 import {capeParts,makeCape,moveCape,resetCape,hem,FIRE} from './cape.js';
-import * as J from './jet.js';
+import * as J from './firewings.js';
 import * as X from './bow.js';
 import {spark,last,tuft,spot,dark,WARM,HOT} from './flame.js';
 
@@ -20,13 +20,13 @@ const kit={
   moves:{},low:()=>0,zoom:X.zoom,get reach(){return 110},
   fight:X,get strafe(){return X.strafe()},view:X.view,move:X.steer,pose:dt=>{J.pose(dt);X.pose(dt)},
   /* the button that sits down puts the bow away first */stow:X.stow,armed:X.armed,
-  /* the right mouse button, F and RB draw the bow too: with the left button one only looks round */press:()=>X.press(0),release:()=>X.release(0),hop:()=>false,quit(){},reset(){X.reset();resetCape();J.resetJets()},
-  /* what carries him in the air, in the place of wings */wings:J,
+  /* the right mouse button, F and RB draw the bow too: with the left button one only looks round */press:()=>X.press(0),release:()=>X.release(0),hop:()=>false,quit(){},reset(){X.reset();resetCape();J.resetWings()},
+  wings:J,
   after(dt,air){
-    J.move(dt,air);moveCape(dt,P.gl);dark.value=now.night;X.after(dt);J.draw(dt);crown();
+    J.move(dt,air);moveCape(dt,J.W);dark.value=now.night;X.after(dt);J.draw(dt);crown();
     /* sparks come off the hem of the cape */
     if(!calm&&!P.hide&&!ST.FPV&&Math.random()<dt*(3+26*FIRE.value)){hem(Math.random(),h);spark(h.x,h.y,h.z,(Math.random()-.5)*2,.8+Math.random()*2,(Math.random()-.5)*2,{d:.5+Math.random()*.5,c:Math.random()<.4?HOT:WARM})}
     last(dt);heat+=(max(X.glow(),.75*min(1,J.W.o))-heat)*(1-Math.exp(-dt*9));look.light(min(1,heat),now.night);look.eyes(ST.FPV)},
-  on(){const l=things();keep(...l);SCENE.add(...l);resetCape();J.resetJets()},off(){X.reset();J.resetJets();for(const m of things())m.removeFromParent()},
+  on(){const l=things();keep(...l);SCENE.add(...l);resetCape();J.resetWings()},off(){X.reset();J.resetWings();for(const m of things())m.removeFromParent()},
 };
-export const make=async()=>{addClips((await(await fetch(import.meta.env.BASE_URL+'archer-anim.json')).json()).clips);look=dress();makeCape();J.setRest(BP);J.make();X.make();return{...look,kit}};
+export const make=async()=>{addClips((await(await fetch(import.meta.env.BASE_URL+'archer-anim.json')).json()).clips);look=dress();makeCape();J.make();X.make();return{...look,kit}};
