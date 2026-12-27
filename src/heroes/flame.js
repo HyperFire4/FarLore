@@ -12,7 +12,8 @@ const time={value:0};export const tickFire=()=>{time.value=calm?1:ST.time};
    2 carved gold that glows and turns to fire towards the ends, 3 the dark outline of gold, 4 leather round the grip
    uBend: how far the bow is drawn. uForm: how much of it is there, from the middle outwards. uUp: how long the thing is, 0 where it is always whole */
 export const dark={value:0};
-export const flameM=o=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{t:time,uNight:dark,uBend:{value:0},uForm:{value:1},uUp:{value:0},uHeat:{value:0},...o},
+/* o.lit: every side of the shape takes the light, so that it looks solid */
+export const flameM=({wave='.9',lit,...o}={})=>new T.ShaderMaterial({side:T.DoubleSide,defines:lit?{LIT:1}:{},uniforms:{t:time,uNight:dark,uBend:{value:0},uForm:{value:1},uUp:{value:0},uHeat:{value:0},...o},
 vertexShader:`attribute vec4 q;uniform float t,uBend,uUp,uForm;varying vec4 f;varying float up;varying vec3 vp;varying vec3 vw;
 void main(){vec3 p=position;f=q;
  #ifdef USE_INSTANCING
@@ -24,7 +25,7 @@ void main(){vec3 p=position;f=q;
  #ifdef USE_INSTANCING
   W=instanceMatrix*W;
  #endif
- W=modelMatrix*W;vw=W.xyz;W=viewMatrix*W;vp=W.xyz;gl_Position=projectionMatrix*W;}`.replace('WAVE',o?.wave??'.9'),
+ W=modelMatrix*W;vw=W.xyz;W=viewMatrix*W;vp=W.xyz;gl_Position=projectionMatrix*W;}`.replace('WAVE',wave),
 fragmentShader:`uniform float t,uUp,uForm,uHeat,uNight;varying vec4 f;varying float up;varying vec3 vp;varying vec3 vw;${NOISE}
 void main(){float x=f.x,y=abs(f.y),n=n2(vec2(x*6.-t*4.2,f.y*2.4+f.z*7.)),n1=n2(vec2(x*15.-t*7.,f.y*5.+f.z*3.));vec3 c;
  if(uUp>0.){float e=uForm*1.35-up-.28*n;if(e<0.)discard;if(e<.03&&uForm<.99){gl_FragColor=vec4(1.,.72,.22,1.);
@@ -41,7 +42,11 @@ void main(){float x=f.x,y=abs(f.y),n=n2(vec2(x*6.-t*4.2,f.y*2.4+f.z*7.)),n1=n2(v
  else{float w=mix(.42,1.,smoothstep(0.,.22,x))*(1.-pow(x,2.4));/* licks run up the edge and tear off at the tip */
   float e=w-y-(.10+.42*x)*n*(.55+.45*n1);if(e<0.)discard;
   float k=e*1.15+(1.-x)*.50+uHeat*.22;
-  c=e<.055?vec3(.48,.045,.012):k>.96?vec3(1.,.95,.60):k>.66?vec3(1.,.70,.13):k>.38?vec3(1.,.40,.03):vec3(.94,.17,.015);}
+  c=e<.055?vec3(.48,.045,.012):k>.96?vec3(1.,.95,.60):k>.66?vec3(1.,.70,.13):k>.38?vec3(1.,.40,.03):vec3(.94,.17,.015);
+  #ifdef LIT
+  vec3 N=normalize(cross(dFdx(vw),dFdy(vw)));if(dot(N,cameraPosition-vw)<0.)N=-N;if(dot(N,normalize(vec3(.45,.78,.35)))<.42)c*=vec3(.90,.66,.50);if(y<.07&&x<.8)c=vec3(1.,.93,.55);
+  #endif
+ }
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`});

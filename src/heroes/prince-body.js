@@ -100,12 +100,12 @@ const HAIR=['#1d1717','#2a2020','#130f10','#3d2c28'],FIRE=['#e2601a','#f08a2a'];
 let D;const recolour=(s0,a,b,c)=>{/* the ends of his hair glow like embers */const L1=a.distanceTo(b),L=L1+b.distanceTo(c),C0=new T.Color('#7c2410'),C1=new T.Color(FIRE[0]),C2=new T.Color(FIRE[1]),k=new T.Color();for(let i=s0;i<D.p.length/3;i++){const p=V(D.p[i*3],D.p[i*3+1],D.p[i*3+2]),t=1-p.distanceTo(c)/L;if(p.distanceTo(a)<L1*.9||t<.70)continue;k.setRGB(D.c[i*3],D.c[i*3+1],D.c[i*3+2]);if(t<.80)k.lerp(C0,(t-.70)/.10);else if(t<.90)k.copy(C0).lerp(C1,(t-.80)/.10);else k.copy(C1).lerp(C2,(t-.90)/.10);D.c[i*3]=k.r;D.c[i*3+1]=k.g;D.c[i*3+2]=k.b}};
 /* how his head differs from the first hero's: a smaller and longer one for a grown man, narrower towards the chin */
 const PV=[0,155.5,-2.6],shrink=p=>{const k=ss(153,160,p.y),t=(v,i,s)=>PV[i]+(v-PV[i])*mix(1,s,k);return p.set(t(p.x,0,.875),t(p.y,1,.93),t(p.z,2,.9))};
-/* his face, modelled: rings of height, half width, half depth, how far forward, and on their front brow, sockets, nose, cheekbones, lips and chin */
+/* his face, modelled: rings of height, half width, half depth, how far forward, and on their front brow, sockets, nose, cheekbones and chin */
 const SKULL=[[157.5,.6,.8,6],[158,2.7,2.3,5.5],[159,4.4,4.4,3.9],[160.6,5.9,6.5,2.3],[162.4,6.95,8.1,.9],[164.6,7.5,9.2,0],[167,7.9,9.9,-.6],[169.6,8.2,10.4,-1],[172.4,8.6,10.8,-1.4],[175.4,8.8,11,-1.7],[178.6,8.5,10.5,-1.8],[181.8,7.1,8.8,-1.9],[184.2,4.5,5.6,-2],[185.2,.3,.4,-2]];
 const NOSE=[[172.4,0,1],[171.4,.35,.85],[170,.75,.8],[168.2,1.3,.9],[166.6,1.95,1.1],[165.8,2.2,1.3],[165.2,1.95,1.35],[164.7,.7,1.2],[164.3,0,1]],bump=(x,y,a,b,w,h)=>Math.exp(-(((x-a)/w)**2)-(((y-b)/h)**2));
 const front=(x,y)=>{x=abs(x);let i=0;while(i<NOSE.length-2&&NOSE[i+1][0]>y)i++;const p=NOSE[i],q=NOSE[i+1],t=max(0,min(1,(p[0]-y)/(p[0]-q[0]))),h=mix(p[1],q[1],t),w=mix(p[2],q[2],t);
  return h*max(0,1-(x/(1.75*w))**2)**1.4+.55*bump(x,y,1.2,165.3,.55,.55)+.6*bump(x,y,2.8,171.9,2.8,.75)-.95*bump(x,y,3.7,170,1.9,1.05)+.4*bump(x,y,3.9,169.8,1.3,.75)+.35*bump(x,y,5.4,167.2,1.8,1.2)-.3*bump(x,y,5.2,163.6,1.7,1.5)
-  +.35*bump(x,y,0,162.3,2.6,1.5)+.22*bump(x,y,0,162.75,1.7,.38)+.3*bump(x,y,0,161.5,1.5,.45)-.2*bump(x,y,0,162.12,2.2,.18)-.35*bump(x,y,0,160.6,1.6,.5)+.8*bump(x,y,0,159,2.1,1)};
+  +.35*bump(x,y,0,162.3,2.6,1.5)-.12*bump(x,y,0,160.6,1.6,.6)+.8*bump(x,y,0,159,2.1,1)};
 /* face, ears and neck are one skin. pic: where on the painted face a point lies, or on a patch of plain or shaded skin beside it */
 const faceG=()=>{const N=21,A=[];for(let i=-N;i<=N;i++)A.push(Math.sign(i)*(abs(i)/N)**1.45*PI*.5);for(let i=1;i<11;i++)A.push(PI*.5+i/11*PI);
  const v=[],n=[],uv=[],ix=[],si=[],sw=[],put=(g,pic,w)=>{const b=v.length/3,p=g.attributes.position,m=g.attributes.normal;for(let i=0;i<p.count;i++){v.push(p.getX(i),p.getY(i),p.getZ(i));n.push(m.getX(i),m.getY(i),m.getZ(i));uv.push(...pic(p.getX(i),p.getY(i),p.getZ(i)));const l=w(p.getX(i),p.getY(i));for(let k=0;k<4;k++){si.push(l[k]?bi(l[k][0]):0);sw.push(l[k]?l[k][1]:0)}}for(const i of g.index.array)ix.push(b+i)};
@@ -154,11 +154,11 @@ const face=shut=>{const c=document.createElement('canvas');c.width=640;c.height=
  const lines=col=>{for(const s of[-1,1]){const l=(p,w)=>P(p.map(q=>q.map((v,i)=>i%2?v:v*s)),0,col,w);l([[1.7,173.7],[2.6,174.2,3.1,176]],6);l([[2.5,173.5],[3.9,173.9,4.4,175.6]],5);l([[7.6,170.6],[7.9,168.2,6.2,167.5],[5.2,167.1,4.9,166.5]],6);l([[7.9,168.4],[7.3,166.8,6.3,166.4],[5.9,166.1,5.9,165.2]],5);l([[7.7,165.6],[6.6,164.8,6.7,163.2]],5)}P([[0,176.4],[.5,175],[0,173],[-.5,175],[0,176.4]],0,col,6)};
  if(GLOW){lines('#ff9a28');for(const s of[-1,1]){x.save();lid(s);x.clip();iris(s,[[25,'#c8620a'],[18,'#ffc23c']]);x.restore()}}
  else{const D='#dfa27e',D2='#eebb98',D3='#c98764';x.fillStyle='#e0a684';x.fillRect(622,0,18,960);
- /* shade in clean, quiet shapes: under the hair, in the sockets, down one side of the nose, below nose, lip and chin */
+ /* shade in clean, quiet shapes: under the hair, in the sockets, down one side of the nose, below the nose */
  P([[-9,180],[-9,174],[-6.4,174.6,-4.6,176.2],[-2,177.6,0,176.9],[2,177.6,4.6,176.2],[6.4,174.6,9,174],[9,180]],D2);
  for(const s of[-1,1]){P([[s*1.05,171.2],[s*2.4,171.4,s*4,171.35],[s*2.8,170.9,s*2.1,169.6],[s*1.5,169.6,s*1.05,171.2]],D2);P([[s*8.6,165],[s*7.2,163.4,s*5.3,160.6],[s*6.4,159.6,s*8.6,160]],D2)}
  P([[1.0,170.6],[1.25,168.4,1.5,166.4],[2,165.6,1.7,164.9],[1.1,165.2,.75,165.9],[.75,168.4,1.0,170.6]],D2);
- P([[-1.5,164.8],[0,163.9,1.6,164.8],[.8,164.7,0,164.5],[-.8,164.7,-1.5,164.8]],D);P([[-1.35,160.9],[0,160.55,1.35,160.9],[0,160.0,-1.35,160.9]],D);lines('#efac4a');
+ P([[-1.5,164.8],[0,163.9,1.6,164.8],[.8,164.7,0,164.5],[-.8,164.7,-1.5,164.8]],D);lines('#efac4a');
  for(const s of[-1,1]){const e=(a,b)=>[s*a,b],E=(a,b,c,d)=>[s*a,b,s*c,d];
   if(shut)P([e(2.25,169.35),E(4,168.8,6.05,169.6)],0,INK,10);else{x.save();lid(s);x.clip();iris(s,[[26,'#4f2408'],[23,'#d08416'],[16,'#ffcb48'],[8,'#1f0d05']]);x.fillStyle='#4a1c1055';x.fillRect(X(-9),Y(171),600,20);x.fillStyle='#fff';x.beginPath();x.arc(X(s*3.95-.26),Y(170.12),4.5,0,7);x.fill();x.restore();
    /* the upper lashes, thicker outwards */P([e(2.05,169.2),E(2.85,170.5,4.1,170.75),E(5.4,170.85,6.5,170.35),E(6.2,169.95,5.95,169.9),E(5.2,170.36,4.1,170.38),E(3,170.2,2.05,169.2)],INK,INK,3);P([e(3.2,168.95),E(4.4,168.85,5.7,169.55)],0,'#8f5a40',4);P([e(2.9,170.95),E(4.2,171.35,6,170.95)],0,D3,3.5)}
@@ -166,7 +166,7 @@ const face=shut=>{const c=document.createElement('canvas');c.width=640;c.height=
   P([e(1.2,170.9),E(1.0,171.7,1.45,172.05),E(3.8,172.75,5.7,173.1),E(6.9,172.8,7.6,171.6),E(6.4,172.15,5.5,172.05),E(3.2,171.6,1.2,170.9)],INK,INK,5)}
  /* nose and mouth: calm and closed */
  P([[-1.35,165],[-1,164.6,-.5,164.75]],0,'#8a4c36',5);P([[1.35,165],[1,164.6,.5,164.75]],0,'#8a4c36',5);
- P([[-2.4,162.1],[-1,162.75,-.4,162.95],[0,162.75,.4,162.95],[1,162.75,2.4,162.1],[0,162.0,-2.4,162.1]],'#cf8f74');P([[-2.1,162.0],[0,161.9,2.1,162.0],[1.2,161.25,0,161.2],[-1.2,161.25,-2.1,162.0]],'#dca083');P([[-2.7,162.0],[-1.2,162.2,0,162.05],[1.2,162.2,2.7,162.0]],0,'#6e3226',6)}
+ /* one line for his lips and a short one below, as the Wind Rider has */P([[-2.4,162.3],[-.4,161.55,1.5,162.1],[2.1,162.35,2.6,162.95]],0,'#7a3324',8);P([[-.8,160.75],[.2,160.5,1.1,160.75]],0,'#c98764',6)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
 
 /* ---- all of it as skinned meshes ---- */
