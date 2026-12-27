@@ -15,6 +15,7 @@ const makeWings=()=>{const l=F.makeWings(look.paint),g=shape([[lick([V(0,0,0),V(
 const gone={visible:false,setMatrixAt(){},instanceMatrix:{}};let fan;
 const h=V(0,0,0);
 const kit={
+  /* taller than the others */size:1.07,
   moves:{},low:()=>0,zoom:X.zoom,get reach(){return 110},
   fight:X,get strafe(){return X.strafe()},view:X.view,move:X.steer,pose:X.pose,
   /* the right mouse button, F and RB draw the bow too: with the left button one only looks round */press:()=>X.press(0),release:()=>X.release(0),hop:()=>false,quit(){},reset(){X.reset();resetCape();F.resetWings()},
@@ -23,7 +24,7 @@ const kit={
     F.moveWings(fan,dt,air);const f=wings[0],o=max(F.W.o[0],F.W.o[2]);f.count=34*2;f.visible=o>.04&&!P.hide;f.material.uniforms.uHeat.value=.25+.5*F.W.dive;
     moveCape(dt,P.gl);X.after(dt);
     /* sparks run up the hem while it burns, and trail from the wings */
-    if(!calm&&!P.hide){if(FIRE.k>.02&&FIRE.k<.98&&!ST.FPV)for(let i=0;i<3;i++){hem(Math.random()*8|0,h);spark(h.x,h.y,h.z,(Math.random()-.5)*2,.8+Math.random()*2,(Math.random()-.5)*2,{d:.5+Math.random()*.5})}
+    if(!calm&&!P.hide){if(!ST.FPV&&Math.random()<dt*(3+26*FIRE.value)){hem(Math.random(),h);spark(h.x,h.y,h.z,(Math.random()-.5)*2,.8+Math.random()*2,(Math.random()-.5)*2,{d:.5+Math.random()*.5})}
       if(P.gl&&o>.6)for(const t of F.TIP)if(Math.random()<dt*34)spark(t.x,t.y,t.z,(Math.random()-.5)*1.4,(Math.random()-.5)*1.4,(Math.random()-.5)*1.4,{d:.7+Math.random()*.7,s:.02,c:Math.random()<.4?HOT:WARM})}
     if(o>.3&&!ST.FPV&&!P.hide)spot(h.set(P.x,P.y+1.2,P.z),2.6,WARM,0,.16*min(1,o));
     last(dt);heat+=(max(X.glow(),.75*min(1,o))-heat)*(1-Math.exp(-dt*9));look.light(min(1,heat),now.night);look.eyes(ST.FPV)},

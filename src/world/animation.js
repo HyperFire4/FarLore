@@ -86,8 +86,8 @@ const blend=dt=>{const S=AS,y=1.386/S.hl,h=max(dt,1e-3);hT.set(...hp);
 const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,ap:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,gz:0,dash:0,low:0,chg:0,sw:0,wall:0,wh:95,fy:[0,0],tilt:[0,0],tilt2:0,wing:0,loose:0,gather:0,pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
 const go=(st,f=0,hl=.1,o)=>{Object.assign(AS,{st,f,hl,jolt:1},o)};
 /* another character takes his place */
-export const restart=()=>{if(AS.st!=='move')go('move',0,.2);AS.low=AS.dash=AS.sw=AS.wall=0};
-const WS=CLIP.walk.speed*HS,RS=CLIP.run.speed*HS,QS=CLIP.sprint.speed*HS,SS=CLIP.swim.speed*HS,wrap=a=>atan2(sin(a),cos(a));
+export const restart=()=>{if(AS.st!=='move')go('move',0,.2);AS.low=AS.dash=AS.sw=AS.wall=0;pace()};
+let WS,RS,SS;const pace=()=>{WS=CLIP.walk.speed*HS;RS=CLIP.run.speed*HS;SS=CLIP.swim.speed*HS};pace();const wrap=a=>atan2(sin(a),cos(a));
 /* c: move is how fast he wants to go, air is the time until he touches down, floor(x,z) is the height of the ground */
 const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.FPV&&WHO.kit?{...WHO.kit.moves,sprint:null,land:null}:WHO.kit?.moves),e=(k,t,r)=>S[k]+=(t-S[k])*(1-Math.exp(-dt*r));let f=S.f;S.pv=S.v;e('v',sp,22);const v=S.v;/* once his feet are down he is quick to stand upright */e('gl',P.gl?1:0,P.gr?14:7);
  const air=!P.gr&&!P.act&&!P.edge,fr=dt*30;

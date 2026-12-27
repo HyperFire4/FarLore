@@ -17,7 +17,9 @@ ST.turnV=0;const GL=joint(hero,0,2.12,.35);part(GL,()=>{for(const s of[-1,1]){co
 
 /* =============== MAIN CHARACTER ===============
    Built in code on the Mixamo skeleton (centimetres, T-pose), so any Mixamo clip can drive him. */
-const AN=await(await fetch(import.meta.env.BASE_URL+'hero-anim.json')).json(),HS=.0105;
+const AN=await(await fetch(import.meta.env.BASE_URL+'hero-anim.json')).json();
+/* metres in the world for one centimetre of the skeleton. A taller hero has a larger one */
+let HS=.0105;export const setSize=(k=1)=>{HS=.0105*k;rigG.scale.setScalar(HS)};
 const BN=AN.bones.map(b=>b.n),bi=n=>BN.indexOf(n),BP=[],BQ=[];               /* bind pose: world position and rotation */
 AN.bones.forEach((b,i)=>{const q=new T.Quaternion(...b.q),t=V(...b.t);if(b.p>=0){t.applyQuaternion(BQ[b.p]).add(BP[b.p]);q.premultiply(BQ[b.p])}BP.push(t);BQ.push(q)});
 const PAR=AN.bones.map(b=>b.p),NM=BN.length;
