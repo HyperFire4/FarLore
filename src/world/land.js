@@ -6,7 +6,7 @@ import {fillWild,wildH,wildWater,trail} from './wild.js';
 const CZ=-440,YC=26,PZ=-128;                       /* citadel, its ground level, market square */
 /* three great trees. dir: which way the ramps wind. a0,a1: where the lower and upper ramps start. ba: which way the door faces */
 const TREES=[
- {k:'C',name:'Tree citadel',x:0,z:CZ,y:YC,dir:1,a0:1.99,a1:.9,ba:PI/2,falls:[[1.2,7,44],[2.85,6,44],[1.95,5,84]],wd:'#a8683c',roofs:['#ff6a1f','#1fa7a8'],leaf:['#2f9a3e','#46b03a','#1f8a48'],dome:'#1fa7a8'},
+ {k:'C',name:'Tree citadel',x:0,z:CZ,y:YC,dir:1,a0:1.99,a1:1.02,ba:PI/2,falls:[[1.35,7,44],[2.85,6,44],[1.95,5,84]],wd:'#a8683c',roofs:['#ff6a1f','#1fa7a8'],leaf:['#2f9a3e','#46b03a','#1f8a48'],dome:'#1fa7a8'},
  {k:'L',name:'Lantern tree',x:-230,z:-250,y:16,dir:1,a0:.35,a1:.5,ba:0,falls:[[1.2,7,44],[2.4,6,44],[5.1,5,84]],wd:'#7a5674',roofs:['#8a4fd0','#2f6fe0'],leaf:['#157a78','#1f9a8a','#2b6fa0'],dome:'#ffbf2f'},
  {k:'B',name:'Blossom tree',x:230,z:-250,y:16,dir:-1,a0:PI-.35,a1:PI-.5,ba:PI,falls:[[PI-1.2,7,44],[PI-2.4,6,44],[PI-5.1,5,84]],wd:'#b98a72',roofs:['#e8436a','#ffbf2f'],leaf:['#ff8fb8','#ffb3cf','#f56a9c'],dome:'#e8436a'}];
 const SW=[4.3,4],FH=[45,85],FR=45.2,TAU=PI*2,mod=a=>((a%TAU)+TAU)%TAU,adiff=(a,b)=>atan2(sin(a-b),cos(a-b)),R0=45.4,R1=51;

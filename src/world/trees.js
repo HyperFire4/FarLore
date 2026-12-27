@@ -31,7 +31,9 @@ at(t.x,t.y,t.z,0,()=>{const wd=t.wd,limbs=[];
   block(t.x,t.z,33.5)},2500);const hold=grip();
  for(const f of[0,1])chunk(()=>{const h=FH[f]-1,r=44,n=9-f;put(lathe([[24,h-13],[r-4,h-4],[r,h-2],[r+1.2,h],[r+1.2,h+1],[24,h+1]],40),t.k==='L'?'#cfc4e0':'#f2dcae',2);
   for(let i=0;i<n;i++){const a=i/n*TAU+(f?.3:.16),q=r-10,X=cos(a)*q,Z=sin(a)*q,c=pick([...t.roofs,...RC]);if(i%2)pavilion(X,h+1.4,Z,1.2,c,{walls:t.k==='B'?'#ffd9e2':'#f7d08c'});else house(X,h+1.2,Z,PI/2-a,1.35,{f:2,free:1,c});block(t.x+X,t.z+Z,5.2,t.y+h+14,t.y+h-3)}
-  for(let i=0;i<92;i++){const b=i/92*TAU;if(inGap(f,b))continue;if(i%2===0)box('#fff0cc',0,cos(b)*(r+.8),h+1.7,sin(b)*(r+.8),.45,1.6,.45,-b);box('#fff0cc',0,cos(b)*(r+.8),h+2.45,sin(b)*(r+.8),.3,.26,3.2,-b)}
+  /* the railing runs from one opening to the next, and has a post at each end */
+  const open=[...t.br[f].map(a=>[a,.076]),...(f?[[t.a1+d*(SW[1]+.075),.092]]:[[t.a0+d*(SW[0]+.075),.092],[t.a1-d*.082,.094]])].map(([a,w])=>[mod(a-w),w*2]).sort((a,b)=>a[0]-b[0]),R=r+.8;
+  open.forEach(([a,w],i)=>{const from=a+w,L=mod(open[(i+1)%open.length][0]-from),n=max(1,Math.round(L/.0683));for(let k=0;k<=n;k++){const b=from+L*k/n;if(k%2===0||k===n)box('#fff0cc',0,cos(b)*R,h+1.7,sin(b)*R,.45,1.6,.45,-b);if(k<n){const c=b+L/n/2;box('#fff0cc',0,cos(c)*R,h+2.45,sin(c)*R,.3,.26,L/n*R+.06,-c)}}})
   let k=0,tuft=0;for(let i=0;i<24;i++){const a=rnd()*TAU;if(t.br[f].some(q=>abs(adiff(a,q))<.2))continue;/* leaves grow out over the edge in tufts, large in the middle and small to the sides */const j=k++%5;if(!j)tuft=a;const e=tuft+[0,-.042,.042,-.075,.075][j],u=rr(33,44.4)-33;clump(cos(e)*45.1,h-.5-[1,.6,.7,.1,.2][j]-u*.03,sin(e)*45.1,rr(1.8,3.2)*[.8,.62,.62,.42,.42][j],pick(t.leaf))}},800);
  chunk(()=>rampGeo(t,t.a0,SW[0],0,FH[0],1,hold),420);chunk(()=>rampGeo(t,t.a1,SW[1],FH[0],FH[1]-FH[0],0,hold),420);
  chunk(()=>{for(const r of[44.6,51.9]){const a=t.a0-d*.05,x=cos(a)*r,z=sin(a)*r;cyl(WD,3,x,2.6,z,.22,.3,5.6,8);put(new T.SphereGeometry(.36,10,7),'#ffbf2f',0,M4(x,5.6,z));box('#ff3127',0,x+.9,4.5,z,1.6,1.5,.06);box('#ffbf2f',0,x+.9,3.66,z,1.6,.2,.08);block(t.x+x,t.z+z,.3)}},300);

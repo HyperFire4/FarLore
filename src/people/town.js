@@ -7,7 +7,7 @@ import {HB} from '../world/landmarks.js';
 import {HY} from '../world/library.js';
 import {ISLE,LEDGE,VILLAGE,GROVE} from '../world/wild.js';
 import {DOCKS,STONES,stoneY} from '../forest/lake.js';
-import {BENCH,VIEWS,seatOf} from '../world/benches.js';
+import {BENCH,VIEWS,seatOf,quiet} from '../world/benches.js';
 import {ground} from '../world/walk.js';
 import {folk} from './life.js';
 import {ROLE,anyone,child,rnd,pick} from './roles.js';
@@ -68,7 +68,7 @@ friends(6.8,-245,60,2);friends(-3,-206,20,2,LIGHT);group(3.1,-300,75,[ROLE.schol
 sit(4,-1,{...seated({sex:'m'}),say:'stroll'},LIGHT);pair(6,{...ROLE.scholar('m'),does:'sit'},seated({old:false}),'study',LIGHT);
 /* two with their lines in the canal, and two on the benches there */
 sit(12,1,{...seated({old:true,sex:'m'}),say:'fish'},LIGHT);pair(13,seated({sex:'m',old:false}),seated({sex:'w',old:false}),'lovers',LATE);
-stay(-111.5,-111.4,-PI/2,{...ROLE.fisher('m'),hours:LIGHT});stay(-111.5,-127.2,-PI/2,{...ROLE.fisher('w'),hours:DAY});
+stay(-111.5,-111.4,-PI/2,{...ROLE.fisher('m'),hours:LIGHT});stay(-111.5,-118.4,-PI/2,{...ROLE.fisher('w'),hours:DAY});
 /* scholars before the great library, a fortune teller, gardeners */
 stay(10.6,-284.4,-1.9,{...ROLE.scholar('w'),hours:LIGHT});stay(10.4,-296.2,-1.2,{...ROLE.scholar('m'),hours:LIGHT});stay(-83.6,-139.6,PI/2,{...ROLE.oracle(),hours:LATE});
 stay(-5.2,-26.6,-PI/2,{...ROLE.garden('w'),hours:LIGHT});stay(5.3,-60.6,PI/2,{...ROLE.garden('m'),hours:DAY});stay(-5.2,-292,-PI/2,{...ROLE.garden('w'),hours:DAY});
@@ -99,12 +99,12 @@ friends(112,-248.2,80,3,LATE);friends(-112,-251.6,35,2,LATE);ladies(-133,-248.8,
  pair(14,{...ROLE.travel('w','pack')},{...ROLE.travel('m','pack')},'travel');sit(15,1,{...ROLE.travel('m','pack')});sit(16,-1,{...seated({old:true}),say:'see'},LIGHT);sit(17,1,{...ROLE.travel('w','pack')},LIGHT)}
 
 /* ---- the great trees ---- */
-const onTree=(t,k,ang,r,o,turn=0)=>stay(t.x+cos(ang)*r,t.z+sin(ang)*r,PI/2-ang+turn,{lvl:t.y+FH[k],...o});
+const onTree=(t,k,a,...o)=>beside(t,k,quiet(t,k,a),...o),beside=(t,k,ang,r,o,turn=0)=>stay(t.x+cos(ang)*r,t.z+sin(ang)*r,PI/2-ang+turn,{lvl:t.y+FH[k],...o});
 TREES.forEach((t,n)=>{
- for(const{k,i,a}of VIEWS.filter(v=>v.t===t)){if((i+n)%2)pair(i,seated({old:!!(k%2)}),seated({old:!!(k%2)}),i%2?'tree':'lovers',i%4?ALL:LIGHT);else{sit(i,1,{...seated(),say:'view'});/* leaning on the railing beside the bench */onTree(t,k,a+.07,44.1,{...anyone(),does:'rail',say:'view'})}}
+ for(const{k,i,a}of VIEWS.filter(v=>v.t===t)){if((i+n)%2)pair(i,seated({old:!!(k%2)}),seated({old:!!(k%2)}),i%2?'tree':'lovers',i%4?ALL:LIGHT);else{sit(i,1,{...seated(),say:'view'});/* leaning on the railing beside the bench */beside(t,k,a+.075,44.1,{...anyone(),does:'rail',say:'view'})}}
  const b=t.ba;onTree(t,0,b+1.15,44.1,{...anyone(),does:'rail',say:'view'});onTree(t,1,b+1.5,44.1,{...ROLE.pilgrim(),does:'pray',say:'pilgrim'});
  onTree(t,0,b+3.0,43.9,{...ROLE.garden(),hours:LIGHT});onTree(t,1,b+3.1,42.6,{...ROLE.sweep(),say:'tree',hours:LIGHT},1.4);
- const g=(k,d,f)=>{const a=b+d;f(t.x+cos(a)*42.8,t.z+sin(a)*42.8,{lvl:t.y+FH[k]})};
+ const g=(k,d,f)=>{const a=quiet(t,k,b+d,.06);f(t.x+cos(a)*42.8,t.z+sin(a)*42.8,{lvl:t.y+FH[k]})};
  g(0,.62,(x,z,m)=>friends(x,z,40,2+(n===0),ALL,'tree',m));g(0,4.4,(x,z,m)=>ladies(x,z,10,2,LIGHT,m));g(1,2.4,(x,z,m)=>friends(x,z,80,2,ALL,'tree',m));
  if(n===0){g(1,5.0,(x,z,m)=>stay(x,z,0,{...m,...ROLE.bard('m')}));onTree(t,0,PI/2-.16,43.9,{...ROLE.guard('w')},PI)}});
 
