@@ -28,6 +28,8 @@ export const clipLen=k=>CLIP[k].n;
 export const hips=(k,f)=>{const c=CLIP[k];f=max(0,min(c.n-1.001,f));const a=floor(f),t=f-a,h=c.h;return[0,1,2].map(j=>mix(h[a*3+j],h[a*3+3+j],t))};
 export const clipYaw=(k,f)=>{const y=CLIP[k].yaw;f=max(0,min(y.length-1.001,f));const a=floor(f);return mix(y[a],y[a+1],f-a)};
 export const hipHeight=()=>hO.y;
+/* one pose out of a clip, for a hero who lays his own moves over the others: a turn for each moving bone, and the place of the hips */
+export const clipPose=(k,f,o,loop)=>{acc.fill(0);hp[0]=hp[1]=hp[2]=0;sample(CLIP[k],f,1,loop);for(let m=0;m<NV;m++)o.q[m].set(acc[m*4],acc[m*4+1],acc[m*4+2],acc[m*4+3]).normalize();o.h.set(...hp);return o};
 BONES[bi('Head')].scale.setScalar(1.1);
 /* a shorter neck than the skeleton has */
 BONES[bi('Neck')].position.y-=1;BONES[bi('Head')].position.y-=3.1;
@@ -59,6 +61,8 @@ const twist=(n,q)=>{const i=bi(n),p=PAR[i];if(p<0)LQ[i].premultiply(q);else{q4.c
 /* bend a leg or an arm so that its end reaches a point. The end keeps its own direction */
 const reach=(A,B,E,t)=>{const a=MP[A],b=MP[B],e=MP[E],l1=v1.copy(b).sub(a).length(),l2=v2.copy(e).sub(b).length();v3.copy(t).sub(a);const top=l1+l2,s0=.03*top,d0=v3.length(),d=max(Math.abs(l1-l2)+.5,d0<top-s0?d0:top-s0*Math.exp(-(d0-top+s0)/s0));v3.normalize();v1.copy(a).sub(b).divideScalar(l1);v2.copy(e).sub(b).divideScalar(l2);const now=Math.acos(max(-1,min(1,v1.dot(v2)))),want=Math.acos(max(-1,min(1,(l1*l1+l2*l2-d*d)/(2*l1*l2))));v4.crossVectors(v1,v2);if(v4.lengthSq()<1e-6)v4.set(1,0,0);v4.normalize();
  q1.setFromAxisAngle(v4,want-now);v2.multiplyScalar(l2).applyQuaternion(q1).add(b).sub(a).normalize();q2.setFromUnitVectors(v2,v3);q3.copy(MQ[E]);const ua=q2.clone().multiply(MQ[A]),ub=q2.multiply(q1).multiply(MQ[B]);LQ[A].copy(MQ[PAR[A]]).invert().multiply(ua);LQ[B].copy(ua).invert().multiply(ub);FKI(A);FKI(B);LQ[E].copy(MQ[B]).invert().multiply(q3);refresh(E)};
+/* through his own eyes: hang an arm from another place, for its shoulder is not seen. t: that place, null puts it back */
+const HOME=LP.map(p=>p.clone()),shift=(i,t)=>{if(t)LP[i].copy(t).sub(MP[PAR[i]]).applyQuaternion(q4.copy(MQ[PAR[i]]).invert());else if(LP[i].equals(HOME[i]))return;else LP[i].copy(HOME[i]);BONES[i].position.copy(LP[i]);refresh(i)};
 /* the arms of the T-pose, bone by bone, and how far each part of the legs is bent when they dangle */
 const SP2=bi('Spine2'),FLAT=BQ.map((q,i)=>PAR[i]<0?q.clone():BQ[PAR[i]].clone().invert().multiply(q)),LOOSE=[['LeftUpLeg',-.42],['LeftLeg',.75],['RightUpLeg',.05],['RightLeg',.28]];
 const LEG=['Left','Right'].map(s=>[bi(s+'UpLeg'),bi(s+'Leg'),bi(s+'Foot'),bi(s+'ToeBase')]),ARM=['Left','Right'].map(s=>[bi(s+'Arm'),bi(s+'ForeArm'),bi(s+'Hand')]);
@@ -209,4 +213,4 @@ const cloth=(dt,tr)=>{const S=AS,A=CH[0].anchor,ez=(k,t,r)=>CS[k]+=(t-CS[k])*(1-
   c.on=1;
   c.ids.forEach((id,k)=>{v1.copy(c.pts[k+1]).sub(c.pts[k]).normalize().applyQuaternion(Rs);v2.copy(c.x[k+1]).sub(c.x[k]).normalize();q1.setFromUnitVectors(v1,v2).multiply(Rs);const p=PAR[id];LQ[id].copy(MQ[p]).invert().multiply(q1);MQ[id].copy(q1);MP[id].copy(c.x[k])})})};
 
-export {MP,HEADI,v1,v2,animate,AS,MQ,LP,twist,reach,ARM};
+export {MP,HEADI,v1,v2,animate,AS,MQ,LP,LQ,shift,FLAT,MV,twist,reach,refresh,ARM};

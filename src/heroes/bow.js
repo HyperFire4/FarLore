@@ -1,5 +1,6 @@
-/* The flame bow. Press and it comes out of his hand: sparks, a spiral of fire, the bow, and an arrow on the string. Hold to draw, let go to shoot.
-   It is a pose laid over whatever his legs are doing, so he can walk, run and leap while he aims. Lengths of the pose are centimetres on the
+/* The flame bow. Press and it comes out of his hand: sparks, a spiral of fire, the bow. Hold to draw an arrow out of the fire, let go to shoot.
+   His moves come from an archer (archer-anim.json). They are laid over whatever his legs are doing, so he can walk, run, leap and even fly while
+   he aims, and then his hands are led exactly to the bow and the string, and his back towards the target. Lengths of the pose are centimetres on the
    skeleton, as seen from him: x to his left, y up, z the way he faces. Everything that flies is in metres in the world */
 import * as T from 'three';
 import {ST,P} from '../world/state.js';
@@ -7,8 +8,8 @@ import {PI,sin,cos,abs,min,max,hypot,atan2,mix,ss,V,calm} from '../world/palette
 import {S as SCENE,R,cam} from '../world/ink.js';
 import {H,WATER} from '../world/land.js';
 import {A} from '../world/region.js';
-import {HS,bi,BP,BQ} from '../world/hero.js';
-import {MP,MQ,LP,AS,twist,reach} from '../world/animation.js';
+import {HS,bi,BN,BP,BQ} from '../world/hero.js';
+import {MP,MQ,LP,LQ,MV,AS,twist,reach,refresh,shift,clipPose,clipLen} from '../world/animation.js';
 import {lookRound,castFar,cast} from '../world/collide.js';
 import {floorY} from '../world/walk.js';
 import {FOES,hitFoe} from '../world/yard.js';
@@ -20,30 +21,39 @@ export const DEEDS=[{id:'bow',name:'Bow',long:'Flame Bow',cool:0}];
 export const state=()=>({cool:[0,0,0],power:B.draw,on:B.down?'bow':null,able:able()});
 
 /* form: how much of the bow is there, 0 to 1. draw: how far the string is pulled. nock: how much of the arrow is there. hold, aim: how far his body has gone into
-   the pose. kick: just after a shot. rest: how long he has not used it */
-const B={down:false,want:false,call:false,form:0,draw:0,nock:0,hold:0,aim:0,still:0,kick:0,back:0,at:0,str:0,rest:0,wait:0,heat:0,t:0,cam:0,shots:0};export const BOW=B;
+   the pose. on, f: which of the archer's moves he is in, and how far */
+const B={down:false,want:false,call:false,on:null,f:0,form:0,draw:0,nock:0,hold:0,aim:0,str:0,still:0,kick:0,heat:0,rate:1,cam:0,shots:0};export const BOW=B;
 export const RANGE=140;
-const able=()=>ST.mode==='play'&&!ST.open&&!P.gl&&!P.ride&&!P.sit&&!P.edge&&!P.climb&&!P.sea&&!(P.swim&&P.gr)&&!P.hide;
+const able=()=>ST.mode==='play'&&!ST.open&&!P.dive&&!P.ride&&!P.sit&&!P.edge&&!P.climb&&!P.sea&&!(P.swim&&P.gr)&&!P.hide;
 const busy=()=>P.act||P.roll||P.turn;
-export const press=i=>{if(i||!able())return false;B.down=true;B.rest=0;if(!B.call){B.call=true;B.t=0;ST.onCall?.()}look();return true};
+const go=(on,f,fade=.12)=>{B.on=on;B.f=f;for(let m=0;m<MV.length;m++)FROM.q[m].copy(CUR.q[m]);FROM.h.copy(CUR.h);B.fade=B.fade0=fade};
+export const press=i=>{if(i||!able())return false;B.down=true;B.call=true;look();return true};
 /* a short press only calls the bow. Once it is there, a short press shoots a quick arrow */
 export const release=i=>{if(i)return;if(B.down&&B.form>=1)B.want=true;B.down=false};
-/* put it away. at: at once */
-export const stop=at=>{B.down=B.want=B.call=false;if(at){Object.assign(B,{form:0,draw:0,nock:0,hold:0,aim:0,still:0,kick:0,back:0,str:0,heat:0,cam:0})}};
+/* put it away: the fire runs back into his hand */
+export const stop=at=>{B.down=B.want=B.call=false;if(at)Object.assign(B,{on:null,form:0,draw:0,nock:0,hold:0,aim:0,str:0,still:0,kick:0,heat:0,cam:0})};
+export const armed=()=>B.call&&ST.mode==='play'&&!P.gl;
+export const stow=()=>{if(!armed())return false;stop();return true};
 export const reset=()=>{stop(true);for(const o of FLY)o.t=9;F.clearFire();for(const m of parts())m.visible=false;dot(false)};
-const aiming=()=>B.call&&(B.down||B.want||B.kick>.25)&&able();
+const aiming=()=>B.call&&(B.down||B.want||B.on==='brecoil'&&B.f<9)&&able();
 export const isAiming=()=>B.cam>.02||aiming();
 
 /* ---- shapes ---- in the bow's own measure: y up along it, z towards the target, the grip in the middle, centimetres */
 const LIMB=76,back=u=>7*sin(min(1,u*1.25)*PI)*.9-25*u*u+15*ss(.72,1,u)*(u-.72)*3.2;/* curved away from him, and back at the tips */
 const limb=(s,u)=>V(0,s*(4+LIMB*u),back(u)+1);
-const makeBow=()=>{const L=[];let id=0;for(const s of[1,-1]){L.push([F.bar(Array.from({length:9},(_,i)=>limb(s,i/8)),2.3,.55,16),id++,1]);
-  /* rows of burning feathers like those of a wing: in the middle and spread to both sides, so that it is broad from behind too */
-  for(let i=0;i<10;i++){const u=.04+i*.088,a=limb(s,u),d=limb(s,min(1,u+.05)).sub(a).normalize(),l=mix(25,31,sin(u*PI)),w=mix(5.4,3.9,u);
-   for(const r of i%2?[-1,1]:[0,-.55,.55]){const x=r*(.40+.1*(i%3)),f=d.clone().multiplyScalar(1).add(V(x,0,.34-.10*abs(r))).normalize(),n=V(cos(r*1.05),0,-sin(r*1.05)).addScaledVector(f,-f.x*cos(r*1.05)).normalize(),p=k=>a.clone().addScaledVector(f,l*k).add(V(x*4*k*k,0,3.4*k*(1-k)*2));L.push([F.lick([p(0),p(.35),p(.7),p(1)],w,n),id++,0])}}
+/* limbs of carved gold, broken into flames along their back, with a crescent on both sides of the grip. Towards the ends the gold is fire */
+const makeBow=()=>{const L=[];let id=0;const gold=(P,w,d,seg,k=2)=>{L.push([F.solid(P,w,d,k,0,seg),id,k],[F.solid(P,w,d,3,.62,seg),id++,3])};
+ gold([V(0,-9.5,.6),V(0,-4,1.4),V(0,4,1.4),V(0,9.5,.6)],()=>1.75,()=>2.1,8,4);
+ for(const s of[1,-1]){const c=(...p)=>p.map(([y,z])=>V(0,s*y,z));
+  gold(Array.from({length:9},(_,i)=>limb(s,.05+i/8*.95)),t=>mix(2.4,.7,t),t=>mix(3.3,.9,t**.7),16);
+  /* the crescents: a great horn forwards, a smaller one back */
+  gold(c([7.4,-3],[8.6,3],[11.5,9.5],[18,14.6],[25,14.8]),t=>1.9*(1-t*.7),t=>.35+3.3*sin(min(1,t*1.1+.2)*PI)**.8,10);gold(c([7.8,1],[9.2,-4.4],[13.5,-8.8],[20,-9.6]),t=>1.7*(1-t*.7),t=>.3+2.4*sin(min(1,t*1.1+.2)*PI)**.8,8);
+  /* a wing of golden flames on the lower part of the limb */
+  for(const[u,l,k]of[[.17,25,1.35],[.27,25,1.1],[.37,22,.8]]){const a=limb(s,u),d=limb(s,u+.06).sub(a).normalize(),p=(f,o)=>a.clone().addScaledVector(d,f*l).add(V(0,0,o*k));gold([p(-.25,.2),p(.12,4.6),p(.5,8.4),p(1,9.6)],t=>1.7*(1-t*.75),t=>.25+2.9*k*sin(min(1,t+.12)*PI)**.8,8)}
+  /* true fire on the outer half: tongues that lick off its back, and small ones to both sides */
+  for(let i=0;i<5;i++){const u=.50+i*.10,a=limb(s,u),d=limb(s,min(1,u+.05)).sub(a).normalize(),l=[17,21,17,20,14][i];for(const r of[0,i%2?1:-1]){const f=d.clone().add(V(r*.38,0,r?-.05:.55)).normalize(),n=r?V(0,0,1):V(1,0,0),q=r?.75:1,p=k=>a.clone().addScaledVector(f,l*q*k).add(V(0,s*5*k*k,2*k*(1-k)));L.push([F.lick([p(-.1),p(.35),p(.7),p(1)],[3.4,3.8,3.2,3,2.4][i]*q,n.addScaledVector(f,-f.dot(n)).normalize()),id++,0])}}
   /* the tip: one long flame that curls forwards */
-  for(const r of[0,-.7,.7]){const a=limb(s,.93),p=(y,z)=>V(r*y*.16,a.y+s*y,a.z+z);L.push([F.lick([p(-6,-1),p(6,1),p(16,6),p(27,r?9:14)],4.4,V(cos(r),0,sin(r))),id++,0])}}
- /* round the grip */for(let i=0;i<6;i++){const q=i/6*PI*2,s=i%2?1:-1;L.push([F.lick([V(cos(q)*2,s*3,sin(q)*2),V(cos(q)*3.6,s*9,sin(q)*3.6),V(cos(q)*2.6,s*17,sin(q)*2.6+2)],2.6,V(cos(q),0,sin(q))),id++,0])}
+  for(const r of[0,-.8,.8]){const a=limb(s,.95),p=(y,z)=>V(r*y*.12,a.y+s*y,a.z+z);L.push([F.lick([p(-8,-1),p(5,1),p(15,6),p(25,r?9:15)],3.6,V(cos(r),0,sin(r))),id++,0])}}
  return F.shape(L)};
 /* an arrow: the nock at 0, flying along z */
 const ALEN=80,makeArrow=()=>{const L=[[F.bar([V(0,0,0),V(0,0,ALEN*.5),V(0,0,ALEN-6)],.75,.75,2,5),0,1]];let id=1;
@@ -76,7 +86,7 @@ export const zoom=()=>mix(1,.66,ss(0,1,B.cam));
 
 /* ---- how he moves while he aims: slower, to all sides, and he always faces the target ---- */
 const turn=(a,b,k)=>a+atan2(sin(b-a),cos(b-a))*k;
-export const steer=(dt,mx,mz,m)=>{if(!aiming()||busy()||!P.gr&&P.gl)return false;const top=m>.05?min(1,m)*(P.gr?3.05:max(3,P.v)):0;if(P.gr||m>.05)P.v+=(top-P.v)*min(1,dt*(P.gr?9:1.5));if(m>.05){const to=atan2(mx,mz);ST.mdir=P.v<.6?to:turn(ST.mdir,to,min(1,dt*11))}P.a=turn(P.a,ST.yaw+PI,min(1,dt*13));return true};
+export const steer=(dt,mx,mz,m)=>{if(!aiming()||busy()||P.gl)return false;const top=m>.05?min(1,m)*(P.gr?3.05:max(3,P.v)):0;if(P.gr||m>.05)P.v+=(top-P.v)*min(1,dt*(P.gr?9:1.5));if(m>.05){const to=atan2(mx,mz);ST.mdir=P.v<.6?to:turn(ST.mdir,to,min(1,dt*11))}P.a=turn(P.a,ST.yaw+PI,min(1,dt*13));return true};
 export const strafe=()=>aiming()&&!busy();
 
 /* ---- the pose ---- */
@@ -93,55 +103,89 @@ const local=(o,p)=>{const s=sin(P.a),c=cos(P.a),x=(p.x-P.x)/HS,z=(p.z-P.z)/HS;re
 export const toWorld=(o,p)=>{const s=sin(P.a),c=cos(P.a),x=p.x*HS,z=p.z*HS;return o.set(P.x+x*c+z*s,P.y+p.y*HS,P.z+z*c-x*s)};
 /* a body part goes to its new place softly, and no slower when frames are far apart */
 const ease=(k,t,r,dt)=>B[k]+=(t-B[k])*(1-Math.exp(-dt*r));
+/* the pose of the archer: his bones and hips. FROM: where the last move left them */
+const blank=()=>({q:MV.map(()=>new T.Quaternion()),h:V(0,94,0)}),CUR=blank(),FROM=blank(),RUN=blank();
+const UPPER=MV.map(i=>/Spine|Shoulder|Arm|Hand|Neck|Head/.test(BN[i])),SPINE=['Spine','Spine1','Spine2'],MSP=SPINE.map(n=>MV.indexOf(bi(n))),MHI=MV.indexOf(HI),SP=bi('Spine2');
+const HQ=new T.Quaternion(),lag=V(0,0,0),lagV=V(0,0,0);let wasA=0,wasVy=0,sway=0;
 
-export const pose=dt=>{const here=able(),a=aiming()&&!busy()?1:0;
- /* ---- the course of things ---- */
- if(!here&&B.call)stop();B.t+=dt;B.rest=a||!B.call?0:B.rest+dt;if(B.rest>16)B.call=false;/* left alone for a while the bow burns out */
- B.form=max(0,min(1,B.form+dt*(B.call?1/.78:-1/.32)));const there=B.form>=1&&!busy();B.kick=max(0,B.kick-dt/.42);
- ease('hold',B.form>.02&&!busy()?1:0,B.call?8:7,dt);ease('aim',a&&B.form>.55?1:0,a?10:7,dt);ease('cam',a?1:0,a?7:4.5,dt);ease('still',B.aim*(P.gr&&P.v<.35&&!P.act?1:0),8,dt);
- const load=there&&(B.down||B.want)&&B.kick<.35;B.nock=max(0,min(1,B.nock+dt*(load?6:-7)));
- if(load&&B.nock>.6&&B.aim>.5)B.draw=min(1,B.draw+dt*(B.want?3.6:2.1)*(1-.45*B.draw));else if(!load)B.draw=max(0,B.draw-dt*(B.kick>0?30:5));ease('heat',B.down&&B.draw>.97?1:0,2.4,dt);
- let shoot=false;if(B.want&&B.draw>.42){shoot=true;B.want=false}else if(B.want&&(!there||!here))B.want=false;
- const h=B.hold,k=B.aim;if(h<.004){B.shown=false;return}
+/* the course of things: which move he is in. Every move ends where the next begins */
+const course=dt=>{const here=able(),b=busy(),fr=dt*30,wants=B.down||B.want;B.kick=max(0,B.kick-dt/.42);
+ if(!here&&B.call)stop();
+ if(!B.on){if(B.call&&!b){clipPose('bidle',0,CUR);go('bequip',3,0)}else{B.form=max(0,B.form-dt*4);if(!B.call)return false}}
+ if(b&&B.on&&B.on!=='bidle'&&B.on!=='bequip'){B.want=false;go('bidle',0,.2)}
+ if(!B.call&&B.on!=='bdisarm')go('bdisarm',here?1:20,.14);
+ let shoot=false;switch(B.on){
+  case'bequip':B.f+=fr*(B.f<9?1.25:1.05);if(!b)B.form=max(B.form,ss(7,22,B.f)*1.0001);if(B.f>=20&&B.form>=1&&wants)go('bdraw',5,.16);else if(B.f>=27)go('bidle',0,.2);if(B.on!=='bequip')B.form=1;break;
+  case'bidle':B.f+=dt*10;B.form=min(1,B.form+dt*3);if(wants&&!b&&B.form>=1)go('bdraw',4,.13);break;
+  case'bdraw':ease('rate',B.want?(B.f<12?1.7:2.9):B.f<12?1.5:B.f<17?2:1.7,14,dt);B.f+=fr*B.rate;if(B.want&&B.f>=28.5)shoot=true;else if(!wants&&B.f<15)go('bidle',0,.2);else if(B.f>=31)go('baim',0,.1);break;
+  case'baim':B.f=min(28,B.f+dt*7.5*1.6);if(B.want)shoot=true;break;
+  case'brecoil':B.f+=fr*(B.f<7?.95:1.2);if(wants&&B.f>=8)go('bdraw',7.5,.12);else if(B.f>=21)go('bidle',0,.2);break;
+  case'bdisarm':B.f+=fr*(B.f<14?1.15:1.6);B.form=min(B.form,1-ss(3,14,B.f));if(B.call){go('bequip',9,.18)}else if(B.f>=30){B.on=null}break}
+ const f=B.f,at=B.on;ease('nock',at==='bdraw'?ss(11.5,17,f):at==='baim'?1:0,at==='brecoil'?60:22,dt);
+ const pull=at==='bdraw'?ss(18.5,30.5,f):at==='baim'?1:0;B.draw=pull>B.draw?min(pull,B.draw+dt*7):at==='brecoil'?max(0,B.draw-dt*30):B.draw+(pull-B.draw)*(1-Math.exp(-dt*20));
+ B.over=at==='baim'?ss(0,24,f):max(0,(B.over||0)-dt*8);B.heat=at==='baim'?ss(2,20,f):max(0,B.heat-dt*5);
+ ease('hold',B.on&&!b&&at!=='bdisarm'||at==='bdisarm'&&f<17?1:0,at==='bdisarm'?7:11,dt);
+ ease('aim',at==='bdraw'?ss(13,20,f):at==='baim'?1:at==='brecoil'?1-ss(7,14,f):0,20,dt);
+ const st=at==='bdraw'?ss(15.5,18.5,f):at==='baim'?1:0;B.str=st>B.str?min(st,B.str+dt*12):B.str+(st-B.str)*(1-Math.exp(-dt*45));
+ ease('cam',aiming()&&!b?1:0,aiming()?7:4.5,dt);if(!here)B.want=false;return shoot?2:1};
+
+/* where his arms start from when one looks through his eyes, seen from his head: low, so that hands and bow show and elbows do not hide the view */
+const EYES=[V(22,-27,16),V(-24,-27,10)],AIMS=[V(9,-44,22),V(-27,-27,12)],EY=V(0,10,17);
+export const pose=dt=>{const now_=course(dt);if(!ST.FPV||P.gl)for(const A of ARM)shift(A[0],null);if(!now_||B.hold<.004){B.shown=false;return}
+ const a=aiming()&&!busy()?1:0,h=B.hold,k=B.aim*h;
+ ease('still',P.gr&&P.v<.35&&!P.act&&!ST.FPV?1:0,P.v<.35?7:12,dt);const s=B.still*h,run=ss(.5,3,P.v)*(P.gr?1:0),carry=B.on==='bidle'||B.on==='bdisarm'&&B.f>17?1:0;ease('go',carry*run,8,dt);
+ /* ---- the move itself ---- */
+ clipPose(B.on||'bdisarm',B.on?B.f:33,CUR,B.on==='bidle');
+ if(B.fade>0){B.fade-=dt;const w=ss(0,1,max(0,B.fade)/B.fade0);if(w>0){for(let m=0;m<MV.length;m++)CUR.q[m].slerp(FROM.q[m],w);CUR.h.lerp(FROM.h,w)}}
+ /* running, his arms go with his steps */const go_=B.go||0,fast=ss(5,8.4,P.v);
+ /* how his chest is turned in the clip */HQ.copy(CUR.q[MHI]);for(const m of MSP)HQ.multiply(CUR.q[m]);
+ if(s>.004){LQ[HI].slerp(CUR.q[MHI],s);LP[HI].x+=(CUR.h.x-LP[HI].x)*s;LP[HI].z+=(CUR.h.z-LP[HI].z)*s;LP[HI].y+=(CUR.h.y-LP[HI].y)*s}
+ if(go_>.004){const n=clipLen('brun'),n2=clipLen('bsprint');clipPose('brun',AS.ph*n,RUN,true);if(fast>.01){const o=RUN.q.map(q=>q.clone());clipPose('bsprint',AS.ph*n2,RUN,true);RUN.q.forEach((q,m)=>q.slerp(o[m],1-fast*.75))}}
+ for(let m=0;m<MV.length;m++){const w=UPPER[m]?h:s;if(m===MHI||w<.004)continue;q1.copy(CUR.q[m]);if(UPPER[m]&&go_>.004)q1.slerp(RUN.q[m],go_);LQ[MV[m]].slerp(q1,w)}
+ refresh(HI);
+ /* the chest looks where it does in the clip, whatever way his hips go. On the move he stands a little less sideways */
+ {const w=h*(1-go_);if(w>.01){q3.setFromAxisAngle(up,mix(.32,0,s)*k).multiply(HQ);/* through his own eyes his shoulder must not stand in the way */if(ST.FPV)q3.slerp(q1.identity(),.72);for(let i=0;i<3;i++){q1.copy(q3).multiply(q2.copy(MQ[SP]).invert());if(q1.w<0)q1.set(-q1.x,-q1.y,-q1.z,-q1.w);twist(SPINE[i],q2.identity().slerp(q1,w/(3-i)))}}}
+ /* feet on uneven ground */
+ if(s>.01){LEG.forEach((L,i)=>{const t=v.copy(MP[L[2]]),wx=toWorld(u,t).x,wz=u.z,g0=floorY(P.x,P.z,P.y,.5),g=floorY(wx,wz,P.y,.5),d=(g-g0)/HS*s;if(abs(d)>.6){t.y+=max(-22,min(22,d));reach(...L,t)}})}
  /* ---- which way: from his chest to the target ---- */
- {const y=a?atan2(sin(atan2(aimP.x-P.x,aimP.z-P.z)-P.a),cos(atan2(aimP.x-P.x,aimP.z-P.z)-P.a)):0,p=a?atan2(aimP.y-P.y-1.55,hypot(aimP.x-P.x,aimP.z-P.z)):0,e=1-Math.exp(-dt*18);ay+=(max(-.9,min(.9,y))-ay)*e;ap+=(max(-1.15,min(1.2,p))-ap)*e}
+ {const y=a?atan2(sin(atan2(aimP.x-P.x,aimP.z-P.z)-P.a),cos(atan2(aimP.x-P.x,aimP.z-P.z)-P.a)):0,p=a?atan2(aimP.y-P.y-1.5,hypot(aimP.x-P.x,aimP.z-P.z)):0,e=1-Math.exp(-dt*18);ay+=(max(-.9,min(.9,y))-ay)*e;ap+=(max(-1.15,min(1.2,p))-ap)*e}
  D.set(sin(ay)*cos(ap),sin(ap),cos(ay)*cos(ap));SIDE.set(cos(ay),0,-sin(ay));TOP.crossVectors(D,SIDE);
- /* ---- stance: standing still he sets his feet apart and turns his hip ---- */
- const s=B.still,yaw=-1.02*k+ay*k;if(s>.01){const f=LEG.map(L=>MP[L[2]].clone());LP[HI].y-=5.5*s;twist('Hips',q1.setFromAxisAngle(up,-.62*s));
-  LEG.forEach((L,i)=>{const t=v.set(i?-9:7.5,f[i].y,i?-25:17);t.lerpVectors(f[i],t,s);const wx=toWorld(u,t).x,wz=u.z,g0=floorY(P.x,P.z,P.y,.5),g=floorY(wx,wz,P.y,.5);t.y=f[i].y+max(-22,min(22,(g-g0)/HS))*s;reach(...L,t);twist(i?'RightFoot':'LeftFoot',q1.setFromAxisAngle(up,(i?-.62:.42)*s))})}
- /* back: turned sideways, the left shoulder towards the target, bent up or down with the aim */
- const left=yaw+.62*s;SIDE.set(cos(ay),0,-sin(ay));for(const n of['Spine','Spine1','Spine2']){twist(n,q1.setFromAxisAngle(up,left/3));twist(n,q1.setFromAxisAngle(SIDE,-ap*k*.27))}
- /* the back straight, whatever the legs do */
+ if(k>.004)for(const n of SPINE){twist(n,q1.setFromAxisAngle(up,ay*k/3));twist(n,q1.setFromAxisAngle(SIDE,-ap*k*.27))}
  /* eyes on the target */
- for(const[n,e]of[['Neck',.45],['Head',1]]){v.set(0,0,1).applyQuaternion(q2.copy(MQ[HEAD]).multiply(q3.copy(BQ[HEAD]).invert()));w.set(D.x,D.y*.9,D.z).normalize();q1.setFromUnitVectors(v,w);twist(n,q2.identity().slerp(q1,e*k))}
- v.set(1,0,0).applyQuaternion(q2.copy(MQ[HEAD]).multiply(q3.copy(BQ[HEAD]).invert()));w.copy(v).setY(v.y*.4+.07).normalize();q1.setFromUnitVectors(v,w);twist('Head',q2.identity().slerp(q1,k));
- /* ---- the bow arm ---- */
- const sl=MP[ARM[0][0]],sr=MP[ARM[1][0]],L=53.5;/* the string ends up at the corner of his mouth */
- C.copy(MP[HEAD]).addScaledVector(SIDE,ST.FPV?-9:-6.2).addScaledVector(TOP,ST.FPV?-13:-1.5).addScaledVector(D,8.5);
- v.copy(C).sub(sl);const b=v.dot(D),r=v.lengthSq()-L*L,far=-b+Math.sqrt(max(0,b*b-r));/* along the line of the arrow as far as his arm reaches */
- HL.copy(C).addScaledVector(D,far);/* the way he carries it when he does not aim: low at his side, slanted */
- const run=ss(1,6,P.v),sw=sin(AS.ph*PI*2)*3*run;v.set(sl.x+mix(18,20,run),sl.y-mix(46,38,run)+sw*.4,sl.z+mix(13,12,run)+sw);
- /* and while he calls it, he holds out his open hand */const cl=(1-ss(.55,1,B.form))*(B.call?1:0);v.lerp(w.set(sl.x+15,sl.y-22,sl.z+38),cl);HL.lerpVectors(v,HL,ss(0,1,k));
- HL.addScaledVector(D,-2.5*B.kick*k);arm(0,HL,w.set(.75,-.62,-.25),h);
- FW.set(-.12,-.80,.58).lerp(D,ss(0,1,k)).normalize();UPB.set(-.17,.55,.82).lerp(w.set(-.06,1,.10),cl).lerp(w.copy(TOP).addScaledVector(SIDE,-.24),ss(0,1,k));UPB.addScaledVector(FW,-UPB.dot(FW)).normalize();
- /* hand: thumb along the bow, fingers towards the target. Open and turned upwards while the fire is small */
- X.crossVectors(UPB,FW);const palm=X.clone(),op=ss(.75,.35,B.form)*(B.call?1:0);palm.lerp(w.set(.15,-1,.1),op).normalize();face('LeftHand',1,w.copy(FW).lerp(v.set(-.1,.1,1),op),palm,h*.96);
- {/* palm holds the axis the fingers close round */const ax=v.copy(UPB).negate(),c=h*(1-op);for(const f of FING)curl(0,ax,f,[62,78,46],c);curl(0,ax,'Thumb',[8,30,34],c)}
- /* ---- the bow itself: in his palm ---- */
- const hand=MP[ARM[0][2]],kn=MP[bi('LeftHandMiddle1')];GR.copy(hand).lerp(kn,.82);X.crossVectors(UPB,FW);GR.addScaledVector(X,-2.8);
+ {const e=max(k,B.on==='bdraw'?h*ss(4,9,B.f):0);if(e>.004){for(const[n,o]of[['Neck',.45],['Head',1]]){v.set(0,0,1).applyQuaternion(q2.copy(MQ[HEAD]).multiply(q3.copy(BQ[HEAD]).invert()));w.set(D.x,D.y*.9,D.z).normalize();q1.setFromUnitVectors(v,w);twist(n,q2.identity().slerp(q1,o*e))}
+  v.set(1,0,0).applyQuaternion(q2.copy(MQ[HEAD]).multiply(q3.copy(BQ[HEAD]).invert()));w.copy(v).setY(v.y*.3+.10).normalize();q1.setFromUnitVectors(v,w);twist('Head',q2.identity().slerp(q1,e))}
+  /* carrying it, he looks where he goes and not at the ground */else if(!ST.FPV){v.set(0,0,1).applyQuaternion(q2.copy(MQ[HEAD]).multiply(q3.copy(BQ[HEAD]).invert()));w.set(0,mix(0,-.12,run),1).normalize();q1.setFromUnitVectors(v,w);twist('Neck',q2.identity().slerp(q1,h*.35));twist('Head',q2.identity().slerp(q1,h*.4))}}
+ /* ---- the bow arm: straight at the target. The string ends up at the corner of his mouth ---- */
+ const fp=ST.FPV?1:0;/* through his own eyes everything turns round the eye, up and down as well, so that he sees the same hands wherever he looks */if(fp){local(EY,cam.position).sub(MP[HEAD]);if(EY.lengthSq()>900)EY.set(0,10,17);ARM.forEach((A,s)=>{v.copy(EYES[s]).lerp(AIMS[s],k).sub(EY);u.copy(MP[HEAD]).add(EY).addScaledVector(SIDE,v.x).addScaledVector(TOP,v.y).addScaledVector(D,v.z);v.copy(EYES[s]).add(MP[HEAD]);shift(A[0],v.lerp(u,k))})}const sl=MP[ARM[0][0]],L=ST.FPV?51:53.5,tr=calm?0:B.over*.22;C.copy(MP[HEAD]);if(fp)C.add(EY).addScaledVector(SIDE,-11).addScaledVector(TOP,-13.5).addScaledVector(D,22-2.5*B.over);else C.addScaledVector(SIDE,-6.4).addScaledVector(TOP,-1.6).addScaledVector(D,8.5-6*B.over);
+ /* the strain shows a little when he holds it */C.x+=sin(ST.time*31)*tr;C.y+=sin(ST.time*37+1)*tr;
+ v.copy(C).sub(sl);const b=v.dot(D),r=v.lengthSq()-L*L,far=-b+Math.sqrt(max(0,b*b-r));HL.copy(C).addScaledVector(D,far-3.5*B.kick*B.kick);
+ if(k>.004)arm(0,HL,fp?w.set(.6,-1,-.1):w.set(.75,-.62,-.25),k);
+ /* through his own eyes he carries it lower and further out, or it would hide the world */
+ if(fp&&k<.996){const c=(1-k)*h,bob=sin(AS.ph*PI*4)*1.6*ss(.4,3,P.v);v.copy(MP[HEAD]).add(w.set(25,-8+bob,62)).addScaledVector(lag,1);if(B.on==='bequip')v.lerp(w.set(13,-5,60).add(MP[HEAD]),sin(ss(5,24,B.f)*PI));if(B.on==='bdisarm')v.lerp(w.set(16,-7,57).add(MP[HEAD]),1-ss(8,20,B.f));arm(0,v,w.set(.5,-1,-.2),c)}
+ /* the bow follows his hand: the thumb shows up along it, the knuckles towards the target */
+ HQ.copy(MQ[ARM[0][2]]).multiply(q3.copy(BQ[ARM[0][2]]).invert());UPB.set(0,0,1).applyQuaternion(HQ);FW.set(1,0,0).applyQuaternion(HQ);
+ if(fp){UPB.lerp(w.set(.30,.86,.40).normalize(),(1-k)*h);FW.lerp(w.set(-.30,-.34,.90).normalize(),(1-k)*h)}
+ /* it has weight: when he turns or jumps it comes a little later */
+ {const da=atan2(sin(P.a-wasA),cos(P.a-wasA))/max(dt,.004);wasA=P.a;const t=max(-1,min(1,-da*.09)),ty=max(-1,min(1,(P.vy-wasVy)*.25));wasVy=P.vy;lagV.x+=((t*5-lag.x)*90-lagV.x*13)*min(dt,.03);lagV.y+=((-ty*6-lag.y)*90-lagV.y*13)*min(dt,.03);lag.addScaledVector(lagV,min(dt,.03));sway=lag.x*.03*(1-k);q1.setFromAxisAngle(w.set(0,0,1),sway);UPB.applyQuaternion(q1);FW.applyQuaternion(q1.setFromAxisAngle(up,-sway))}
+ FW.lerp(D,ss(0,1,k)).normalize();UPB.lerp(w.copy(TOP).addScaledVector(SIDE,fp?-.34:-.22).normalize(),ss(0,1,k));UPB.addScaledVector(FW,-UPB.dot(FW)).normalize();
+ /* after the shot it tips forwards in his loose hand */if(B.kick>0){const t=sin((1-B.kick)*PI)*B.kick*.55;q1.setFromAxisAngle(w.crossVectors(UPB,FW).normalize(),t);UPB.applyQuaternion(q1);FW.applyQuaternion(q1)}
+ X.crossVectors(UPB,FW).normalize();if(k>.004||fp)face('LeftHand',1,w.copy(FW),v.copy(X),fp?h:k);
+ {/* open while the fire is small, then closed round the grip */const op=ss(.75,.35,B.form),ax=v.copy(UPB).negate(),c=h*(1-op);for(const f of FING)curl(0,ax,f,[30,40,24],c*.9);if(op>.02)for(const f of FING)curl(0,ax,f,[-16,-22,-12],op*h)}
+ const hand=MP[ARM[0][2]],kn=MP[bi('LeftHandMiddle1')];GR.copy(hand).lerp(kn,.82).addScaledVector(X,-2.8);
  /* ---- the string hand ---- */
- const pull=ss(0,1,B.draw),nockAt=u.copy(GR).addScaledVector(FW,-19),e0=ss(0,1,k)*(load||B.kick>.45?1:0);ease('str',e0,load?13:8,dt);if(B.kick<.45)ease('back',0,9,dt);
- STR.lerpVectors(nockAt,C,pull);
- if(B.str>.004){/* after the shot the hand flies on past his ear */const f=sin(min(1,(1-B.kick)*1.8)*PI*.5)*B.back;w.copy(nockAt).lerp(C,B.at).sub(STR).multiplyScalar(B.back).add(STR).addScaledVector(D,-8.2-15*f).addScaledVector(SIDE,-9*f).addScaledVector(TOP,3*f);arm(1,HR.copy(w),v.set(0,0,0).addScaledVector(D,-.8).addScaledVector(SIDE,-.55).addScaledVector(TOP,.42),B.str);
-  Y.copy(SIDE).negate().addScaledVector(TOP,.12);face('RightHand',-1,D,w.copy(Y),B.str*.95);const ax=TOP,c=B.str*(1-f*.7);for(const g of FING)curl(1,ax,g,g==='Pinky'?[48,80,50]:[14,74,48],c);curl(1,ax,'Thumb',[4,24,20],c)}
+ const pull=B.draw,nockAt=u.copy(GR).addScaledVector(FW,-19);STR.lerpVectors(nockAt,C,pull);
+ if(fp&&B.str<.99&&(B.on==='bdraw'||B.on==='brecoil')){/* it must be seen how he takes the arrow out of the fire, and how his hand flies back */const c=h*(1-B.str);if(B.on==='bdraw')v.set(-19,-8,44).add(MP[HEAD]).lerp(w.copy(nockAt).addScaledVector(FW,-8),ss(10,17,B.f));else v.copy(C).addScaledVector(D,-6-6*ss(3,8,B.f)).addScaledVector(SIDE,-15*ss(3,8,B.f)).addScaledVector(TOP,-10*ss(8,18,B.f));arm(1,v,w.set(-.7,-.6,-.2),c)}
+ if(B.str>.004){arm(1,HR.copy(STR).addScaledVector(FW,-8.2),v.set(0,0,0).addScaledVector(D,-.8).addScaledVector(SIDE,-.55).addScaledVector(TOP,.42),B.str*h);
+  Y.copy(SIDE).negate().addScaledVector(TOP,.12);face('RightHand',-1,FW,w.copy(Y),B.str*.95*h);for(const g of FING)curl(1,UPB,g,g==='Pinky'?[30,50,30]:[10,46,30],B.str*h*.8)}
+ /* the hand that brings the arrow */HR.copy(MP[ARM[1][2]]).lerp(MP[bi('RightHandMiddle1')],.95);
  /* ---- into the world ---- */
- X.crossVectors(UPB,FW).normalize();const sa=sin(P.a),ca=cos(P.a);M.makeBasis(X,UPB,FW).setPosition(GR);if(ST.FPV)M.scale(v.set(.5,1,.8));MT.makeRotationY(P.a).setPosition(P.x,P.y,P.z).scale(v.setScalar(HS));bow.matrix.copy(MT).multiply(M);bow.matrixWorldNeedsUpdate=true;B.shown=true;
- if(shoot)loose(sa,ca)};
+ X.crossVectors(UPB,FW).normalize();M.makeBasis(X,UPB,FW).setPosition(GR);if(fp)M.scale(v.set(.72,.88,.85));MT.makeRotationY(P.a).setPosition(P.x,P.y,P.z).scale(v.setScalar(HS));bow.matrix.copy(MT).multiply(M);bow.matrixWorldNeedsUpdate=true;B.shown=true;
+ if(now_===2){B.want=false;loose();go('brecoil',3,.06)}};
 
 /* ---- shooting ---- */
 const m1=new T.Matrix4(),zz=V(0,0,1),tip=[V(0,0,0),V(0,0,0)],mid=V(0,0,0),gw=V(0,0,0),dw=V(0,0,0),pa=V(0,0,0),pb=V(0,0,0);
-const loose=()=>{const o=FLY[na++%MAXA],pow=min(1,B.draw+.02);toWorld(o.p,STR);v.copy(D);/* the pose can be a little behind the eye, the arrow is not */findAim();w.copy(aimP).sub(o.p);const far=w.length(),sp=mix(46,86,pow),t=far/sp;w.y+=.5*G*t*t;w.normalize();
- Object.assign(o,{t:0,st:0,pow,foe:null,hot:B.heat});o.v.copy(w).multiplyScalar(sp);o.d.copy(w);for(const q of o.tail)q.copy(o.p);B.kick=1;B.back=1;B.at=ss(0,1,B.draw);B.nock=0;B.shots++;B.heat=0;
+const loose=()=>{const o=FLY[na++%MAXA],pow=min(1,.62+.38*(B.on==='baim'?ss(0,6,B.f):0));toWorld(o.p,STR);v.copy(D);/* the pose can be a little behind the eye, the arrow is not */findAim();w.copy(aimP).sub(o.p);const far=w.length(),sp=mix(46,86,pow),t=far/sp;w.y+=.5*G*t*t;w.normalize();
+ Object.assign(o,{t:0,st:0,pow,foe:null,hot:B.heat});o.v.copy(w).multiplyScalar(sp);o.d.copy(w);for(const q of o.tail)q.copy(o.p);B.kick=1;B.nock=0;B.shots++;
  toWorld(gw,GR);F.burst(gw,14,1.8,o.d,5);F.spark(gw.x,gw.y,gw.z,0,0,0,{k:0,s:.75,d:.16,c:F.HOT,g:0,wob:0});ST.onShot?.(pow)};
 const G=5.5,CH=['#ff9a2e','#e8c052'];
 const land=(o,h)=>{const x=o.p.x,y=o.p.y,z=o.p.z,k=.7+.5*o.pow+.5*(o.hot||0);if(h.kind==='water'){o.t=9;for(let i=0;i<9;i++)F.spark(x,y+.1,z,(Math.random()-.5)*1.4,.8+Math.random()*1.6,(Math.random()-.5)*1.4,{k:5,s:.16+Math.random()*.16,d:.7+Math.random()*.6,c:F.STEAM,g:-1,r:1.6});return}
@@ -157,20 +201,24 @@ const fly=dt=>{for(const o of FLY){if(o.t>4.5)continue;o.t+=dt;if(o.st){if(o.foe
 
 /* ---- after the pose, when everybody stands where he is drawn ---- */
 export const after=dt=>{F.first();fly(dt);const f=B.form,vis=B.shown&&f>.01&&!P.hide;bow.visible=vis&&f>.14;let any=false;
- if(vis){const U=bow.material.uniforms,pull=ss(0,1,B.draw),K=B.kick>0?sin((1-B.kick)*26)*B.kick*B.kick*.12:0;U.uForm.value=ss(.18,1,f);U.uBend.value=pull+K;U.uHeat.value=.35*pull+.8*B.heat+B.kick*.6;toWorld(gw,GR);dw.set(0,0,1).transformDirection(bow.matrix);
+ if(vis){const U=bow.material.uniforms,pull=B.draw+.10*(B.over||0),K=B.kick>0?sin((1-B.kick)*26)*B.kick*B.kick*.12:0;U.uForm.value=ss(.18,1,f);U.uBend.value=pull+K;U.uHeat.value=.35*pull+.8*B.heat+B.kick*.6;toWorld(gw,GR);dw.set(0,0,1).transformDirection(bow.matrix);
   /* the string, from tip to hand to tip */
-  if(f>.8){const sk=ss(.8,1,f),b=pull+K;tip.forEach((o,i)=>{const s=i?-1:1,uu=.90,p=limb(s,uu);const y=abs(p.y)/(LIMB+4);p.z-=b*17*y*y;p.y*=1-b*.075*y*y;o.copy(p).applyMatrix4(bow.matrix)});if(pull>.01)toWorld(mid,STR);else mid.copy(tip[0]).lerp(tip[1],.5).addScaledVector(dw,-K*.6);const th=(ST.FPV?.0035:.0062)*sk;F.line(tip[0],mid,th,sk);F.line(mid,tip[1],th,sk)}
+  if(f>.8){const sk=ss(.8,1,f),b=pull+K;tip.forEach((o,i)=>{const s=i?-1:1,uu=.90,p=limb(s,uu);const y=abs(p.y)/(LIMB+4);p.z-=b*17*y*y;p.y*=1-b*.075*y*y;o.copy(p).applyMatrix4(bow.matrix)});if(B.str>.5)toWorld(mid,STR);else mid.copy(tip[0]).lerp(tip[1],.5).addScaledVector(dw,-K*.6);const th=(ST.FPV?.0035:.0062)*sk;F.line(tip[0],mid,th,sk);F.line(mid,tip[1],th,sk)}
   if(!ST.FPV)F.spot(gw,.42+.15*pull+.15*B.heat,F.WARM,0,(.24+.12*pull+.16*B.heat)*min(1,f*2));
   /* calling it: a small flame in his palm, sparks, and two ribbons that wind themselves round the place where the bow will be */
   if(f<1&&B.call&&!calm){const g=ss(0,.22,f)*(1-ss(.35,.7,f));if(g>.02){v.copy(gw).y+=.10;F.tuft(v,.085*g,.17*g,1,1);F.tuft(v,.05*g,.11*g,1,2)}if(Math.random()<dt*70)F.spark(gw.x+(Math.random()-.5)*.14,gw.y+.04,gw.z+(Math.random()-.5)*.14,(Math.random()-.5)*.8,.7+Math.random()*1.5,(Math.random()-.5)*.8,{d:.4+Math.random()*.5,c:Math.random()<.4?F.HOT:F.WARM});
-   const rise=ss(.12,.72,f),fade=1-ss(.72,1,f);if(rise>.01&&fade>.02)for(let j=0;j<2;j++)for(const s of[1,-1]){const N=15;for(let i=0;i<=N;i++){const t=i/N*rise,q=t*7.5+j*PI-ST.time*7,rad=mix(5,15,sin(t*PI)*.9+.1)*(1.15-.35*f);v.set(cos(q)*rad,s*(t*92),sin(q)*rad+back(t)*.7).applyMatrix4(bow.matrix);if(i){const ka=min(1,(rise-(i-1)/N*rise)*6)*fade,kb=min(1,(rise-t)*6)*fade;F.ribbon(pa,v,.034*sin(((i-1)/N*.9+.08)*PI)+.006,.034*sin((i/N*.9+.08)*PI)+.006,(i-1)/N,i/N,.55+.45*ka,.55+.45*kb,j+s)}pa.copy(v)}}
+   const thin=ST.FPV?.4:1,rise=ss(.12,.72,f),fade=1-ss(.72,1,f);if(rise>.01&&fade>.02)for(let j=0;j<2;j++)for(const s of[1,-1]){const N=15;for(let i=0;i<=N;i++){const t=i/N*rise,q=t*7.5+j*PI-ST.time*7,rad=mix(5,15,sin(t*PI)*.9+.1)*(1.15-.35*f);v.set(cos(q)*rad,s*(t*92),sin(q)*rad+back(t)*.7).applyMatrix4(bow.matrix);if(i){const ka=min(1,(rise-(i-1)/N*rise)*6)*fade,kb=min(1,(rise-t)*6)*fade;F.ribbon(pa,v,(.034*sin(((i-1)/N*.9+.08)*PI)+.006)*thin,(.034*sin((i/N*.9+.08)*PI)+.006)*thin,(i-1)/N,i/N,.55+.45*ka,.55+.45*kb,j+s)}pa.copy(v)}}
    if(f>.7&&Math.random()<dt*90){const q=(Math.random()*2-1);v.set(0,q*80,back(abs(q))).applyMatrix4(bow.matrix);F.spark(v.x,v.y,v.z,(Math.random()-.5)*2,Math.random()*1.5,(Math.random()-.5)*2,{})}}
+  /* putting it away: the fire runs back along both limbs into his closing hand */
+  else if(!B.call&&!calm&&f>.02){for(let i=0;i<2;i++)if(Math.random()<dt*60){const q=(Math.random()<.5?-1:1)*f*1.1;v.set((Math.random()-.5)*10,q*70,back(abs(q))).applyMatrix4(bow.matrix);w.copy(gw).sub(v).multiplyScalar(3.6);F.spark(v.x,v.y,v.z,w.x,w.y,w.z,{d:.26,g:0,r:.2,c:Math.random()<.5?F.HOT:F.WARM})}F.spot(gw,.5*(1-f)+.15,F.HOT,0,.7*sin(f*PI))}
   /* sparks keep rising from it, more when it is drawn */
   else if(!calm&&Math.random()<dt*(5+16*pull+26*B.heat)){const q=(Math.random()*2-1);v.set((Math.random()-.5)*6,q*84,back(abs(q))+4).applyMatrix4(bow.matrix);F.spark(v.x,v.y,v.z,(Math.random()-.5)*.6,.3+Math.random()*.8,(Math.random()-.5)*.6,{d:.5+Math.random()*.5,s:.011})}
  }
  /* the arrow on the string, and those that fly or burn where they have struck */
- let n=0;if(vis&&B.nock>.02){toWorld(mid,STR);/* it lies on his hand: from the string through the grip */const s=HS*mix(.2,1,B.nock);q1.setFromUnitVectors(zz,v.copy(gw).addScaledVector(w.set(0,1,0).transformDirection(bow.matrix),.02).sub(mid).normalize());
-  /* half drawn or more it points exactly at the target */toWorld(w,u.copy(STR).add(D));q2.setFromUnitVectors(zz,w.sub(mid).normalize());q1.slerp(q2,ss(.3,.9,B.draw));arrows.setMatrixAt(n++,m1.compose(mid,q1,v.set(HS*mix(.3,1,B.nock),HS*mix(.3,1,B.nock),s)));v.set(0,0,ALEN).applyMatrix4(m1);F.spot(v,ST.FPV?.10:.14+.08*B.draw+.12*B.heat,F.HOT,0,.45*B.nock+.2*B.heat)}
+ let n=0;if(vis&&B.nock>.02&&B.on!=='brecoil'){/* he takes it out of the fire over his shoulder: it grows out of his fist, and then lies on the string */const z=ss(.35,1,B.str);toWorld(mid,u.copy(HR).lerp(STR,z));const g=ss(0,1,B.nock);q1.setFromUnitVectors(zz,v.copy(gw).addScaledVector(w.set(0,1,0).transformDirection(bow.matrix),.02).sub(mid).normalize());
+  /* half drawn or more it points exactly at the target */toWorld(w,u.copy(STR).add(D));q2.setFromUnitVectors(zz,w.sub(toWorld(pa,STR)).normalize());q1.slerp(q2,ss(.3,.9,B.draw));arrows.setMatrixAt(n++,m1.compose(mid,q1,v.set(HS*mix(.4,1,g),HS*mix(.4,1,g),HS*mix(.12,1,g))));
+  v.set(0,0,ALEN).applyMatrix4(m1);F.spot(v,ST.FPV?.10:.14+.08*B.draw+.12*B.heat,F.HOT,0,.45*g+.2*B.heat);if(g<.98&&!calm){toWorld(v,HR);F.spot(v,.22,F.WARM,0,.5*sin(g*PI));if(Math.random()<dt*90)F.spark(v.x,v.y,v.z,(Math.random()-.5)*1.2,Math.random()*1.2,(Math.random()-.5)*1.2,{d:.4})}
+  /* at full draw the head of the arrow burns brighter and brighter */if(B.heat>.05){v.set(0,0,ALEN-4).applyMatrix4(m1);w.set(0,0,-1).transformDirection(m1);F.tuft(v.addScaledVector(w,.10*B.heat),.045*B.heat,.16*B.heat,1,3,w)}}
  for(const o of FLY){if(o.t>4.5)continue;const end=o.st?1-ss(1.7,2.6,o.t):1;q1.setFromUnitVectors(zz,o.d);v.copy(o.p).addScaledVector(o.d,-.40);const s=HS*(o.st?1:1.25);arrows.setMatrixAt(n++,m1.compose(v,q1,w.set(s*(.35+.65*end),s*(.35+.65*end),s*end)));
   if(o.st){const a=min(1,end*1.5);if(a>.03){F.tuft(w.copy(o.p).addScaledVector(o.d,-.2).add(u.set(0,.12,0)),.12*a,.24*a,1,o.off.x);F.spot(o.p,.5,F.WARM,0,.35*a);if(!calm&&Math.random()<dt*9)F.spark(o.p.x,o.p.y+.1,o.p.z,(Math.random()-.5)*.5,.5+Math.random(),(Math.random()-.5)*.5,{d:.6})}}
   else{/* a tail of fire */const T0=o.tail;for(let i=T0.length-1;i>0;i--)T0[i].lerp(T0[i-1],1-Math.exp(-dt*62));T0[0].copy(v);for(let i=0;i<T0.length-1;i++){const a=i/(T0.length-1),b=(i+1)/(T0.length-1);F.ribbon(T0[i],T0[i+1],.105*(1-a)+.01,.105*(1-b)+.01,a,b,1-a*.55,1-b*.55,o.pow)}F.spot(o.p,.55,F.HOT,0,.6);if(!calm&&Math.random()<dt*70)F.spark(v.x,v.y,v.z,(Math.random()-.5)*1.2,(Math.random()-.5)*1.2,(Math.random()-.5)*1.2,{d:.45})}}

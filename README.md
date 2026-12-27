@@ -32,6 +32,7 @@ Use the main address (`farlore.vercel.app`) for the phone controller. Vercel's l
 | Sprint | Hold Shift | Push past the ring | Press left stick |
 | Jump, then glide | Space, Space again | Jump, then Glide | A, A again |
 | Flame bow (Flame Prince) | Click or Q to call it, hold Q or the right mouse button to draw, let go to shoot | Bow | RT |
+| Put the bow away (Flame Prince) | E | Put away, on the Sit button | B |
 | First person | V | View | Y |
 | Swim in the open sea | Look where you want to go, Space up, E down | Jump up, Dive down | A up, B down |
 | Time of day | T | Time | X |

@@ -38,7 +38,8 @@ export const fight=(i,on)=>{const f=WHO.kit?.fight;if(!f)return false;if(!on)ret
 export const fightState=()=>WHO.kit?.fight?.state()??null;export const deeds=()=>WHO.kit?.fight?.DEEDS??null;
 /* the special ability of a character, held down for as long as it should last */
 export const ability=on=>{if(P.sea){if(on&&ST.mode==='play'&&!ST.open)dash();else WHO.kit?.release();return}if(!on)WHO.kit?.release();else if(ST.mode==='play'&&!ST.open)WHO.kit?.press()};
-export const sit=()=>ST.mode!=='play'||ST.open||P.gl||P.sea||!P.gr?null:tryout();
+export const armed=()=>!!WHO.kit?.armed?.();
+export const sit=()=>ST.mode==='play'&&!ST.open&&WHO.kit?.stow?.()?true:ST.mode!=='play'||ST.open||P.gl||P.sea||!P.gr?null:tryout();
 /* what a place offers him right where he stands, such as entering a train: its own button, and the one that sits down */
 let said='';const offer=()=>ST.mode==='play'&&!ST.open&&!busy?A?.offer?.()??null:null;export const offered=()=>offer()?.text??'';
 export const take=()=>{const o=offer();if(!o)return false;o.go();return true};

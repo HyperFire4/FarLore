@@ -39,7 +39,7 @@ setInterval(()=>{if(!on)return;
   if(performance.now()-lastIn>900)drop();                                           /* signal lost: stop walking */
   if(direct()&&performance.now()-directAt>6000){const c=conn;conn=null;try{c.close()}catch(e){}relayAt=-1e9}   /* phone locked, closed or out of range */
   if(!direct()&&performance.now()-relayAt>6000){status(false);return}
-  const able=hooks.ability?.()??'',deeds=(hooks.deeds?.()??[]).length,dive=!!hooks.dive?.(),offer=hooks.offer?.()??'',s=[ST.mode,ST.place,airOf(),able,deeds,dive,offer].join('|');if(s!==told){told=s;send({t:'state',mode:ST.mode,place:ST.place,air:airOf(),able,dive,offer,deeds:hooks.deeds?.()??[]})}
+  const able=hooks.ability?.()??'',deeds=(hooks.deeds?.()??[]).length,dive=!!hooks.dive?.(),away=!!hooks.away?.(),offer=hooks.offer?.()??'',s=[ST.mode,ST.place,airOf(),able,deeds,dive,away,offer].join('|');if(s!==told){told=s;send({t:'state',mode:ST.mode,place:ST.place,air:airOf(),able,dive,away,offer,deeds:hooks.deeds?.()??[]})}
   /* how far the specials have rested. The phone counts on by itself */const f=hooks.fight?.();if(f){const s=[f.cool.map(c=>Math.ceil(c/2)),Math.round(f.power*25),f.power>=1,f.able].join();if(s!==toldF){toldF=s;send({t:'fight',cool:f.cool.map(c=>+c.toFixed(2)),power:+f.power.toFixed(2),able:!!f.able})}}},120);
 export const buzz=ms=>send({t:'buzz',ms});
 export const announce=()=>send(hello());

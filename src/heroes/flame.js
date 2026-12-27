@@ -8,44 +8,58 @@ import {cam} from '../world/ink.js';
 const NOISE=`float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}`;
 const time={value:0};export const tickFire=()=>{time.value=calm?1:ST.time};
-/* q: x along the flame, 0 at the root and 1 at the tip, y across, -1 to 1. z: which flame it is, w: 0 a feather of flame, 1 a glowing core.
+/* q: x along the flame, 0 at the root and 1 at the tip, y across, -1 to 1. z: which flame it is, w: 0 a feather of flame, 1 a glowing core,
+   2 carved gold that glows and turns to fire towards the ends, 3 the dark outline of gold, 4 leather round the grip
    uBend: how far the bow is drawn. uForm: how much of it is there, from the middle outwards. uUp: how long the thing is, 0 where it is always whole */
-export const flameM=o=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{t:time,uBend:{value:0},uForm:{value:1},uUp:{value:0},uHeat:{value:0},...o},
-vertexShader:`attribute vec4 q;uniform float t,uBend,uUp,uForm;varying vec4 f;varying float up;
+export const dark={value:0};
+export const flameM=o=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{t:time,uNight:dark,uBend:{value:0},uForm:{value:1},uUp:{value:0},uHeat:{value:0},...o},
+vertexShader:`attribute vec4 q;uniform float t,uBend,uUp,uForm;varying vec4 f;varying float up;varying vec3 vp;varying vec3 vw;
 void main(){vec3 p=position;f=q;
  #ifdef USE_INSTANCING
   f.z+=float(gl_InstanceID)*1.37;
  #endif
- up=0.;if(uUp>0.){up=abs(p.y)/uUp;float k=up*up;p.z-=uBend*17.*k;p.y*=1.-uBend*.075*k;/* still winding itself up */float a=(1.-uForm)*(2.5+4.*up),c=cos(a),s=sin(a);p.xz=mat2(c,s,-s,c)*p.xz*(1.+(1.-uForm)*1.2);}
- float w=q.x*q.x*(1.-q.w);p+=w*vec3(sin(t*9.+f.z*2.1+q.x*3.),.0,cos(t*7.7+f.z*1.7+q.x*3.))*WAVE;
+ up=0.;if(uUp>0.){up=abs(p.y)/uUp;float k=up*up;p.z-=uBend*17.*k;p.y*=1.-uBend*.075*k;/* still winding itself up */float a=(1.-uForm)*(2.5+4.*up),c=cos(a),s=sin(a);p.xz=mat2(c,s,-s,c)*p.xz*(1.+(1.-uForm)*.8);}
+ if(q.w<.5){float w=q.x*q.x;p+=w*vec3(sin(t*9.+f.z*2.1+q.x*3.),.0,cos(t*7.7+f.z*1.7+q.x*3.))*WAVE;}
  vec4 W=vec4(p,1.);
  #ifdef USE_INSTANCING
   W=instanceMatrix*W;
  #endif
- gl_Position=projectionMatrix*modelViewMatrix*W;}`.replace('WAVE',o?.wave??'.9'),
-fragmentShader:`uniform float t,uUp,uForm,uHeat;varying vec4 f;varying float up;${NOISE}
+ W=modelMatrix*W;vw=W.xyz;W=viewMatrix*W;vp=W.xyz;gl_Position=projectionMatrix*W;}`.replace('WAVE',o?.wave??'.9'),
+fragmentShader:`uniform float t,uUp,uForm,uHeat,uNight;varying vec4 f;varying float up;varying vec3 vp;varying vec3 vw;${NOISE}
 void main(){float x=f.x,y=abs(f.y),n=n2(vec2(x*6.-t*4.2,f.y*2.4+f.z*7.)),n1=n2(vec2(x*15.-t*7.,f.y*5.+f.z*3.));vec3 c;
  if(uUp>0.){float e=uForm*1.35-up-.28*n;if(e<0.)discard;if(e<.03&&uForm<.99){gl_FragColor=vec4(1.,.72,.22,1.);
  #include <colorspace_fragment>
  return;}}
- if(f.w>.5){c=mix(vec3(1.,.72,.16),vec3(1.,.97,.74),smoothstep(.95,.25,y+.25*n-uHeat*.3));}
+ if(f.w>1.5){/* solid things. How far the gold has turned into fire: more towards the ends, and all along when it is drawn */
+  float m=smoothstep(.50,.82,up+.30*(n2(vec2(up*16.-t*1.6,f.z*3.+f.y*1.5))-.5)+uHeat*.10);
+  if(f.w>2.5&&f.w<3.5){if(gl_FrontFacing)discard;c=mix(vec3(.055,.022,.02),vec3(.45,.05,.01),m);}
+  else{vec3 N=normalize(cross(dFdx(vw),dFdy(vw)));vec3 E=normalize(cameraPosition-vw);if(dot(N,E)<0.)N=-N;float d=dot(N,normalize(vec3(.45,.78,.35)));
+   if(f.w>3.5){float w=fract(x*7.+f.y*.18);c=d>.1?vec3(.20,.075,.030):vec3(.115,.040,.018);if(w<.16)c*=.42;c*=1.-.45*uNight;}
+   else{c=mix(mix(vec3(.60,.24,.022),vec3(.98,.56,.07),smoothstep(.08,.16,d)),vec3(1.,.86,.42),smoothstep(.61,.71,d));/* an engraved line down each side */if(abs(y-.62)<.05&&x>.06&&x<.9)c*=.5;c*=1.-.35*uNight;
+    vec3 h=n1>.62?vec3(1.,.93,.56):n1>.34?vec3(1.,.62,.09):vec3(1.,.36,.03);c=mix(c,h,smoothstep(.25,.75,m));/* a warm light creeps down from there */c+=vec3(.30,.09,.0)*smoothstep(.15,.6,up)*(1.-m);}}}
+ else if(f.w>.5){c=mix(vec3(1.,.72,.16),vec3(1.,.97,.74),smoothstep(.95,.25,y+.25*n-uHeat*.3));}
  else{float w=mix(.42,1.,smoothstep(0.,.22,x))*(1.-pow(x,2.4));/* licks run up the edge and tear off at the tip */
   float e=w-y-(.10+.42*x)*n*(.55+.45*n1);if(e<0.)discard;
-  float barb=smoothstep(.62,.80,fract(x*6.5-y*1.35+f.z*.31))*step(.09,y)*(1.-x);
-  float k=e*1.15+(1.-x)*.50-.20*barb+uHeat*.22;
+  float k=e*1.15+(1.-x)*.50+uHeat*.22;
   c=e<.055?vec3(.48,.045,.012):k>.96?vec3(1.,.95,.60):k>.66?vec3(1.,.70,.13):k>.38?vec3(1.,.40,.03):vec3(.94,.17,.015);}
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`});
 
 /* ---- shapes for that paint. parts: [geometry with uv along and across, number, core] ---- */
-export const shape=parts=>{const p=[],q=[],ix=[];for(const[g,id,core]of parts){const o=p.length/3,a=g.attributes.position,u=g.attributes.uv;for(let i=0;i<a.count;i++){p.push(a.getX(i),a.getY(i),a.getZ(i));q.push(u.getX(i),u.getY(i),id,core?1:0)}for(const i of g.index.array)ix.push(i+o)}
+export const shape=parts=>{const p=[],q=[],ix=[];for(const[g,id,core]of parts){const o=p.length/3,a=g.attributes.position,u=g.attributes.uv;for(let i=0;i<a.count;i++){p.push(a.getX(i),a.getY(i),a.getZ(i));q.push(u.getX(i),u.getY(i),id,+core)}for(const i of g.index.array)ix.push(i+o)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('q',new T.Float32BufferAttribute(q,4));g.setIndex(ix);return g};
 /* one flame along the points P, w wide to each side, lying across the direction N */
 export const lick=(P,w,N,seg=7)=>{const cv=new T.CatmullRomCurve3(P),p=[],u=[],ix=[];for(let i=0;i<=seg;i++){const t=i/seg,o=cv.getPoint(t),s=cv.getTangent(t).cross(N).normalize();for(const j of[-1,0,1]){p.push(o.x+s.x*w*j,o.y+s.y*w*j,o.z+s.z*w*j);u.push(t,j)}if(i<seg)for(const j of[0,1]){const a=i*3+j;ix.push(a,a+1,a+3,a+1,a+4,a+3)}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);return g};
 /* a round bar along the points P, from r0 to r1 thick. Lit from its middle */
 export const bar=(P,r0,r1,seg=14,rad=6)=>{const cv=new T.CatmullRomCurve3(P),g=new T.TubeGeometry(cv,seg,1,rad),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<=seg;i++){const o=cv.getPointAt(i/seg),r=mix(r0,r1,i/seg);for(let j=0;j<=rad;j++){const k=i*(rad+1)+j;p.setXYZ(k,o.x+(p.getX(k)-o.x)*r,o.y+(p.getY(k)-o.y)*r,o.z+(p.getZ(k)-o.z)*r);u.setXY(k,i/seg,cos(j/rad*PI*2)*.9)}}return g};
+
+/* a solid thing along the points P, a flat rhomb across: w wide along x, d deep across. kind as in q.w, o: how much larger, for its outline */
+export const solid=(P,w,d,kind=2,o=0,seg=12)=>{const cv=new T.CatmullRomCurve3(P),p=[],u=[],ix=[],S=[[1,0],[.55,.75],[-.55,.75],[-1,0],[-.55,-.75],[.55,-.75]],n=S.length;for(let i=0;i<=seg;i++){const t=i/seg,c=cv.getPoint(t),g=cv.getTangent(t),N=new T.Vector3(1,0,0).cross(g).normalize(),a=w(t)+o,b=d(t)+o;if(o&&(i===0||i===seg))c.addScaledVector(g,i?o:-o);S.forEach(([x,y],j)=>{p.push(c.x+x*a,c.y+N.y*y*b,c.z+N.z*y*b);u.push(t,x);if(i<seg){const k=i*n+j,l=i*n+(j+1)%n;ix.push(k,l,k+n,l,l+n,k+n)}})}
+ for(const i of[0,seg])for(let j=1;j<n-1;j++)i?ix.push(i*n,i*n+j,i*n+j+1):ix.push(0,j+1,j);
+ /* all sides face outwards */let vol=0;for(let i=0;i<ix.length;i+=3){const[a,b,c]=[0,1,2].map(k=>new T.Vector3().fromArray(p,ix[i+k]*3));vol+=a.dot(b.cross(c))}if(vol<0)for(let i=0;i<ix.length;i+=3)[ix[i],ix[i+1]]=[ix[i+1],ix[i]];
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);return g};
 
 /* ---- the flat pieces ----
    kinds: 0 soft light, 1 spark (long, thin), 2 stretch of a ribbon of fire, 3 a tuft of flame, 4 ring, 5 puff of steam */
@@ -89,7 +103,7 @@ export const burst=(p,num,sp,d,f=0,o={})=>{if(calm)num=num/3|0;for(let i=0;i<num
 const X=V(0,0,0),Y=V(0,0,0);
 const bits=dt=>{for(const b of BIT){if(b.t>=b.d)continue;b.t+=dt;const E=Math.exp(-dt*b.r),left=max(0,1-b.t/b.d);b.v.multiplyScalar(E);b.v.y-=b.g*dt;b.p.addScaledVector(b.v,dt);b.p.x+=sin(b.t*7+b.q)*dt*.35*b.wob;b.p.z+=cos(b.t*6+b.q)*dt*.35*b.wob;
  if(b.k!==1){spot(b.p,b.s*(b.k===5||b.k===4?mix(.4,1.3,1-left*left):.5+.5*left),b.c,b.k,b.k===0?left:min(1,left*1.6),b.q);continue}
- Y.copy(b.v);const l=Y.length();if(l<.05)Y.set(0,1,0);else Y.divideScalar(l);X.copy(cam.position).sub(b.p).cross(Y).normalize().multiplyScalar(b.s*min(1,left*2));Y.multiplyScalar(b.s*b.l*min(1.6,.6+l*.12)*min(1,left*2));piece(b.p,Y,X,b.c,1,1,b.q)}};
+ Y.copy(b.v);const l=Y.length();if(l<.05)Y.set(0,1,0);else Y.divideScalar(l);X.copy(cam.position).sub(b.p).cross(Y).normalize().multiplyScalar((b.near=b.s*min(1,.15+.45*cam.position.distanceTo(b.p)))*min(1,left*2));Y.multiplyScalar(b.near*b.l*min(1.6,.6+l*.12)*min(1,left*2));piece(b.p,Y,X,b.c,1,1,b.q)}};
 /* first() at the beginning of a frame, then everybody lays out his pieces, then last() */
 export const first=()=>{n=0;cam.updateMatrixWorld();tickFire()};
 export const last=dt=>{bits(dt);mesh.visible=n>0;if(!n)return;g.setDrawRange(0,n*6);for(const[a,s]of[[pa,12],[ca,16],[ua,16]]){a.clearUpdateRanges();a.addUpdateRange(0,n*s);a.needsUpdate=true}};

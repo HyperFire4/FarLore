@@ -55,8 +55,9 @@ function spots(){const head=t=>{const h=document.createElement('h3');h.textConte
 
 initInput();
 initRemote({toast,spots:()=>G?G.SPOT.map(s=>s[0]):[],groups:()=>G?groups():[],lands:()=>G?lands():[],travel:i=>{const s=G?.SPOT[i];if(s)play(s)},
-  heroes:()=>G?G.HEROES.map(h=>({name:h.name,on:h===G.heroNow()})):[],hero:i=>{const h=G?.HEROES[i];if(h)choose(h)},ability:()=>G?.heroNow().ability,dive:()=>ST.mode==='play'&&!!G?.canDive(),offer:()=>G?.offered(),deeds:()=>G?.deeds()?.map(({id,name,long,cool})=>({id,name,long,cool}))??[],fight:()=>G?.fightState()});
-setInterval(()=>{if(G&&ST.mode==='play')deeds.state(G.fightState())},90);
+  heroes:()=>G?G.HEROES.map(h=>({name:h.name,on:h===G.heroNow()})):[],hero:i=>{const h=G?.HEROES[i];if(h)choose(h)},ability:()=>G?.heroNow().ability,dive:()=>ST.mode==='play'&&!!G?.canDive(),away:()=>!!G?.armed(),offer:()=>G?.offered(),deeds:()=>G?.deeds()?.map(({id,name,long,cool})=>({id,name,long,cool}))??[],fight:()=>G?.fightState()});
+/* the button that sits down also dives, and puts away what he holds */const sitText=()=>{const t=G.canDive()?'Dive':G.armed()?'Put away':'Sit',e=$('sit');if(e.textContent!==t)e.textContent=t};
+setInterval(()=>{if(G&&ST.mode==='play'){deeds.state(G.fightState());sitText()}},90);
 
 /* choosing a character: his own files are fetched the first time */
 let busy=false;
@@ -76,7 +77,7 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   ST.onDeed=t=>{const e=$('deed');e.classList.remove('on');e.textContent=t;void e.offsetWidth;e.classList.add('on')};
   ST.onHero=hero;ST.onNoHook=()=>toast('Nothing for your hooks to grab here. Try near houses, trees or cliffs.');
   ST.onOffer=t=>{const b=$('offer');b.classList.toggle('on',!!t);b.tabIndex=t?0:-1;if(t){$('offerT').textContent=t;$('offerK').textContent=ST.pad?'B':'E'}};
-  ST.onFilm=on=>B.toggle('film',on);ST.onAim=on=>$('aim').classList.toggle('on',on);ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n;$('sit').textContent=G.canDive()?'Dive':'Sit'};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
+  ST.onFilm=on=>B.toggle('film',on);ST.onAim=on=>$('aim').classList.toggle('on',on);ST.onTime=ST.onView=sync;ST.onPlace=n=>{$('name').textContent=n;sitText()};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
   /* the loading screen between regions */
   ST.onTravel=o=>{const e=$('travel');if(o.on){e.style.setProperty('--tint',o.tint);$('tName').textContent=o.title;B.remove('open');e.hidden=false;void e.offsetWidth;e.classList.add('on');announce()}if(o.text)$('tText').textContent=o.text;if(o.p!==undefined)$('tBar').style.transform=`scaleX(${Math.max(.03,o.p)})`;if(o.on===false){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},500);if(o.failed)toast('That place did not load. Check your connection and try again.');announce();sync()}};
   /* the first dive of a visit, the first ride */let dived=false,rode=false,stopped=false;ST.onSea=()=>{if(dived)return;dived=true;toast(coarse?'You breathe here. Swim where you look. Hold Jump to rise, Dive to sink.':'You breathe here. W swims where you look, Space rises, E sinks, Shift is fast, F dashes.',5200)};
