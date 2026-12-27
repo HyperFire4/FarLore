@@ -5,6 +5,8 @@ import {restart} from '../world/animation.js';
 export const HEROES=[
   {id:'rider',name:'Wind Rider',text:'Gathers the wind and leaps high over the roofs, then travels far on the great leaf.',load:null},
   {id:'assassin',name:'Assassin',text:'Swings between towers on two grapple guns. Fights with raven blades, hooks, shadows and a night full of ravens.',ability:'Swing',load:()=>import('./assassin.js')},
+  {id:'prince',name:'Flame Prince',text:'Calls a bow of living fire into his hand, and glides on burning phoenix wings.',aim:true,
+    hint:['Click or press Q to call the bow. Hold Q or the right mouse button to draw, let go to shoot at the dot. Jump twice to glide, then hold Shift to dive.','Press Bow to call it. Hold to draw, let go to shoot at the dot. Jump twice to glide, then hold Dive.'],load:()=>import('./prince.js')},
 ];
 /* the picture of each on the choice of characters is public/heroes/<id>.webp */
 const ready={rider:{body:WHO.body,head:WHO.head,faceM:WHO.faceM,FT:WHO.FT,kit:null,leap:true}};WHO.leap=true;
