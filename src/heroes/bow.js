@@ -11,7 +11,7 @@ import {A} from '../world/region.js';
 import {HS,bi,BN,BP,BQ} from '../world/hero.js';
 import {MP,MQ,LP,LQ,MV,AS,twist,reach,refresh,shift,clipPose} from '../world/animation.js';
 import {lookRound,castFar,cast} from '../world/collide.js';
-import {floorY} from '../world/walk.js';
+import {floorY,setView} from '../world/walk.js';
 import {FOES,hitFoe} from '../world/yard.js';
 import {FOLK} from '../people/crowd.js';
 import * as F from './flame.js';
@@ -29,14 +29,18 @@ export const RANGE=140;
 const able=()=>ST.mode==='play'&&!ST.open&&!P.dive&&!P.ride&&!P.sit&&!P.edge&&!P.climb&&!P.sea&&!(P.swim&&P.gr)&&!P.hide;
 const busy=()=>P.act||P.roll||P.turn;
 const go=(on,f,fade=.12)=>{B.on=on;B.f=f;for(let m=0;m<MV.length;m++)FROM.q[m].copy(CUR.q[m]);FROM.h.copy(CUR.h);B.fade=B.fade0=fade};
-export const press=i=>{if(i||!able())return false;B.down=true;B.call=true;look();return true};
+/* the bow is only ever seen from behind him. Whoever looks through his eyes gets that view back when the bow is gone. eyes: whether he does */
+let eyes=false;const seeBow=()=>{if(!ST.FPV)return;eyes=true;setView(false);ST.camD=1.7;ST.onView?.()},seeAgain=()=>{if(!eyes)return;eyes=false;if(ST.mode==='play'){setView(true);ST.onView?.()}};
+/* the view button while the bow is out: it only chooses the view for afterwards */
+export const viewLater=()=>{if(!B.call&&!B.on)return null;eyes=!eyes;return eyes};
+export const press=i=>{if(i||!able())return false;B.down=true;B.call=true;seeBow();look();return true};
 /* a short press only calls the bow. Once it is there, a short press shoots a quick arrow */
 export const release=i=>{if(i)return;if(B.down&&B.form>=1)B.want=true;B.down=false};
 /* put it away: the fire runs back into his hand */
 export const stop=at=>{B.down=B.want=B.call=false;if(at)Object.assign(B,{on:null,form:0,draw:0,nock:0,hold:0,aim:0,arch:0,str:0,still:0,kick:0,heat:0,cam:0})};
 export const armed=()=>B.call&&ST.mode==='play'&&!P.gl;
 export const stow=()=>{if(!armed())return false;stop();return true};
-export const reset=()=>{stop(true);for(const o of FLY)o.t=9;F.clearFire();C4.clear();for(const m of parts())m.visible=false;dot(false)};
+export const reset=()=>{stop(true);seeAgain();for(const o of FLY)o.t=9;F.clearFire();C4.clear();for(const m of parts())m.visible=false;dot(false)};
 const aiming=()=>B.call&&(B.down||B.want||B.on==='brecoil'&&B.f<9)&&able();
 export const isAiming=()=>B.cam>.02||aiming();
 
@@ -215,7 +219,7 @@ const fly=dt=>{for(const o of FLY){if(o.t>4.5)continue;o.t+=dt;if(o.st){if(o.foe
 
 const FX={tail:V(0,0,0),tip:V(0,0,0),dir:V(0,0,1),side:V(1,0,0),top:V(0,1,0),arms:[0,1,2,3].map(()=>V(0,0,0)),eye2:[0,1].map(()=>({p:V(0,0,0),d:V(0,0,0)})),feet:[V(0,0,0),V(0,0,0)],palm:V(0,0,0),ready(){B.ready=1}};
 /* ---- after the pose, when everybody stands where he is drawn ---- */
-export const after=dt=>{F.first();fly(dt);const f=B.form,vis=B.shown&&f>.01&&!P.hide;bow.visible=vis&&f>.14;let any=false;
+export const after=dt=>{if(eyes&&!B.call&&!B.on)seeAgain();F.first();fly(dt);const f=B.form,vis=B.shown&&f>.01&&!P.hide;bow.visible=vis&&f>.14;let any=false;
  if(vis){const U=bow.material.uniforms,pull=B.draw+.10*(B.over||0),K=B.kick>0?sin((1-B.kick)*26)*B.kick*B.kick*.12:0;U.uForm.value=ss(.18,1,f);U.uBend.value=pull+K;U.uHeat.value=.35*pull+.8*B.heat+B.kick*.6;toWorld(gw,GR);dw.set(0,0,1).transformDirection(bow.matrix);
   /* the string, from tip to hand to tip */
   if(f>.8){const sk=ss(.8,1,f),b=pull+K;tip.forEach((o,i)=>{const s=i?-1:1,uu=.90,p=limb(s,uu);const y=abs(p.y)/(LIMB+4);p.z-=b*17*y*y;p.y*=1-b*.075*y*y;o.copy(p).applyMatrix4(bow.matrix)});if(B.str>.5)toWorld(mid,STR);else mid.copy(tip[0]).lerp(tip[1],.5).addScaledVector(dw,-K*.6);const th=(ST.FPV?.0035:.0062)*sk;F.line(tip[0],mid,th,sk);F.line(mid,tip[1],th,sk)}

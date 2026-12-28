@@ -43,7 +43,7 @@ export const sit=()=>ST.mode==='play'&&!ST.open&&WHO.kit?.stow?.()?true:ST.mode!
 /* what a place offers him right where he stands, such as entering a train: its own button, and the one that sits down */
 let said='';const offer=()=>ST.mode==='play'&&!ST.open&&!busy?A?.offer?.()??null:null;export const offered=()=>offer()?.text??'';
 export const take=()=>{const o=offer();if(!o)return false;o.go();return true};
-export const toggleView=()=>{if(ST.mode==='play'){setView(!ST.FPV);ST.onView?.()}};
+export const toggleView=()=>{if(ST.mode!=='play')return;/* some weapons are only seen from outside */const later=WHO.kit?.fight?.viewLater?.();if(typeof later==='boolean'){ST.onSay?.(later?'First person comes back when the bow is put away':'Staying in third person');return}setView(!ST.FPV);ST.onView?.()};
 export const setTime=t=>{ST.auto=t==='auto';ST.clock=0;if(!ST.auto)ST.tod=+t;ST.onTime?.()};
 export const nextTime=()=>setTime((ST.tod+1)%3);
 

@@ -1,5 +1,5 @@
-/* The bright red cape: a net of 9 by 14 points. It hangs from his shoulders link by link; each row has a lift and a sway that follow the row above it
-   like springs, so speed, falls and turns run down through the cloth, and his body holds it out. Nothing in it can fly about on its own, at any
+/* The bright red cape: a net of 9 by 14 points. It hangs from his shoulders link by link; each link has a lift and a sway of its own that follow the link above
+   and the ones beside it like soft springs, so speed, falls and turns run down through the cloth, and his body holds it out. Nothing in it can fly about on its own, at any
    frame rate. It is painted like a drawing:
    flat red, a few broad folds, a gold border and a hem of clean flames. When he flies it spreads and burns away from the hem upwards, and the
    feathers of his wings grow out of the fire (firewings.js). When he lands it comes back the same way */
@@ -13,7 +13,7 @@ import {dark} from './flame.js';
 
 const K=9,N=14,M=37,NV=M*N,pt=()=>V(0,0,0);
 /* the chains, from his right to his left. q: where it is sewn on (centimetres, T-pose), l: the length of one link. The corners hang lowest */
-const CH=Array.from({length:K},(_,k)=>{const u=k/(K-1)*2-1,a=u*1.5;return{u,q:V(sin(a)*18.4,142.4+4.6*cos(a)**2,-4.4-13.4*cos(a)),l:106*(1+.09*u*u)/(N-1),p:Array.from({length:N},pt),s:new Float32Array(N)}});
+const CH=Array.from({length:K},(_,k)=>{const u=k/(K-1)*2-1,a=u*1.5;return{u,q:V(sin(a)*18.4,142.4+4.6*cos(a)**2,-4.4-13.4*cos(a)),l:106*(1+.09*u*u)/(N-1),p:Array.from({length:N},pt),s:new Float32Array(N),L:new Float32Array(N),V:new Float32Array(N),S:new Float32Array(N),W:new Float32Array(N)}});
 /* how wide the cloth is between two chains, from the shoulders to the hem, and how much a link leads to the side */
 const WIDE=Array.from({length:N},(_,i)=>mix(6.6,15.5,(i/(N-1))**.85)),OUT=Array.from({length:N},(_,i)=>i?23*((i/(N-1))**.8-((i-1)/(N-1))**.8):0);
 
@@ -65,21 +65,25 @@ const SL=2.065,deep=(x,y,z,g)=>{let s=0;for(const c of BAR){const A=c.A,D=c.D,ax
   /* the deepest of the round slices of the bar */const f=t=>{const r=c.r+(c.e-c.r)*t+g,k=max(0,a2+t*(2*ad+t*c.l2));return h0+t*c.h1+(k<=.81*r*r?Math.sqrt(r*r-k):.436*r-SL*(Math.sqrt(k)-.9*r))};let b=t0,v=f(b);for(let i=0;i<5;i++){const w=f(i/4);if(w>v){v=w;b=i/4}}for(let d=.125;d>.02;d/=2){const u=f(max(0,b-d)),w=f(min(1,b+d));if(u>v&&u>=w){v=u;b=max(0,b-d)}else if(w>v){v=w;b=min(1,b+d)}}if(v>s)s=v}return s};
 let on=false,sa=0,ca=1,B=0;export const resetCape=()=>{on=false};
 const world=v=>{const x=v.x*ca+v.z*sa;v.z=v.z*ca-v.x*sa;v.x=x;return v};
-/* what moves it. LIFT, SWAY: how far each row swings backwards and to his left (radians) and how fast. QS: the way it hangs, softly after his back */
-const LIFT=new Float32Array(N),LV=new Float32Array(N),SWAY=new Float32Array(N),SV=new Float32Array(N),QS=new T.Quaternion(),qt=new T.Quaternion(),mt=new T.Matrix4(),R=pt(),H=pt(),BK=pt(),air=pt();let wave=0,sw1=0,wasA=0,spin=0,home=1;
-const clamp=(v,a)=>max(-a,min(a,v)),spring=(X,V,i,w,h,to)=>{V[i]+=((to-X[i])*w*w-V[i]*2*.86*w)*h;X[i]+=V[i]*h};
+/* what moves it. In every chain, L and S: how far each link swings backwards and to his left (radians), V and W: how fast. QS: the way it hangs, softly after his back */
+const QS=new T.Quaternion(),qt=new T.Quaternion(),mt=new T.Matrix4(),R=pt(),H=pt(),BK=pt(),air=pt(),gain=pt(),old=pt();let bob=0,wasY=0,wave=0,sw1=0,wasA=0,spin=0,home=1;
+const clamp=(v,a)=>max(-a,min(a,v)),spring=(X,V,i,w,h,to)=>{V[i]+=((to-X[i])*w*w-V[i]*2*.48*w)*h;X[i]+=V[i]*h};
 const hang=(dt,sp)=>{const fresh=!on;on=true;
  /* down is where things fall, but when he lies in the water or turns over, it is along his back */
  H.set(0,-1,0).applyQuaternion(q);const m=ss(.25,.75,1+H.y);H.multiplyScalar(m);H.y-=1-m;if(H.lengthSq()<.01)H.set(0,-1,0);H.normalize();BK.set(0,0,-1).applyQuaternion(q);BK.addScaledVector(H,-BK.dot(H)).normalize();R.crossVectors(H,BK).normalize();
  qt.setFromRotationMatrix(mt.makeBasis(R,n.copy(H).negate(),d.copy(BK).negate()));fresh?QS.copy(qt):QS.slerp(qt,1-Math.exp(-dt*13));R.set(1,0,0).applyQuaternion(QS);H.set(0,-1,0).applyQuaternion(QS);BK.set(0,0,-1).applyQuaternion(QS);
  const da=atan2(sin(P.a-wasA),cos(P.a-wasA));wasA=P.a;spin+=((fresh?0:clamp(da/dt,9))-spin)*(1-Math.exp(-dt*9));
  /* the wind of his own speed */air.set(vel.x*ca-vel.z*sa,0,vel.x*sa+vel.z*ca);const wet=P.swim&&(P.gr||bl.y>.4),b=max(0,-air.dot(BK)),fall=-vel.y,T=calm?0:1;
- wave+=dt*(wet?1.4:1.5+.55*min(12,sp));sw1+=dt*(1.1+.12*min(12,sp));
- const lift=min(1.3,.07+.66*ss(0,11.5,b)+(wet?.22:.78*ss(2.5,15,fall))+HEAT.up*.34+HEAT.back*.5),sway=clamp(-air.dot(R)*.045,.34)+clamp(spin*.055,.36),amp=T*(wet?.05:.010+.0085*min(11,sp)+.09*HEAT.up);
- const total=min(dt,.12),steps=fresh?1:Math.ceil(total*120),h=total/steps;for(let z=0;z<steps;z++)for(let i=1;i<N;i++){const e=i/(N-1),w=wet?6:17-7*e,a=lift*(1.14-.42*e),c=sway*(.4+.6*e);if(fresh){LIFT[i]=a;SWAY[i]=c;LV[i]=SV[i]=0}else{spring(LIFT,LV,i,w,h,i>1?mix(a,LIFT[i-1]*(1.14-.42*e)/(1.14-.42*(i-1)/(N-1)),.6):a);spring(SWAY,SV,i,w,h,i>1?mix(c,SWAY[i-1],.6):c)}}
- const floor=P.gr&&!P.swim?4:-1e4,off=Math.exp(-dt*(wet?5:mix(2.6,.3,B)));home=min(1,home+dt*2.4);const wg=ss(0,1,home);
+ wave+=dt*(wet?1.4:1.9+.72*min(12,sp));sw1+=dt*(1.1+.12*min(12,sp));
+ const lift=min(1.3,.07+.66*ss(0,11.5,b)+(wet?.22:.78*ss(2.5,15,fall))+HEAT.up*.34+HEAT.back*.5),sway=clamp(-air.dot(R)*.045,.34)+clamp(spin*.075,.46),amp=T*(wet?.05:.030+.0125*min(11,sp)+.09*HEAT.up);
+ /* it has weight: when he starts, stops or turns it comes a little later, and it bounces with his steps */const y=MP[SP].y;n.copy(vel).sub(old).divideScalar(dt);old.copy(vel);if(fresh)n.set(0,0,0);gain.lerp(n,1-Math.exp(-dt*14));bob+=((fresh?0:clamp((y-wasY)/dt/100,2))-bob)*(1-Math.exp(-dt*20));wasY=y;n.set(gain.x*ca-gain.z*sa,0,gain.x*sa+gain.z*ca);const kick=T*clamp(-n.dot(BK),14)*2.6,side=T*clamp(-n.dot(R),14)*1.9,beat=-T*bob*.30;
+ const total=min(dt,.12),steps=fresh?1:Math.ceil(total*120),h=total/steps;for(let z=0;z<steps;z++)for(let k=0;k<K;k++){const c=CH[k],l=CH[max(0,k-1)],r=CH[min(K-1,k+1)],gust=1+T*.20*sin(sw1*1.7+c.u*2.2),turn=c.u*spin*-.07;for(let i=1;i<N;i++){const e=i/(N-1),w=wet?6:13.5-6*e,g=1.14-.42*e,a=lift*g*gust+(turn+beat)*e,b=sway*(.4+.6*e);
+  if(fresh){c.L[i]=a;c.S[i]=b;c.V[i]=c.W[i]=0;continue}
+  c.V[i]+=kick*e*h;c.W[i]+=side*e*h;spring(c.L,c.V,i,w,h,i>1?a*.42+c.L[i-1]*g/(1.14-.42*(i-1)/(N-1))*.38+(l.L[i]+r.L[i])*.10:a);spring(c.S,c.W,i,w,h,i>1?b*.42+c.S[i-1]*.38+(l.S[i]+r.S[i])*.10:b);
+  /* and never up over his head */if(c.L[i]>1.45){c.L[i]=1.45;c.V[i]=min(0,c.V[i])}}}
+ const floor=P.gr&&!P.swim?4:-1e4,off=Math.exp(-dt*(wet?5:mix(3,1,B)));home=min(1,home+dt*2.4);const wg=ss(0,1,home);
  for(let k=0;k<K;k++){const c=CH[k];o.copy(c.q).sub(BP[SP]).applyQuaternion(q).add(MP[SP]);put(o,c.p[0]);
-  for(let i=1;i<N;i++){c.s[i]*=fresh?0:off;const e=i/(N-1),l=c.l,a=LIFT[i]+c.s[i]+amp*(.3+.7*e)*sin(wave-i*.52+c.u*.9)+HEAT.up*.05*e*sin(wave*1.7+c.u*3),x=clamp(c.u*OUT[i]+(sin(SWAY[i])+T*.012*sin(sw1-i*.25))*l,l*.75),r=Math.sqrt(l*l-x*x);
+  for(let i=1;i<N;i++){c.s[i]*=fresh?0:off;const e=i/(N-1),l=c.l,a=c.L[i]+c.s[i]+amp*(.3+.7*e)*sin(wave-i*.52+c.u*.9)+HEAT.up*.05*e*sin(wave*1.7+c.u*3),x=clamp(c.u*OUT[i]+(sin(c.S[i])+T*.026*sin(sw1-i*.3))*l,l*.75),r=Math.sqrt(l*l-x*x);
    n.copy(o).addScaledVector(R,x).addScaledVector(H,cos(a)*r).addScaledVector(BK,sin(a)*r);
    /* what reaches the ground lies on it, behind him */if(n.y<floor){const dy=min(l,max(0,o.y-floor)),q=Math.sqrt(max(0,l*l-x*x-dy*dy));n.copy(o).addScaledVector(R,x);n.x+=BK.x*q;n.z+=BK.z*q;n.y=floor}
    /* his body holds it out: at once, but it sinks back slowly, so that it does not beat with every step. s: by how much more it is lifted there */const s=deep(n.x,n.y,n.z,1.6);
