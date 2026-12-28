@@ -186,3 +186,5 @@ body.film.play:not(.open) #bars{border-width:7.5vh 0}
  #deeds .deed[data-i="2"]{right:max(204px,calc(env(safe-area-inset-right) + 180px));bottom:max(182px,calc(env(safe-area-inset-bottom) + 172px))}
  #deeds .deed[data-i="3"]{right:max(126px,calc(env(safe-area-inset-right) + 102px));bottom:max(196px,calc(env(safe-area-inset-bottom) + 186px))}
  #deeds .deed[data-i="4"]{width:74px;height:74px;right:max(31px,calc(env(safe-area-inset-right) + 7px));bottom:max(228px,calc(env(safe-area-inset-bottom) + 218px))}}
+/* one instant in black ink on white paper, when the two arrows leave */
+.inked #c{filter:grayscale(1) contrast(5) invert(1)}

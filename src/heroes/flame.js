@@ -68,7 +68,7 @@ export const solid=(P,w,d,kind=2,o=0,seg=12)=>{const cv=new T.CatmullRomCurve3(P
 
 /* ---- the flat pieces ----
    kinds: 0 soft light, 1 spark (long, thin), 2 stretch of a ribbon of fire, 3 a tuft of flame, 4 ring, 5 puff of steam */
-const QUADS=1000,pos=new Float32Array(QUADS*12),col=new Float32Array(QUADS*16),uvk=new Float32Array(QUADS*16),g=new T.BufferGeometry();
+const QUADS=1900,pos=new Float32Array(QUADS*12),col=new Float32Array(QUADS*16),uvk=new Float32Array(QUADS*16),g=new T.BufferGeometry();
 {const ix=[];for(let i=0;i<QUADS;i++){const a=i*4;ix.push(a,a+1,a+2,a+2,a+1,a+3)}g.setIndex(ix)}
 const at=(n,a,s)=>{const b=new T.BufferAttribute(a,s).setUsage(T.DynamicDrawUsage);g.setAttribute(n,b);return b},pa=at('position',pos,3),ca=at('color',col,4),ua=at('uvk',uvk,4);
 /* colours go in multiplied by how solid they are: with none they are pure light */
@@ -102,7 +102,7 @@ export const ribbon=(a,b,wa,wb,ua_,ub,ka,kb,s=0)=>{if(n>=QUADS)return;e.copy(b).
 export const line=(a,b,w,al)=>{if(n>=QUADS)return;e.copy(b).sub(a);const l=e.length()/2;e.normalize();q0.copy(e).multiplyScalar(l*1.02);q1.copy(e).cross(v.copy(cam.position).sub(a)).normalize().multiplyScalar(w);v.copy(a).add(b).multiplyScalar(.5);const i=n;piece(v,q0,q1,HOT,1,al,0);/* no pointed ends */if(n>i)for(let j=0;j<4;j++)uvk[(i*4+j)*4]=0};
 
 /* ---- loose sparks ---- */
-const BIT=Array.from({length:300},()=>({p:V(0,0,0),v:V(0,0,0),t:9,d:0}));let nb=0;const rnd=(a,b)=>a+(b-a)*Math.random();
+const BIT=Array.from({length:460},()=>({p:V(0,0,0),v:V(0,0,0),t:9,d:0}));let nb=0;const rnd=(a,b)=>a+(b-a)*Math.random();
 /* k: kind, s: size, l: how many times longer than wide, g: how fast it falls (below 0 it rises), r: how much the air slows it */
 export const spark=(x,y,z,vx,vy,vz,o)=>{const b=BIT[nb++%BIT.length];b.p.set(x,y,z);b.v.set(vx,vy,vz);Object.assign(b,{t:0,d:.7,k:1,s:.016,l:3,g:-1.2,r:1.8,c:WARM,q:Math.random()*9,wob:1},o)};
 /* n sparks in all directions, and along d with the strength f */

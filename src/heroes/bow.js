@@ -12,36 +12,36 @@ import {HS,bi,BN,BP,BQ} from '../world/hero.js';
 import {MP,MQ,LP,LQ,MV,AS,twist,reach,refresh,shift,clipPose} from '../world/animation.js';
 import {lookRound,castFar,cast} from '../world/collide.js';
 import {floorY,setView} from '../world/walk.js';
-import {FOES,hitFoe} from '../world/yard.js';
+import {FOES,hitFoe,aimAt} from '../world/yard.js';
 import {FOLK} from '../people/crowd.js';
 import * as F from './flame.js';
 import {HEAT} from './cape.js';
 import * as C4 from './charge.js';
 
-/* what the buttons say. The others follow later */
-export const DEEDS=[{id:'bow',name:'Bow',long:'Flame Bow',cool:0}];
-export const state=()=>({cool:[0,0,0],power:B.draw,on:B.down?'bow':null,able:able()});
-
 /* form: how much of the bow is there, 0 to 1. draw: how far the string is pulled. nock: how much of the arrow is there. hold, aim: how far his body has gone into
    the pose. arch: how much of the archer's moves is laid over him. on, f: which of the archer's moves he is in, and how far */
-const B={down:false,want:false,call:false,on:null,f:0,form:0,draw:0,nock:0,hold:0,aim:0,arch:0,str:0,still:0,kick:0,heat:0,rate:1,cam:0,shots:0,punch:0,pow:0,ready:0,rest:0,palm:0};export const BOW=B;
+const B={down:false,want:false,call:false,on:null,f:0,form:0,draw:0,nock:0,hold:0,aim:0,arch:0,str:0,still:0,kick:0,heat:0,rate:1,cam:0,shots:0,punch:0,pow:0,ready:0,rest:0,palm:0,spell:null,gift:false,quick:0,last:-9,hurt:null};export const BOW=B;
 export const RANGE=140;
-const able=()=>ST.mode==='play'&&!ST.open&&!P.dive&&!P.ride&&!P.sit&&!P.edge&&!P.climb&&!P.sea&&!(P.swim&&P.gr)&&!P.hide;
+export const able=()=>ST.mode==='play'&&!ST.open&&!P.dive&&!P.ride&&!P.sit&&!P.edge&&!P.climb&&!P.sea&&!(P.swim&&P.gr)&&!P.hide;
 const busy=()=>P.act||P.roll||P.turn;
 const go=(on,f,fade=.12)=>{B.on=on;B.f=f;for(let m=0;m<MV.length;m++)FROM.q[m].copy(CUR.q[m]);FROM.h.copy(CUR.h);B.fade=B.fade0=fade};
 /* the bow is only ever seen from behind him. Whoever looks through his eyes gets that view back when the bow is gone. eyes: whether he does */
 let eyes=false;const seeBow=()=>{if(!ST.FPV)return;eyes=true;setView(false);ST.camD=1.7;ST.onView?.()},seeAgain=()=>{if(!eyes)return;eyes=false;if(ST.mode==='play'){setView(true);ST.onView?.()}};
 /* the view button while the bow is out: it only chooses the view for afterwards */
 export const viewLater=()=>{if(!B.call&&!B.on)return null;eyes=!eyes;return eyes};
+/* the great attack keeps that view itself */export const wasEyes=()=>eyes,noEyes=()=>{eyes=false},look2=()=>{seeBow();look()};
 export const press=i=>{if(i||!able())return false;B.down=true;B.call=true;seeBow();look();return true};
 /* a short press only calls the bow. Once it is there, a short press shoots a quick arrow */
 export const release=i=>{if(i)return;if(B.down&&B.form>=1)B.want=true;B.down=false};
 /* put it away: the fire runs back into his hand */
-export const stop=at=>{B.down=B.want=B.call=false;if(at)Object.assign(B,{on:null,form:0,draw:0,nock:0,hold:0,aim:0,arch:0,str:0,still:0,kick:0,heat:0,cam:0})};
+/* a special shot: he calls the bow if need be, draws, and shoots by himself. s: {aim(v): puts the target into v, fire(p,d): called in place of an arrow, keep(): true as long as he
+   shall hold it, slow: he takes his time} */
+export const spell=s=>{B.spell=s;B.want=false;B.call=true;s.aim(aimP);seeBow();look()};
+export const stop=at=>{B.down=B.want=B.call=false;B.spell=null;if(at)Object.assign(B,{on:null,form:0,draw:0,nock:0,hold:0,aim:0,arch:0,str:0,still:0,kick:0,heat:0,cam:0})};
 export const armed=()=>B.call&&ST.mode==='play'&&!P.gl;
 export const stow=()=>{if(!armed())return false;stop();return true};
 export const reset=()=>{stop(true);seeAgain();for(const o of FLY)o.t=9;F.clearFire();C4.clear();for(const m of parts())m.visible=false;dot(false)};
-const aiming=()=>B.call&&(B.down||B.want||B.on==='brecoil'&&B.f<9)&&able();
+const aiming=()=>B.call&&(B.down||B.want||B.spell||B.gift||B.on==='brecoil'&&B.f<9)&&able();
 export const isAiming=()=>B.cam>.02||aiming();
 
 /* ---- shapes ---- in the bow's own measure: y up along it, z towards the target, the grip in the middle, centimetres */
@@ -66,10 +66,11 @@ const ALEN=80,makeArrow=()=>{const L=[[F.bar([V(0,0,0),V(0,0,ALEN*.5),V(0,0,ALEN
  for(let i=0;i<4;i++){const q=i/4*PI,n=V(-sin(q),cos(q),0);/* the head: a broad blade of light, as a cross */if(i%2===0){const g=new T.BufferGeometry(),s=V(cos(q),sin(q),0),v=[[0,ALEN+9,0],[4.6,ALEN-7,.6],[0,ALEN-3,0],[-4.6,ALEN-7,.6]];g.setAttribute('position',new T.Float32BufferAttribute(v.flatMap(([a,z])=>[s.x*a,s.y*a,z]),3));g.setAttribute('uv',new T.Float32BufferAttribute(v.flatMap(([,,y])=>[.5,y]),2));g.setIndex([0,1,2,0,2,3]);L.push([g,id++,1])}
   for(const s of[1,-1]){const c=V(cos(q)*s,sin(q)*s,0);if(i%2===0)L.push([F.lick([c.clone().multiplyScalar(.4).setZ(21),c.clone().multiplyScalar(3.4).setZ(12),c.clone().multiplyScalar(5.4).setZ(2),c.clone().multiplyScalar(5.6).setZ(-7)],2.7,n),id++,0])}}
  return F.shape(L)};
-const MAXA=10;export const FLY=Array.from({length:MAXA},()=>({t:9,p:V(0,0,0),v:V(0,0,0),d:V(0,0,1),st:0,pow:1,hot:0,left:0,from:V(0,0,0),foe:null,off:V(0,0,0),tail:Array.from({length:9},()=>V(0,0,0))}));let na=0;
+const MAXA=18;export const FLY=Array.from({length:MAXA},()=>({t:9,p:V(0,0,0),v:V(0,0,0),d:V(0,0,1),st:0,pow:1,hot:0,left:0,from:V(0,0,0),foe:null,off:V(0,0,0),tail:Array.from({length:9},()=>V(0,0,0))}));let na=0;
+export const shapes=()=>[bow.geometry,arrows.geometry];export const bowNow=()=>bow;export {limb,ALEN};
 let bow,arrows;export const parts=()=>[bow,arrows,F.fxMesh];
-export const make=()=>{bow=new T.Mesh(makeBow(),F.flameM({uUp:{value:LIMB+4},uForm:{value:0}}));bow.matrixAutoUpdate=false;arrows=new T.InstancedMesh(makeArrow(),F.flameM(),MAXA+1);arrows.instanceMatrix.setUsage(T.DynamicDrawUsage);for(const m of[bow,arrows]){m.frustumCulled=false;m.visible=false}
- /* the shaders are made ready now, so that the first shot does not make the picture stutter */const s=new T.Scene(),l=parts();for(const m of l)m.visible=true;s.add(...l);try{R.compile(s,cam)}catch(e){}for(const m of l){m.visible=false;m.removeFromParent()}};
+export const make=()=>{bow=new T.Mesh(makeBow(),F.flameM({uUp:{value:LIMB+4},uForm:{value:0}}));bow.matrixAutoUpdate=false;arrows=new T.InstancedMesh(makeArrow(),F.flameM(),MAXA+3);arrows.instanceMatrix.setUsage(T.DynamicDrawUsage);for(const m of[bow,arrows]){m.frustumCulled=false;m.visible=false}
+ /* the shaders are made ready now, so that the first shot does not make the picture stutter */const s=new T.Scene(),l=parts();for(const m of l)m.visible=true;s.add(...l);try{R.compile(s,cam,SCENE)}catch(e){}for(const m of l){m.visible=false;m.removeFromParent()}};
 
 /* ---- aiming: what lies under the small mark in the middle of the picture ---- */
 const eye=V(0,0,0),dir=V(0,0,1),aimP=V(0,0,0),u=V(0,0,0),v=V(0,0,0),w=V(0,0,0),chest=V(0,0,0);let told=false,seen=0,on=null;
@@ -88,7 +89,7 @@ const findAim=()=>{cam.getWorldDirection(dir);cam.getWorldPosition(eye);chest.se
 /* called with the finished camera. While he aims it looks over his right shoulder, so that he does not stand in front of his own target */
 export const view=(c,dt)=>{const a=aiming();if(!ST.FPV&&B.cam>.002&&!ST.cine){const s=ss(0,1,B.cam),sx=cos(ST.yaw),sz=-sin(ST.yaw);let d=.62*s;const o=c.position,k=cast(o.x,o.y,o.z,sx,0,sz,d+.25);if(k<Infinity)d=max(0,k-.25);o.x+=sx*d;o.z+=sz*d;o.y+=.10*s;c.updateMatrixWorld()}
  if(!calm&&!ST.cine){const s=.0045*B.heat*B.heat+.05*B.punch**3*B.pow;if(s>.0004){const t=ST.time,o=c.position;o.x+=sin(t*47)*s;o.y+=sin(t*53+1)*s;o.z+=sin(t*41+2)*s;c.updateMatrixWorld()}}
- if(!a){dot(false);return}if((seen-=.016)<0)look();findAim();dot(on?.kind==='foe'||!!on&&on.kind!=='folk'&&on.d>4)};
+ if(!a){dot(false);return}if(B.spell){B.spell.aim(aimP);dot(false);return}if((seen-=.016)<0)look();findAim();dot(on?.kind==='foe'||!!on&&on.kind!=='folk'&&on.d>4)};
 export const zoom=()=>mix(1,.66,ss(0,1,B.cam))-.07*B.heat+.10*B.punch*B.pow;
 
 /* ---- how he moves while he aims: slower, to all sides, and he always faces the target ---- */
@@ -119,25 +120,25 @@ const UPPER=MV.map(i=>/Spine|Shoulder|Arm|Hand|Neck|Head/.test(BN[i])),SPINE=['S
 const HQ=new T.Quaternion(),lag=V(0,0,0),lagV=V(0,0,0);let wasA=0,wasVy=0,sway=0;
 
 /* the course of things: which move he is in. Every move ends where the next begins */
-const course=dt=>{const here=able(),b=busy(),fr=dt*30,wants=B.down||B.want;B.kick=max(0,B.kick-dt/.42);
+const course=dt=>{const here=able(),b=busy(),fr=dt*30,wants=B.down||B.want||!!B.spell,quick=B.spell&&!B.spell.slow||B.gift,off=B.spell?!B.spell.keep?.():B.want;B.kick=max(0,B.kick-dt/.42);
  if(!here&&B.call)stop();
  if(!B.on){if(B.call&&!b)go('bequip',0,0);else{B.form=max(0,B.form-dt*4);if(!B.call)return false}}
  if(b&&B.on&&B.on!=='bidle'&&B.on!=='bequip'){B.want=false;go('bidle',0,.2)}
  if(!B.call&&B.on!=='bdisarm')go('bdisarm',here?0:5,0);
  let shoot=false;switch(B.on){
-  case'bequip':if(!b){B.f+=fr;B.form=max(B.form,min(1,B.f/23))}if(B.f>=23&&wants)go('bdraw',13,0);else if(B.f>=26)go('bidle',0,0);break;
+  case'bequip':if(!b){B.f+=fr*(quick?2.2:1);B.form=max(B.form,min(1,B.f/23))}if(B.f>=23&&wants)go('bdraw',13,0);else if(B.f>=26)go('bidle',0,0);break;
   case'bidle':B.f+=dt*10;B.form=min(1,B.form+dt*3);if(wants&&!b&&B.form>=1)go('bdraw',13,0);break;
-  case'bdraw':ease('rate',B.want?(B.f<19?1.5:2.7):B.f<19?1.1:1.6,14,dt);B.f+=fr*B.rate;if(B.want&&B.f>=28.5)shoot=true;else if(!wants&&B.f<16)go('bidle',0,.2);else if(B.f>=31)go('baim',0,.1);break;
-  case'baim':B.f=min(28,B.f+dt*7.5*1.6);if(B.want)shoot=true;break;
+  case'bdraw':ease('rate',off||B.gift?(B.f<19?1.5:2.7):B.f<19?1.1:1.6,14,dt);B.f+=fr*B.rate;if(off&&B.f>=28.5)shoot=true;else if(!wants&&B.f<16)go('bidle',0,.2);else if(B.f>=31)go('baim',B.gift?24:0,.1);break;
+  case'baim':B.f=min(28,B.f+dt*7.5*1.6);if(off)shoot=true;break;
   case'brecoil':B.f+=fr*(B.f<7?.95:1.2);if(wants&&B.f>=9)go('bdraw',13,.14);else if(B.f>=21)go('bidle',0,.2);break;
   case'bdisarm':B.f+=fr;B.form=min(B.form,max(0,1-B.f/10));if(B.call)go('bequip',B.form*23,0);else if(B.f>=12)B.on=null;break}
  const f=B.f,at=B.on;ease('nock',at==='bdraw'?ss(15,20,f):at==='baim'?1:0,at==='brecoil'?60:22,dt);
  const pull=at==='bdraw'?ss(18.5,30.5,f):at==='baim'?1:0;B.draw=pull>B.draw?min(pull,B.draw+dt*7):at==='brecoil'?max(0,B.draw-dt*30):B.draw+(pull-B.draw)*(1-Math.exp(-dt*20));
- B.over=at==='baim'?ss(0,24,f):max(0,(B.over||0)-dt*8);B.heat=at==='baim'?ss(1,24,f):max(0,B.heat-dt*4);B.punch=max(0,B.punch-dt/.5);B.ready=max(0,B.ready-dt/.45);
+ B.over=at==='baim'?ss(0,24,f):max(0,(B.over||0)-dt*8);B.heat=at==='baim'?ss(1,24,f):B.gift&&at==='bdraw'?max(B.heat,ss(16,28,f)):max(0,B.heat-dt*4);B.punch=max(0,B.punch-dt/.5);B.ready=max(0,B.ready-dt/.45);
  ease('hold',B.on&&!b&&(at!=='bdisarm'||f<7)?1:0,at==='bdisarm'?8:9,dt);const arch=(at==='bdraw'||at==='baim'||at==='brecoil')&&!b?1:0;ease('arch',arch,arch?12:6.5,dt);
  ease('aim',at==='bdraw'?ss(13,20,f):at==='baim'?1:at==='brecoil'?1-ss(7,14,f):0,20,dt);
  const st=at==='bdraw'?ss(13,17,f):at==='baim'?1:0;B.str=st>B.str?min(st,B.str+dt*12):B.str+(st-B.str)*(1-Math.exp(-dt*45));
- ease('cam',aiming()&&!b?1:0,aiming()?7:4.5,dt);if(!here)B.want=false;return shoot?2:1};
+ ease('cam',aiming()&&!b&&!ST.cine&&!(B.spell||B.gift)?1:0,aiming()?7:4.5,dt);if(!here)B.want=false;return shoot?2:1};
 
 /* where his arms start from when one looks through his eyes, seen from his head: low, so that hands and bow show and elbows do not hide the view */
 const EYES=[V(28,-40,6),V(-24,-27,10)],AIMS=[V(9,-43,23),V(-32,-34,6)],EY=V(0,10,17);
@@ -201,16 +202,28 @@ export const pose=dt=>{const now_=course(dt);idle(dt);if(!ST.FPV||P.gl)for(const
 
 /* ---- shooting ---- */
 const m1=new T.Matrix4(),zz=V(0,0,1),tip=[V(0,0,0),V(0,0,0)],mid=V(0,0,0),gw=V(0,0,0),dw=V(0,0,0),pa=V(0,0,0),pb=V(0,0,0);
-const loose=()=>{const o=FLY[na++%MAXA],pow=min(1,.62+.38*(B.on==='baim'?ss(0,6,B.f):0));toWorld(o.p,STR);v.copy(D);/* the pose can be a little behind the eye, the arrow is not */findAim();w.copy(aimP).sub(o.p);const far=w.length(),sp=mix(46,86,pow),t=far/sp;w.y+=.5*G*t*t;w.normalize();
- Object.assign(o,{t:0,st:0,pow,foe:null,hot:B.heat});o.v.copy(w).multiplyScalar(sp);o.d.copy(w);for(const q of o.tail)q.copy(o.p);o.from.copy(o.p);o.left=.6;B.pow=B.heat;B.kick=1;B.punch=B.heat>.25?1:0;B.nock=0;B.shots++;
- toWorld(gw,GR);if(B.heat>.25)C4.release(gw,o.d,B.heat,ST.FPV);else{F.burst(gw,14,1.8,o.d,5);F.spark(gw.x,gw.y,gw.z,0,0,0,{k:0,s:.75,d:.16,c:F.HOT,g:0,wob:0})}ST.onShot?.(pow)};
+const send=(to,pow,hot,p=toWorld(pb,STR))=>{const o=FLY[na++%MAXA];o.p.copy(p);w.copy(to).sub(p);const far=w.length(),sp=mix(46,86,pow),t=far/sp;w.y+=.5*G*t*t;w.normalize();
+ Object.assign(o,{t:0,st:0,pow,foe:null,hot});o.v.copy(w).multiplyScalar(sp);o.d.copy(w);for(const q of o.tail)q.copy(o.p);o.from.copy(o.p);o.left=.6;return o};
+/* every third quick shot in a row splits into three. The two at the sides look for somebody of their own */
+const third=()=>B.quick%3===2&&ST.time-B.last<3.5&&!B.spell&&!B.gift,near2=V(0,0,0);
+const split=(d,to)=>{const a=atan2(d.x,d.z),far=to.distanceTo(toWorld(pb,STR));for(const s of[1,-1]){let foe=null,m=.42;if(A.id==='town')for(const f of FOES){if(f.down||f===on?.foe)continue;const x=f.x-P.x,z=f.z-P.z,l=hypot(x,z),k=s*atan2(sin(atan2(x,z)-a),cos(atan2(x,z)-a));if(l>45||k<.02||k>m)continue;m=k;foe=f}
+  if(foe)near2.set(foe.x,foe.y+foe.mid,foe.z);else{const k=a+s*.085,c=hypot(d.x,d.z)*far;near2.set(P.x+sin(k)*c,to.y,P.z+cos(k)*c)}send(near2,.8,0)}F.burst(gw,16,2.4,d,7)};
+const loose=()=>{const pow=min(1,.62+.38*(B.on==='baim'?ss(0,6,B.f):0)),s=B.spell,tri=third()&&B.heat<.25;B.pow=B.heat;B.kick=1;B.punch=B.heat>.25?1:0;B.nock=0;B.shots++;
+ if(s){B.spell=null;toWorld(gw,GR);dw.copy(aimP).sub(toWorld(pa,STR)).normalize();C4.release(gw,dw,max(.6,B.heat),false);s.fire(pa,dw);ST.onShot?.(1);return}
+ /* the pose can be a little behind the eye, the arrow is not */findAim();const o=send(aimP,pow,B.heat);toWorld(gw,GR);if(B.heat>.25){B.quick=0;C4.release(gw,o.d,B.heat,ST.FPV)}else{if(ST.time-B.last>3.5)B.quick=0;B.quick++;B.last=ST.time;F.burst(gw,14,1.8,o.d,5);F.spark(gw.x,gw.y,gw.z,0,0,0,{k:0,s:.75,d:.16,c:F.HOT,g:0,wob:0});if(tri)split(o.d,aimP)}ST.onShot?.(pow)};
+/* a place on the ground that he looks at, no further than R, for the attacks that strike a whole field. It is drawn to opponents near the line of his eyes */
+export const place=(R,o)=>{look();findAim();const y=ST.yaw+PI;o.copy(aimP);let d=hypot(o.x-P.x,o.z-P.z);if(!on||d>R){o.set(P.x+sin(y)*R*.5,P.y,P.z+cos(y)*R*.5)}else if(d<5)o.set(P.x+sin(y)*5,P.y,P.z+cos(y)*5);
+ if(A.id==='town'){const near=(r)=>FOES.filter(f=>!f.down&&hypot(f.x-o.x,f.z-o.z)<r);let l=near(3.5);if(!l.length){const f=aimAt(P.x,P.y,P.z,R,y,.5);if(f){o.set(f.x,f.y,f.z);l=near(3.5)}}if(l.length){o.set(0,0,0);for(const f of l){o.x+=f.x/l.length;o.z+=f.z/l.length;o.y+=f.y/l.length}}}
+ let g=floorY(o.x,o.z,o.y+.6,1);/* over an edge there is nothing for it to stand on: then it comes back towards him, onto firm ground */if(max(g,WATER(o.x,o.z))<o.y-14){const x=o.x-P.x,z=o.z-P.z,l=hypot(x,z)||1;for(let r=min(l,R*.5);r>1;r-=1){o.set(P.x+x/l*r,P.y,P.z+z/l*r);g=floorY(o.x,o.z,o.y+.6,1);if(g>o.y-6)break}}if(g>o.y-60)o.y=g;o.y=max(o.y,WATER(o.x,o.z));return o};
+/* the bow as he holds it, for the giant who moves with him: where the string is held (centimetres, as seen from him) and which way it points */
+export const held=()=>({string:STR,dir:D});
 const G=5.5,CH=['#ff9a2e','#e8c052'];
 const land=(o,h)=>{const x=o.p.x,y=o.p.y,z=o.p.z,near=min(1,.15+.17*cam.position.distanceTo(o.p)),k=(.7+.5*o.pow+.5*(o.hot||0))*near;o.near=near;if(h.kind==='water'){o.t=9;for(let i=0;i<9;i++)F.spark(x,y+.1,z,(Math.random()-.5)*1.4,.8+Math.random()*1.6,(Math.random()-.5)*1.4,{k:5,s:.16+Math.random()*.16,d:.7+Math.random()*.6,c:F.STEAM,g:-1,r:1.6});return}
  F.spark(x,y,z,0,0,0,{k:0,s:1.5*k,d:.28,c:F.HOT,g:0,wob:0});if(!(o.hot>.55))F.spark(x,y,z,0,0,0,{k:4,s:.62*k,d:.32,g:0,wob:0});pb.copy(o.d).negate();F.burst(o.p,18+10*k|0,2.6*k,pb,3.2,{g:3.4});for(let i=0;i<6;i++)F.spark(x,y,z,(Math.random()-.5)*2.2*k-o.d.x*1.2,.5+Math.random()*1.8,(Math.random()-.5)*2.2*k-o.d.z*1.2,{k:3,s:.15*k,d:.3+Math.random()*.25,g:-2,r:3});
  /* nobody in the towns is ever hurt: at a person the arrow bursts into harmless sparks */
  if(h.kind==='folk'){o.t=9;return}
  if(o.hot>.55)C4.strike(o.p,o.d,o.hot);
- o.st=1;o.t=0;o.foe=null;if(h.kind==='foe'){const l=hypot(o.v.x,o.v.z)||1;hitFoe(h.foe,1+1.6*o.pow+(o.hot||0),o.v.x/l,o.v.z/l,.55+.6*o.pow+.4*(o.hot||0));o.foe=h.foe;o.off.set(x-h.foe.x,y-h.foe.y,z-h.foe.z);o.lx=h.foe.lx;o.lz=h.foe.lz;ST.onHit?.()}
+ o.st=1;o.t=0;o.foe=null;if(h.kind==='foe'){const l=hypot(o.v.x,o.v.z)||1;B.hurt?.(1+1.6*o.pow+(o.hot||0));hitFoe(h.foe,1+1.6*o.pow+(o.hot||0),o.v.x/l,o.v.z/l,.55+.6*o.pow+.4*(o.hot||0));o.foe=h.foe;o.off.set(x-h.foe.x,y-h.foe.y,z-h.foe.z);o.lx=h.foe.lx;o.lz=h.foe.lz;ST.onHit?.()}
  o.p.addScaledVector(o.d,.18)};
 const fly=dt=>{for(const o of FLY){if(o.t>4.5)continue;o.t+=dt;if(o.st){if(o.foe){/* it leans and falls with the straw man */const f=o.foe,q=v.copy(o.off),l=hypot(f.lx,f.lz);if(l>1e-4)q.applyAxisAngle(w.set(f.lz/l,0,-f.lx/l),l);o.p.set(f.x+q.x,f.y+q.y,f.z+q.z);}if(o.t>2.6)o.t=9;continue}
   if(o.t>2.6){F.burst(o.p,10,1.2);o.t=9;continue}
@@ -242,6 +255,7 @@ export const after=dt=>{if(eyes&&!B.call&&!B.on)seeAgain();F.first();fly(dt);con
  /* the arrow on the string, and those that fly or burn where they have struck */
  let n=0;if(vis&&B.nock>.02&&B.on!=='brecoil'){/* it burns up on the string */toWorld(mid,STR);const g=ss(0,1,B.nock);q1.setFromUnitVectors(zz,v.copy(gw).addScaledVector(w.set(0,1,0).transformDirection(bow.matrix),.02).sub(mid).normalize());
   /* half drawn or more it points exactly at the target */toWorld(w,u.copy(STR).add(D));q2.setFromUnitVectors(zz,w.sub(toWorld(pa,STR)).normalize());q1.slerp(q2,ss(.3,.9,B.draw));const th=ST.FPV?.62:1;arrows.setMatrixAt(n++,m1.compose(mid,q1,v.set(HS*mix(.4,1+.55*B.heat,g)*th,HS*mix(.4,1+.55*B.heat,g)*th,HS*mix(.12,1,g))));
+  /* the third in a row: two more burn up beside it, and it takes them back when he holds the shot for longer */if(third()){const k=.16*g*(1-ss(.02,.25,B.heat));if(k>.01){q2.copy(q1);w.set(HS*.8,HS*.8,HS*.94);for(const s of[1,-1]){q1.setFromAxisAngle(v.set(0,1,0),s*k).multiply(q2);arrows.setMatrixAt(n++,M.compose(mid,q1,w))}q1.copy(q2)}}
   v.set(0,0,ALEN).applyMatrix4(m1);F.spot(v,ST.FPV?.10:.14+.08*B.draw+.12*B.heat,F.HOT,0,.45*g+.2*B.heat);if(g<.98&&!calm){toWorld(v,HR);F.spot(v,.22,F.WARM,0,.5*sin(g*PI));if(Math.random()<dt*90)F.spark(v.x,v.y,v.z,(Math.random()-.5)*1.2,Math.random()*1.2,(Math.random()-.5)*1.2,{d:.4})}
   /* at full draw the head of the arrow burns brighter and brighter */if(B.heat>.05){v.set(0,0,ALEN-4).applyMatrix4(m1);w.set(0,0,-1).transformDirection(m1);F.tuft(v.addScaledVector(w,.10*B.heat),.045*B.heat,.16*B.heat,1,3,w)}}
  for(const o of FLY){if(o.t>4.5)continue;const end=o.st?1-ss(1.7,2.6,o.t):1;q1.setFromUnitVectors(zz,o.d);v.copy(o.p).addScaledVector(o.d,-.40);const s=HS*(o.st?1:1.25);arrows.setMatrixAt(n++,m1.compose(v,q1,w.set(s*(.35+.65*end),s*(.35+.65*end),s*end)));
