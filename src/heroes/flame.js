@@ -68,7 +68,7 @@ export const solid=(P,w,d,kind=2,o=0,seg=12)=>{const cv=new T.CatmullRomCurve3(P
 
 /* ---- the flat pieces ----
    kinds: 0 soft light, 1 spark (long, thin), 2 stretch of a ribbon of fire, 3 a tuft of flame, 4 ring, 5 puff of steam */
-const QUADS=640,pos=new Float32Array(QUADS*12),col=new Float32Array(QUADS*16),uvk=new Float32Array(QUADS*16),g=new T.BufferGeometry();
+const QUADS=1000,pos=new Float32Array(QUADS*12),col=new Float32Array(QUADS*16),uvk=new Float32Array(QUADS*16),g=new T.BufferGeometry();
 {const ix=[];for(let i=0;i<QUADS;i++){const a=i*4;ix.push(a,a+1,a+2,a+2,a+1,a+3)}g.setIndex(ix)}
 const at=(n,a,s)=>{const b=new T.BufferAttribute(a,s).setUsage(T.DynamicDrawUsage);g.setAttribute(n,b);return b},pa=at('position',pos,3),ca=at('color',col,4),ua=at('uvk',uvk,4);
 /* colours go in multiplied by how solid they are: with none they are pure light */
@@ -92,6 +92,8 @@ const corner=(i,x,y,z,c,a,ux,uy,k,s)=>{const p=i*3,q=i*4;pos[p]=x;pos[p+1]=y;pos
 const piece=(p,a,b,c,k,al,s)=>{if(n>=QUADS)return;const i=n++*4;corner(i,p.x-a.x-b.x,p.y-a.y-b.y,p.z-a.z-b.z,c,al,-1,-1,k,s);corner(i+1,p.x+a.x-b.x,p.y+a.y-b.y,p.z+a.z-b.z,c,al,1,-1,k,s);corner(i+2,p.x-a.x+b.x,p.y-a.y+b.y,p.z-a.z+b.z,c,al,-1,1,k,s);corner(i+3,p.x+a.x+b.x,p.y+a.y+b.y,p.z+a.z+b.z,c,al,1,1,k,s)};
 /* a round one that faces the eye */
 export const spot=(p,r,c,k,al,s=0)=>{const m=cam.matrixWorld.elements;q0.set(m[0]*r,m[1]*r,m[2]*r);q1.set(m[4]*r,m[5]*r,m[6]*r);piece(p,q0,q1,c,k,al,s)};
+/* one that lies in the plane of x and y */
+export const flat=(p,x,y,c,k,al,s=0)=>piece(p,x,y,c,k,al,s);
 /* a tuft of flame that stands upright, or points along d */
 const UP=V(0,1,0);export const tuft=(p,w,h,al,s=0,d=UP)=>{q1.copy(d).multiplyScalar(h);q0.crossVectors(d,v.copy(cam.position).sub(p)).normalize().multiplyScalar(w);piece(p,q0,q1,HOT,3,al,s)};
 /* one stretch of ribbon from a to b, facing the eye. ua, ub: place along the whole ribbon, ka, kb: how alive it is there */
@@ -100,7 +102,7 @@ export const ribbon=(a,b,wa,wb,ua_,ub,ka,kb,s=0)=>{if(n>=QUADS)return;e.copy(b).
 export const line=(a,b,w,al)=>{if(n>=QUADS)return;e.copy(b).sub(a);const l=e.length()/2;e.normalize();q0.copy(e).multiplyScalar(l*1.02);q1.copy(e).cross(v.copy(cam.position).sub(a)).normalize().multiplyScalar(w);v.copy(a).add(b).multiplyScalar(.5);const i=n;piece(v,q0,q1,HOT,1,al,0);/* no pointed ends */if(n>i)for(let j=0;j<4;j++)uvk[(i*4+j)*4]=0};
 
 /* ---- loose sparks ---- */
-const BIT=Array.from({length:180},()=>({p:V(0,0,0),v:V(0,0,0),t:9,d:0}));let nb=0;const rnd=(a,b)=>a+(b-a)*Math.random();
+const BIT=Array.from({length:300},()=>({p:V(0,0,0),v:V(0,0,0),t:9,d:0}));let nb=0;const rnd=(a,b)=>a+(b-a)*Math.random();
 /* k: kind, s: size, l: how many times longer than wide, g: how fast it falls (below 0 it rises), r: how much the air slows it */
 export const spark=(x,y,z,vx,vy,vz,o)=>{const b=BIT[nb++%BIT.length];b.p.set(x,y,z);b.v.set(vx,vy,vz);Object.assign(b,{t:0,d:.7,k:1,s:.016,l:3,g:-1.2,r:1.8,c:WARM,q:Math.random()*9,wob:1},o)};
 /* n sparks in all directions, and along d with the strength f */

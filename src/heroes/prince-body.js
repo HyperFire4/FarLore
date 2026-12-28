@@ -3,11 +3,14 @@
 import * as T from 'three';
 import {PI,sin,cos,abs,min,max,hypot,mix,ss,V} from '../world/palette.js';
 import {mat,ramp,wear,kindsOf} from '../world/ink.js';
+import {ST} from '../world/state.js';
 import {flat} from '../world/kit.js';
 import {TOOLS,skin,buf,mkBuf,inkH,bi,BP} from '../world/hero.js';
 
 const {add,into,xf,gridG,out,tubeR,sheet,cord,ribbon,nr2,cr,lin,rig,wT,wA,wL,wF,wH,lock}=TOOLS,TAU=PI*2;
 const RED='#ab2024',RED2='#8a1a20',RED3='#5e1118',GOLD='#e2a53a',GOLD2='#94601c',PALE='#f7d27a',SKN='#ffd3b6',BRN='#6b4228',BRN2='#482a18',BRN3='#875636',TROU='#312e30',TROU2='#201e21',SOLE='#24160f',G=10;
+/* his bare right arm: how far out, half height, half depth, how high */
+const BARE=[[19,6.8,6.9,144.1],[25,6.7,7,144],[30,6.9,7.3,143.8],[35,6.6,6.9,143.8],[40,5.8,6.1,144],[44,5.6,5.8,144.1],[49,5.8,5.9,144.1],[54,5.2,5.2,144.1],[62,4.1,4.2,144.1],[70,3.4,4,144.1]];
 const box=(w,h,d,x,y,z,r=[0,0,0])=>xf(new T.BoxGeometry(w,h,d),x,y,z,[1,1,1],r);
 /* his chest is broader than the first hero's: rings of height, half width, half depth, how far forward */
 const TORSO=[[92,12.8,9.6,-.4],[100,12.6,9.3,-.4],[106,12.7,9.2,-.7],[114,14.2,10.1,-1],[122,16.8,11.5,-1.6],[130,18.9,12.5,-2.2],[137,19.2,12,-3],[142,16.6,10.3,-3.9],[146,11.6,8.2,-4.4],[149,6.8,6.4,-4.7]],TR=cr(TORSO,8);
@@ -41,46 +44,43 @@ leaf([[0,106.4],[0,111],[0,115],[0,120.4]].map(([u,y])=>at(u,y).map((v,i)=>i===2
 {const n=21,Y=[0,.5,1],top=u=>139.5-3.4*(1-abs(u)**1.4),bot=u=>132.4-9*(1-abs(u))**1.25,P=Y.map(v=>Array.from({length:n},(_,i)=>{const u=i/(n-1)*2-1;return on(u*1.02,mix(top(u),bot(u),v),1.5+.7*sin(v*PI))}));sheet(P,.9,GOLD,GOLD2,wT,G);cord(P[0],.5,PALE,wT,G,6);cord(P[2],.62,PALE,wT,G,6);
  const pl=(u,y)=>on(u/15,y,2.5);for(const s of[-1,1]){curl((u,y)=>pl(u*s,y),5.2,132.2,1.9,-.5,1.05,wT,.34,GOLD2);curl((u,y)=>pl(u*s,y),9.2,134.4,1.7,2.6,-1,wT,.32,GOLD2);stroke([[2.4,130.4],[4.2,129.2],[6.8,130.2]].map(([u,y])=>pl(u*s,y)),.3,wT,GOLD2);stroke([[7,132.6],[9.2,131.4],[12,133.8]].map(([u,y])=>pl(u*s,y)),.3,wT,GOLD2)}gem(on(0,129.6,2.6),[0,.05,1],1.5,2.3,wT)}
 /* ---- belt ---- */
-band(96.4,105.4,1.5,RED3,0);band(98,103.8,2.3,GOLD);band(97.4,98.4,2.9,PALE);band(103.4,104.4,2.9,PALE);sun([0,100.9,12.2],4.9,16,hips);
-for(const s of[-1,1])for(let i=0;i<4;i++)curl((u,y)=>on(u/14*s,y,2.75),8.4+i*5.2,100.9,1.75,i%2?0:PI,i%2?-1.05:1.05,hips,.34,GOLD2);
-/* ---- the long skirt of the tunic: two halves, open in front and behind ---- */
-for(const s of[-1,1]){const S=s>0?'LeftUpLeg':'RightUpLeg',nA=17,Y=[99.5,94,88,82,76,70.5],L=Y.length-1,w=(x,y)=>{const k=.92*ss(99,84,y);return[['Hips',1-k],[S,k]]};
- const pt=(i,j)=>{const t=i/L,u=j/(nA-1),a=s*mix(.02+.24*t**1.6,PI-.05-.10*t,u),wv=sin(u*19+s)*.6*t;return[sin(a)*(mix(14.6,21.4,t**.42)+wv),Y[i]-t*3.4*(1-u)**4+t*1.2*sin(u*PI),cos(a)*(mix(12.2,18.4,t**.42)+wv)-.5]},P=Y.map((_,i)=>Array.from({length:nA},(_,j)=>pt(i,j)));
- sheet(s>0?[...P].reverse():P,.8,RED,RED3,w);cord(P[L],.66,GOLD,w,G,6);cord(P.map(r=>r[0]),.62,GOLD,w,G,6);cord(P.map(r=>r[nA-1]),.5,GOLD,w,G,5);
- const off=(p,k=.5)=>{const l=hypot(p[0],p[2]);return[p[0]*(1+k/l),p[1],p[2]*(1+k/l)]},sk=(i,j)=>{i=max(0,min(L,i));j=max(0,min(nA-1,j));const a=i|0,b=j|0,A=min(L,a+1),B=min(nA-1,b+1),u=i-a,v=j-b;return off([0,1,2].map(k=>mix(mix(P[a][b][k],P[a][B][k],v),mix(P[A][b][k],P[A][B][k],v),u)))};
- cord(Array.from({length:nA},(_,j)=>sk(L-.42,j)),.24,GOLD,w,G,4);for(const j of[4.4,8.2,12])cord(P.map((_,i)=>sk(i,j)),.26,j>5&&j<9?GOLD:RED3,w,j>5&&j<9?G:0,4);
- /* flames that climb up the front edge */
- const f=(q,r)=>stroke(q.map(([i,j])=>sk(i,j)),r,w);f([[4.5,.5],[3.8,1.9],[2.9,1.6],[1.9,.7]],.46);f([[4.5,.9],[4.1,2.7],[3.4,3.1],[3.0,2.5],[3.3,2.0]],.42);f([[4.4,1.8],[4.3,3.3],[3.9,3.7],[3.7,3.2]],.34);f([[3.2,.5],[2.6,1.3],[2.0,1.5],[1.8,1.1]],.34);f([[2.2,.4],[1.5,.9],[.8,.6]],.32);f([[4.5,9],[4.0,10],[4.0,11],[4.4,10.7]],.32);f([[4.5,8.6],[3.9,8.0],[3.2,8.2]],.32)}
+band(97.2,104.8,1,RED3,0);band(98.4,103.4,1.5,GOLD);band(98,98.8,2,PALE);band(103,103.8,2,PALE);sun([0,100.9,11.2],3.5,12,hips);
+for(const s of[-1,1])for(let i=0;i<4;i++)curl((u,y)=>on(u/14*s,y,1.95),7+i*5.4,100.9,1.5,i%2?0:PI,i%2?-1.05:1.05,hips,.34,GOLD2);
+/* ---- the hem of the tunic: short and close to his hips, two halves, open in front and behind ---- */
+for(const s of[-1,1]){const S=s>0?'LeftUpLeg':'RightUpLeg',nA=17,Y=[99.5,96.6,93.6,90.4,87.4],L=Y.length-1,w=(x,y)=>{const k=.96*ss(99.5,91,y);return[['Hips',1-k],[S,k]]};
+ const pt=(i,j)=>{const t=i/L,u=j/(nA-1),a=s*mix(.02+.30*t**1.5,PI-.05-.12*t,u);return[sin(a)*mix(13.6,17.6,t**.7),Y[i]+t*2.2*(1-u)**3,cos(a)*mix(10.9,13.2,t**.6)-.4]},P=Y.map((_,i)=>Array.from({length:nA},(_,j)=>pt(i,j)));
+ sheet(s>0?[...P].reverse():P,.7,RED,RED3,w);cord(P[L],.5,GOLD,w,G,6);cord(P.map(r=>r[0]),.46,GOLD,w,G,6);cord(P.map(r=>r[nA-1]),.4,GOLD,w,G,5);cord(P[L-1].map(q=>{const l=hypot(q[0],q[2]);return[q[0]*(1+.4/l),q[1]+1,q[2]*(1+.4/l)]}),.2,GOLD2,w,G,4)}
 /* ---- arms. His right one is bare from the elbow of the short sleeve, so that the fire in it shows; the left has a long sleeve ---- */
 for(const S of['Left','Right']){const s=S==='Left'?1:-1,W=wA(S),X=R=>R.map(r=>[r[0]*s,...r.slice(1)]),AR=(R,c,w=W,N=16,k=0)=>add([[tubeR('x',X(R),N,3),c,k]],w);
- if(s<0){AR([[24,6.6,6.8],[29,7,7.2],[33,7.1,7.5,143.8],[37,6.7,7,143.8],[41,5.8,6.1],[45,5.7,5.9],[49,5.9,5.9],[54,5.3,5.2],[62,4.2,4.2],[70,3.4,4]],SKN);AR([[8,8.2,8,141.5,-5.5],[13,8.6,8.4,142.6,-6.3],[18,8.6,8.4],[26,8.2,8.5],[32,8.3,8.7],[33.4,7.6,8]],RED);AR([[31.6,8.2,8.5],[32,9,9.3],[33.8,9,9.3],[34.2,7.4,7.7]],BRN2,W,16)}
+ if(s<0){AR(BARE,SKN);AR([[8,8.2,8,141.5,-5.5],[13,8.6,8.4,142.6,-6.3],[18,8.4,8.4],[23,8,8.3],[25.4,7.4,7.8]],RED);AR([[23.8,7.9,8.2],[24.1,8.4,8.7],[25.2,8.4,8.7],[25.5,7.2,7.5]],GOLD,W,16,G)}
  else{AR([[8,8.2,8,141.5,-5.5],[13,8.6,8.4,142.6,-6.3],[18,8.6,8.4],[26,8,8.3],[33,7.8,8.2,143.7],[39,7.2,7.5],[43,7,7.2],[47,7.3,7.3],[50,6.6,6.6]],RED);AR([[50,5.6,5.6],[62,4.2,4.2],[70,3.4,4]],SKN)}
- /* bracer: gold that covers the whole forearm, a stone near the elbow, leather straps below */
- const top=(x,a,q)=>[x*s,144.1+cos(a)*q,-7.1+sin(a)*q],xs=[44.4,46.6,51,56,61,65.4,67.6],r=[8.1,7.7,7.3,6.6,5.9,5.7,6.2];AR([[45.4,5.8,5.9],[46.4,6.5,6.6],[55,5.9,6],[64,4.8,4.9],[67,4.8,5],[68,4,4.3]],BRN);for(const x of[50,56,62])AR([[x-.9,5.5-(x-50)*.08,5.6-(x-50)*.08],[x-.7,6.8-(x-50)*.08,6.9-(x-50)*.08],[x+.7,6.8-(x-50)*.08,6.9-(x-50)*.08],[x+.9,5.5-(x-50)*.08,5.6-(x-50)*.08]],BRN2);
- {const P=xs.map((x,i)=>Array.from({length:15},(_,j)=>{const u=j/7-1;return top(x+(i===0?3.4*abs(u)**1.5-1.6*(1-abs(u)):i===6?-1.8*u*u:0),u*1.75,r[i])}));sheet(s>0?[...P].reverse():P,.8,GOLD,GOLD2,W,G);cord(P[0],.62,PALE,W,G,6);cord(P[6],.62,PALE,W,G,6);for(const j of[0,14])cord(P.map(q=>q[j]),.46,PALE,W,G,5);
-  const R=x=>mix(8.1,6.05,(x-45)/19),br=(u,x)=>top(x,u/6.6,R(x));gem(top(49.4,0,7.7),[0,1,0],1.6,2.1,W);
-  for(const q of[-1,1]){const f=(p,t)=>stroke(p.map(([x,u])=>br(q*u,x)),t,W,GOLD2);f([[53,.3],[56,2.6],[59,3.4],[61,2.2],[60,.9]],.36);f([[54.6,.2],[59,1.0],[64.6,.2]],.32);f([[48,3.4],[51,4.6],[54.4,5.6],[56,4.6]],.34);f([[57,5.8],[60.6,5.6],[63.6,3.6],[63,2]],.32)}}
+ /* the arm that holds the bow has a slim bracer, the other one only a narrow band at the wrist, so that nothing hides the fire in his skin */
+ const top=(x,a,q)=>[x*s,144.1+cos(a)*q,-7.1+sin(a)*q];
+ if(s<0){AR([[62.6,4.1,4.2],[62.8,4.7,4.8],[66.4,4.4,4.7],[66.6,3.8,4.1]],BRN2);AR([[63.4,4.5,4.6],[63.5,5.1,5.2],[65.7,4.9,5.1],[65.8,4.2,4.4]],GOLD,W,16,G);gem(top(64.6,0,4.9),[0,1,0],.8,1,W)}
+ else{const xs=[51.5,53,56,59.5,63,65.4,66.8],r=[6.5,6.2,5.85,5.45,5.1,5,5.25];AR([[50.6,5.6,5.7],[51.2,6,6.1],[57,5.3,5.4],[64,4.4,4.5],[67.2,4.5,4.7],[67.8,3.8,4.1]],BRN);for(const x of[55,61])AR([[x-.8,4.8,4.9],[x-.6,6-(x-55)*.09,6.1-(x-55)*.09],[x+.6,6-(x-55)*.09,6.1-(x-55)*.09],[x+.8,4.8,4.9]],BRN2);
+ const P=xs.map((x,i)=>Array.from({length:15},(_,j)=>{const u=j/7-1;return top(x+(i===0?2.4*abs(u)**1.5-1.2*(1-abs(u)):i===6?-1.2*u*u:0),u*1.45,r[i])}));sheet([...P].reverse(),.5,GOLD,GOLD2,W,G);cord(P[0],.38,PALE,W,G,6);cord(P[6],.38,PALE,W,G,6);for(const j of[0,14])cord(P.map(q=>q[j]),.3,PALE,W,G,5);
+  const R=x=>mix(6.4,5.05,(x-51.5)/13),br=(u,x)=>top(x,u/5.4,R(x)+.1);gem(top(54.6,0,6),[0,1,0],1.1,1.4,W);for(const q of[-1,1]){const f=(p,t)=>stroke(p.map(([x,u])=>br(q*u,x)),t,W,GOLD2);f([[57,.2],[59.4,1.9],[61.8,2.4],[63.2,1.5],[62.4,.6]],.3);f([[54,2.6],[56.6,3.6],[59.4,4.2],[60.6,3.4]],.28)}}
  /* hands */
  AR([[68.4,3.6,4.2],[71,3.3,4.6],[75,3,5.4,144,-7.3],[80,2.6,5.3,143.8,-7.4],[82,2.1,4.8,143.7,-7.5]],SKN);
  for(const[f,r]of[['Thumb',1.45],['Index',1.16],['Middle',1.21],['Ring',1.16],['Pinky',1.02]])for(let k=1;k<4;k++){const a=BP[bi(S+'Hand'+f+k)],b=BP[bi(S+'Hand'+f+(k+1))],m=a.clone().add(b).multiplyScalar(.5),l=a.distanceTo(b),R=r*(1-(k-1)*.1)*(f==='Thumb'&&k===1?1.35:1);add([[new T.CapsuleGeometry(R,l*.95,4,8).applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())).translate(m.x,m.y,m.z),SKN]],rig(S+'Hand'+f+k))}
- /* ---- shoulder armour: a great dome and two plates below it, all with a bright rim ---- */
- const cap=(xs,rs,am,w,yo,rim,dip=1.9)=>{const N=19,P=xs.map((x,i)=>Array.from({length:N},(_,j)=>{const u=j/(N-1)*2-1,a=u*am;return[x*s+(i===xs.length-1?s*dip*(1-u*u):0),143.2+yo+cos(a)*rs[i],-7+sin(a)*rs[i]*1.06]}));sheet(s>0?[...P].reverse():P,.9,GOLD,GOLD2,w,G);cord(P[xs.length-1],rim,PALE,w,G,6);for(const j of[0,N-1])cord(P.map(r=>r[j]),rim*.85,PALE,w,G,5);return P};
- const w1=rig([S+'Shoulder',.55],[S+'Arm',.45]),w2=rig(S+'Arm');
- cap([27,31,34.6],[11.6,11.4,10.7],1.45,w2,0,.62);cap([21.5,26,30.4],[13.2,12.9,12],1.56,w2,.2,.66);const D0=cap([7.6,10.6,14.6,19,23,25.6],[7.4,11.4,13.7,14.4,14,13.5],1.66,w1,.4,.78,2.4);cord(D0[0],.7,PALE,w1,G,6);
+ /* ---- shoulder armour: a small dome, close to the shoulder. On his left, where he turns towards the enemy, there is one more plate below it ---- */
+ const cap=(xs,rs,am,w,yo,rim,dip=1.5)=>{const N=19,P=xs.map((x,i)=>Array.from({length:N},(_,j)=>{const u=j/(N-1)*2-1,a=u*am;return[x*s+(i===xs.length-1?s*dip*(1-u*u):0),143.2+yo+cos(a)*rs[i],-7+sin(a)*rs[i]*1.04]}));sheet(s>0?[...P].reverse():P,.7,GOLD,GOLD2,w,G);cord(P[xs.length-1],rim,PALE,w,G,6);for(const j of[0,N-1])cord(P.map(r=>r[j]),rim*.85,PALE,w,G,5);return P};
+ const w1=rig([S+'Shoulder',.55],[S+'Arm',.45]),w2=rig(S+'Arm'),z=s>0?1:.94,DX=s>0?[10.4,12.6,15.6,18.8,21.6,23.4]:[11.4,13.2,15.6,18,20,21.2],DR=[8.3,9.9,10.7,10.8,10.4,10].map(r=>r*z);
+ if(s>0)cap([21,24.2,27],[9.7,9.4,8.9],1.3,w2,.1,.42);const D0=cap(DX,DR,s>0?1.4:1.2,w1,.2,.5,1.8);cord(D0[0],.46,PALE,w1,G,6);
  /* its engraving: a flame that opens to both sides, and curls */
- const dm=(u,x)=>{const q=x<14.6?mix(11.4,13.7,(x-10.6)/4):x<19?mix(13.7,14.4,(x-14.6)/4.4):mix(14.4,14,(x-19)/4),a=u/13;return[x*s,143.6+cos(a)*(q+.25),-7+sin(a)*(q+.25)*1.06]};
- for(const q of[-1,1]){const f=(p,t)=>stroke(p.map(([u,x])=>dm(q*u,x)),t,w1,GOLD2);f([[.4,22.6],[3.4,20.6],[5.6,17],[4.6,13.8],[2.6,14.6],[3,16.4]],.42);f([[1.4,22.8],[6,21.8],[9.4,19],[10.4,15.6],[8.6,14.4],[7.8,16.2]],.42);f([[5.4,22.9],[10,22.4],[13.6,20.2],[14.6,17.6],[13,17.2]],.38);f([[.3,19],[1.2,16.6],[.3,13]],.36)}
- /* the clasp that holds the cape */gem([s*13.8,138.6,9.4],[s*.42,.12,1],2.5,3.1,rig('Spine2'))}
+ const dm=(u,k)=>{const f=max(0,min(4.999,k)),i=f|0,q=mix(DR[i],DR[i+1],f-i)+.12,a=u/10;return[mix(DX[i],DX[i+1],f-i)*s,143.4+cos(a)*q,-7+sin(a)*q*1.04]};
+ for(const q of[-1,1]){const f=(p,t)=>stroke(p.map(([u,x])=>dm(q*u,x)),t,w1,GOLD2);f([[.3,4.4],[2.6,3.6],[4.4,2.4],[3.6,1.4],[2,1.7],[2.4,2.3]],.32);f([[1.2,4.5],[5,4.2],[8,3.2],[8.6,2],[7.2,1.6],[6.6,2.2]],.32)}
+ /* the clasp that holds the cape */gem([s*12.6,139.4,8.6],[s*.42,.12,1],1.6,2,rig('Spine2'))}
 /* ---- legs: dark trousers, a little wide over the boots, with a gold seam ---- */
 for(const S of['Left','Right']){const s=S==='Left'?1:-1,W=wL(S),X=8.2*s,LR=(R,c,w=W,N=18,k=0)=>add([[tubeR('y',R.map(r=>[r[0],r[1],r[2],r[3]||0,r[4]??X]),N,3),c,k]],w),gw=rig(S+'Leg');
  LR([[42,6.4,7.4,-.8],[46,7.4,8.6,-.4],[49.4,9,10,.1],[52.6,9.2,10.4,.4],[57,8.3,9.6,.5],[64,8.5,9.6,.2],[73,9.2,10.4,0],[84,7.6,8.8,-.4],[93,6.6,7.8,-.6,X*.86],[100,7.4,8.2,-.5,X*.78]],TROU);
- for(const a of[.62,1.5])cord([53,62,72,84,93].map((y,i)=>[X+s*sin(a)*([9.2,8.5,9.0,8.8,8.1][i]+.05),y,cos(a)*([10.3,9.5,10.2,10,9.5][i]+.1)+.1]),.27,GOLD,W,G,4);
+ for(const a of[.62,1.5])cord([53,62,72,80,86.5].map((y,i)=>[X+s*sin(a)*([9.2,8.5,9.0,8.4,7.3][i]+.05),y,cos(a)*([10.3,9.5,10.2,9.4,8.5][i]+.1)+.1-(i>2?.35:0)]),.27,GOLD,W,G,4);
  /* boots of brown leather up to the knee, the top folded over */
  LR([[5.5,5,6,-3.2],[9.5,5.3,6.6,-3.1],[14,5.4,6.8,-3],[20,6.1,7.4,-2.5],[28,7.2,8.5,-1.8],[36,7.8,9,-1.1],[42,8,9.2,-.6],[45,8.2,9.4,-.4],[46,7,8,-.4]],BRN,gw);
  {const nt=a=>5.6*max(0,1-abs(a)/.5),R=[[47.6,9.4,10.8,-.2],[44.6,9.3,10.7,-.4],[40.4,8.8,10.2,-.8]],P=R.map((r,i)=>Array.from({length:25},(_,j)=>{const a=(j/24-.5)*TAU;return[X+sin(a)*r[1],r[0]+(i===2?1.6*sin(a*1.5)**2-nt(a)*.35:nt(a)*.25),r[3]+cos(a)*r[2]]}));sheet(P,.9,BRN3,BRN2,gw);cord(P[0],.42,BRN2,gw,0,5);cord(P[2],.42,BRN2,gw,0,5)}
  /* the pointed plate on the knee, and the ornament that runs down from it */
  const fr=(u,y)=>{const t=(y-9.5)/33,a=u/8;return[X+sin(a)*(mix(5.4,8.1,t)+.35),y,mix(-3,-.6,t)+cos(a)*(mix(6.7,9.3,t)+.35)]};
- {const q=(k,o)=>[[0,54],[4.6,47.4],[0,37.6],[-4.6,47.4]].map(([u,y])=>[X+u*k,47+(y-47)*k,10.6+o-abs(u)*k*.34-(y<47?.9*k:0)]),A=q(1,0),B=q(.66,1.5),g=(l,c)=>{const v=l.flat(2),h=new T.BufferGeometry();h.setAttribute('position',new T.Float32BufferAttribute(v,3));h.computeVertexNormals();add([[h,c,G]],gw)};for(let i=0;i<4;i++){const j=(i+1)%4;g([[A[j],A[i],B[i]],[A[j],B[i],B[j]]].flat(),i%2?GOLD:PALE)}g([B[1],B[0],B[2],B[0],B[3],B[2]].map(p=>p),GOLD);cord([...A,A[0]].map((p,i)=>p),.5,PALE,gw,G,5)}
+ {const q=(k,o)=>[[0,52.4],[3.6,47.2],[0,39.4],[-3.6,47.2]].map(([u,y])=>[X+u*k,47+(y-47)*k,10.6+o-abs(u)*k*.34-(y<47?.9*k:0)]),A=q(1,0),B=q(.62,1.1),g=(l,c)=>{const v=l.flat(2),h=new T.BufferGeometry();h.setAttribute('position',new T.Float32BufferAttribute(v,3));h.computeVertexNormals();add([[h,c,G]],gw)};for(let i=0;i<4;i++){const j=(i+1)%4;g([[A[j],A[i],B[i]],[A[j],B[i],B[j]]].flat(),i%2?GOLD:PALE)}g([B[1],B[0],B[2],B[0],B[3],B[2]].map(p=>p),GOLD);cord([...A,A[0]].map((p,i)=>p),.38,PALE,gw,G,5)}
  for(const q of[-1,1]){const f=(p,t)=>stroke(p.map(([u,y])=>fr(q*u,y)),t,gw);f([[.3,36],[2.8,34],[4.6,30.4],[3.6,27.6],[2,29]],.46);f([[.4,32],[2.2,28],[1.6,23],[.3,18]],.46);f([[.5,27],[3,23.6],[3.6,20],[2.4,18.6]],.38);f([[5.8,38],[7.2,33],[6.2,26],[4.6,20]],.32)}
  cord([36,30,24,17].map(y=>fr(0,y)),.42,GOLD,gw,G,5);
  /* buckle strap round the calf, and the gold edge above the shoe */
@@ -90,9 +90,15 @@ for(const S of['Left','Right']){const s=S==='Left'?1:-1,W=wL(S),X=8.2*s,LR=(R,c,
  {const w=rig(S+'Foot'),Q=[0,.5,1].map(t=>Array.from({length:11},(_,j)=>{const a=mix(-1.5,1.5,j/10),z=mix(-1,4.6,t),k=1-.15*t;return[X+sin(a)*6*k,6.2+cos(a)*6.9*k-1.7*t,z]}));sheet(Q,.7,GOLD,GOLD2,w,G);cord(Q[0],.42,PALE,w,G,5);cord(Q[2],.42,PALE,w,G,5);for(const q of[-1,1])stroke([[.2,.3],[.9,.35],[1,.7],[.5,.72]].map(([a,t])=>[X+sin(q*a)*6.3*(1-.15*t),6.2+cos(a)*7.2*(1-.15*t)-1.7*t,mix(-1,4.6,t)]),.3,w,GOLD2);cord([[-4.4,3.6,11.4],[-2.6,6.6,11],[0,7.7,10.8],[2.6,6.6,11],[4.4,3.6,11.4]].map(([a,y,z])=>[X+a,y,z]),.3,BRN2,wF(S),0,4)}}
 };
 /* ---- what glows: the fire in his arms and the stones. A paint of its own, because it lights up when he calls the fire ---- */
-const marks=()=>{const C='#ffdca0';for(const S of['Left','Right']){const s=S==='Left'?1:-1,W=wA(S);
- if(s<0){const R=x=>x<33?7.15:x<37?mix(7.2,6.8,(x-33)/4):x<41?mix(6.8,5.95,(x-37)/4):5.85,at=(x,a)=>{const r=R(x)+.06;return[x*s,(x>30&&x<38?143.85:144.1)+cos(a)*r,-7.1+sin(a)*r*1.03]};
- for(const o of[-1.35,.25,1.75]){const c=(p,t)=>cord(p.map(([x,a])=>at(x,a+o)),t,C,W,0,5,t*.3);c([[34.6,0],[36.2,.40],[38.4,.38],[40.4,.02],[42.4,-.06],[44.4,.22]],.36);c([[36,.38],[37.2,.82],[39.4,1],[41.2,.76],[40.2,.56]],.30);c([[40.2,.04],[41.4,-.42],[43.6,-.52],[44.6,-.28]],.28);c([[35,.1],[36.6,-.24],[38.6,-.26]],.26)}}
+const marks=()=>{const C='#ffdca0',EDGE='#6e1f0a',HALO='#0000ff';for(const S of['Left','Right']){const s=S==='Left'?1:-1,W=wA(S);
+ if(s<0){/* flames drawn flat on the skin of his bare arm, from the shoulder to the wrist: each one a broad stroke that ends in a point, with a dark edge */
+ const at=(x,a,o)=>{let i=0;while(i<BARE.length-2&&BARE[i+1][0]<x)i++;const p=BARE[i],q=BARE[i+1],t=max(0,min(1,(x-p[0])/(q[0]-p[0])));return[x*s,mix(p[3],q[3],t)+cos(a)*(mix(p[1],q[1],t)+o),-7.1+sin(a)*(mix(p[2],q[2],t)+o)]};
+ const flame=(P,w,ends=0)=>{const cv=new T.CatmullRomCurve3(P.map(([x,a])=>V(x,a*5.6,0))),n=P.length*4,lay=(o,g,c)=>{const R=[];for(let i=0;i<=n;i++){const t=i/n,p=cv.getPoint(t),d=cv.getTangent(t),q=(ends?w*sin(PI*min(1,max(0,t)))**.55:w*min(1,.25+t*4)*(1-t)**.75)+g;R.push([-1,-.5,0,.5,1].map(k=>at(p.x-d.y*q*k,(p.y+d.x*q*k)/5.6,o+.05*(1-k*k))))}add([[out(gridG(R)),c]],W)};lay(.05,.75,HALO);lay(.10,.24,EDGE);lay(.18,0,C)};
+ for(let j=0;j<2;j++){const o=j*PI+.35,f=(P,w,e)=>flame(P.map(([x,a])=>[x,a+o]),w,e);
+  /* a river of fire that winds round the arm, and the flames that leave it */
+  f([[27,-1.2],[30.5,-.55],[34.5,-.2],[39,-.12],[43.5,.2],[48,.85],[53,1.3],[58,1.75],[61.8,2.3]],.95,1);
+  f([[31,-.5],[33.4,-.95],[36.6,-1.0],[39.4,-.7],[41.8,-.95]],1);f([[34,-.15],[36,.5],[39,.85],[41.8,.75],[43.8,1.05]],1.05);f([[39.6,-.1],[42.4,-.62],[45.6,-.62],[48.4,-.25],[50.8,-.4]],.95);f([[45.4,.4],[48.6,.12],[51.6,.35],[54,.2],[56.4,.5]],.8);f([[49,.95],[50.6,1.65],[53.4,2],[56.2,1.85],[58.4,2.1]],.78);f([[54.4,1.4],[57,1.0],[59.4,1.2],[61.6,1.05]],.62);
+  f([[27.2,.2],[29.4,.75],[32.2,.82],[34.4,1.25],[36.8,1.3]],.9);f([[27,-.55],[29,-.2],[31.4,.1],[33,.55]],.6)}}
  /* over the backs of the hands and up the fingers */const hw=rig(S+'Hand'),h=(p,t)=>cord(p.map(([x,y,z])=>[x*s,y,z]),t,C,hw,0,5,t*.4);h([[68.8,147.7,-7],[72,147.3,-6.2],[75,147,-7.6],[78,146.8,-7],[81,146.2,-7.2]],.32);h([[72,147.3,-6.2],[75,146.9,-4.4],[79.4,146,-3.8]],.28);h([[73.4,147.2,-7],[76,146.8,-9.4],[80,146,-10]],.28)}
  for(const f of GEMS)f();GEMS=[]};
 
@@ -164,20 +170,21 @@ const face=shut=>{const c=document.createElement('canvas');c.width=640;c.height=
    /* the upper lashes, thicker outwards */P([e(2.05,169.2),E(2.85,170.5,4.1,170.75),E(5.4,170.85,6.5,170.35),E(6.2,169.95,5.95,169.9),E(5.2,170.36,4.1,170.38),E(3,170.2,2.05,169.2)],INK,INK,3);P([e(3.2,168.95),E(4.4,168.85,5.7,169.55)],0,'#8f5a40',4);P([e(2.9,170.95),E(4.2,171.35,6,170.95)],0,D3,3.5)}
   /* strong straight brows, low over the eyes */
   P([e(1.2,170.9),E(1.0,171.7,1.45,172.05),E(3.8,172.75,5.7,173.1),E(6.9,172.8,7.6,171.6),E(6.4,172.15,5.5,172.05),E(3.2,171.6,1.2,170.9)],INK,INK,5)}
- /* nose and mouth: calm and closed */
+ /* nose and mouth: calm and closed, neither a smile nor a frown */
  P([[-1.35,165],[-1,164.6,-.5,164.75]],0,'#8a4c36',5);P([[1.35,165],[1,164.6,.5,164.75]],0,'#8a4c36',5);
- /* one line for his lips and a short one below, as the Wind Rider has */P([[-2.4,162.3],[-.4,161.55,1.5,162.1],[2.1,162.35,2.6,162.95]],0,'#7a3324',8);P([[-.8,160.75],[.2,160.5,1.1,160.75]],0,'#c98764',6)}
+ /* one line for his lips and a short one below, as the Wind Rider has */P([[-2.2,162],[0,162.22,2.2,162]],0,'#7a3324',8);P([[-.9,160.7],[0,160.5,.9,160.7]],0,'#c98764',6)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
 
 /* ---- all of it as skinned meshes ---- */
 const day={value:1};
 export const dress=()=>{const B=mkBuf(),M=mkBuf();D=mkBuf();const paint=mat.clone();paint.onBeforeCompile=mat.onBeforeCompile;into(B);body();into(M);marks();into(D);head();
  /* his own head shape */{const p=V(0,0,0);for(let i=0;i<D.p.length;i+=3){p.fromArray(D.p,i);if(p.y>153&&bi('Head')===D.si[i/3*4]||D.si[i/3*4+1]===bi('Head'))shrink(p).toArray(D.p,i)}}const[fg,fe]=faceG();
- const gB=buf(B),gD=buf(D);wear(paint,kindsOf(gB,gD));const lineM=new T.MeshBasicMaterial({vertexColors:true}),b=[skin(gB,paint),skin(buf(B,1),inkH),skin(buf(M),lineM)],h=[skin(gD,paint),skin(buf(D,1),inkH)],FT=[face(0),face(1)],faceM=new T.MeshToonMaterial({gradientMap:ramp,map:FT[0],emissive:'#ffffff',emissiveMap:face(2),emissiveIntensity:.15}),f=skin(fg,faceM),edge=skin(fe,inkH);/* in the shade his skin stays warm */faceM.onBeforeCompile=q=>{q.uniforms.uDay=day;q.fragmentShader='uniform float uDay;\n'+q.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=max(outgoingLight,diffuseColor.rgb*vec3(.80,.62,.54)*uDay);\n#include <opaque_fragment>')};h.push(f,edge);
+ const gB=buf(B),gD=buf(D);wear(paint,kindsOf(gB,gD));const lineM=new T.MeshBasicMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3}),b=[skin(gB,paint),skin(buf(B,1),inkH),skin(buf(M),lineM)],h=[skin(gD,paint),skin(buf(D,1),inkH)],FT=[face(0),face(1)],faceM=new T.MeshToonMaterial({gradientMap:ramp,map:FT[0],emissive:'#ffffff',emissiveMap:face(2),emissiveIntensity:.15}),f=skin(fg,faceM),edge=skin(fe,inkH);/* in the shade his skin stays warm */faceM.onBeforeCompile=q=>{q.uniforms.uDay=day;q.fragmentShader='uniform float uDay;\n'+q.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=max(outgoingLight,diffuseColor.rgb*vec3(.80,.62,.54)*uDay);\n#include <opaque_fragment>')};h.push(f,edge);
  for(const m of[b[0],h[0],f])m.castShadow=m.receiveShadow=true;f.receiveShadow=false;
  /* k: how much fire runs through him, 0 to 1. The lines on his arms and his eyes light up. n: how dark it is outside */
- const DULL=new T.Color('#e09a4a'),HOT=new T.Color('#ffffff');const light=(k,n)=>{day.value=1-.55*n;lineM.color.copy(DULL).lerp(HOT,k).multiplyScalar(mix(.62+.38*k,1,1-n*.6));faceM.emissiveIntensity=faceM.map===FT[1]?0:.10+.8*k};
+ /* and when he charges a shot, waves of light run down his arm into his hand */const flow={value:0},tick={value:0};lineM.onBeforeCompile=q=>{q.uniforms.uK=flow;q.uniforms.uT=tick;q.vertexShader='varying float vX;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvX=abs(position.x);');q.fragmentShader='uniform float uK,uT;varying float vX;\n'+q.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n/* the light round the lines is only there while he charges */float hl=step(.9,vColor.b)*step(vColor.r,.1);if(hl>.5&&uK<.12)discard;float wv=pow(.5+.5*sin(vX*.24-uT*9.),3.)*min(1.,uK),kc=clamp(uK*1.6,0.,1.);\n if(hl>.5)diffuseColor.rgb=mix(vec3(1.,.42,.12),vec3(1.,.62,.16),wv);else if(vColor.g>.35)diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(1.,.80,.16),vec3(1.,1.,.82),max(wv*.8,(uK-1.)*.7)),kc);else diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.10,.01),kc);')};
+ const DULL=new T.Color('#e8893a'),HOT=new T.Color('#ffd060');const light=(k,n,charge=0)=>{flow.value=charge;tick.value=ST.time;day.value=1-.55*n;lineM.color.copy(DULL).lerp(HOT,k).multiplyScalar(mix(.62+.38*k,1,1-n*.6));faceM.emissiveIntensity=faceM.map===FT[1]?0:.10+.8*k+.5*charge};
  /* through his own eyes the wings and plates on his shoulders would fill the picture: leave them out */
- const UP=['LeftShoulder','LeftArm','RightShoulder','RightArm','Spine2'].map(bi),IX=b.map(m=>{const g=m.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,ix=[];for(let i=0;i<p.count;i+=3){let w=0,far=0;for(let j=i;j<i+3;j++){for(let n=0;n<4;n++)if(UP.includes(si.getComponent(j,n)))w+=sw.getComponent(j,n)/3;far+=hypot(p.getY(j)-143.4,p.getZ(j)+7)/3}/* the sleeve stays, without the plates of his armour, or one would look into an empty arm */const cc=gB.attributes.color,cloth=p.count===cc.count&&abs(p.getX(i))>BP[bi('LeftForeArm')].x-20&&cc.getY(i)<cc.getX(i)*.25;if(cloth||!(w>.5))ix.push(i,i+1,i+2)}return new T.Uint32BufferAttribute(ix,1)});
+ const UP=['LeftShoulder','LeftArm','RightShoulder','RightArm','Spine2'].map(bi),IX=b.map(m=>{const g=m.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,ix=[];for(let i=0;i<p.count;i+=3){let w=0,far=0;for(let j=i;j<i+3;j++){for(let n=0;n<4;n++)if(UP.includes(si.getComponent(j,n)))w+=sw.getComponent(j,n)/3;far+=hypot(p.getY(j)-143.4,p.getZ(j)+7)/3}/* the sleeve stays, without the plates of his armour, or one would look into an empty arm */const cc=gB.attributes.color,cloth=p.count===cc.count&&abs(p.getX(i))>BP[bi('LeftForeArm')].x-20&&(cc.getY(i)<cc.getX(i)*.25||cc.getZ(i)>.35);if(cloth||!(w>.5))ix.push(i,i+1,i+2)}return new T.Uint32BufferAttribute(ix,1)});
  let now=false;const eyes=k=>{if(k!==now){now=k;b.forEach((m,i)=>m.geometry.setIndex(k?IX[i]:null))}};
  return{body:b,head:h,faceM,FT,light,eyes,paint}};

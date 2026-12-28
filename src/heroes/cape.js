@@ -27,6 +27,7 @@ const cloth=()=>{const S=1024,c=document.createElement('canvas');c.width=c.heigh
  const edge=(w,col,d)=>{x.lineWidth=w;x.strokeStyle=col;x.beginPath();x.moveTo(d*.62,0);x.lineTo(d*.62,S-d);x.lineTo(S-d*.62,S-d);x.lineTo(S-d*.62,0);x.stroke()};edge(64,G,22);edge(8,G2,60);
  for(let i=0;i<8;i++){const X=100+i*117.7,s=i<4?1:-1,p=(k,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(X-40*s*k,S-74);x.bezierCurveTo(X-46*s*k,S-74-60*k,X-4*s*k,S-74-80*k,X+16*s*k,S-74-140*k);x.bezierCurveTo(X+44*s*k,S-74-90*k,X+52*s*k,S-74-40*k,X+36*s*k,S-74);x.fill()};p(1.12,G2);p(1,G);p(.5,'#f0302f')}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
+/* hot air from below lifts the cape while a shot is charged, and the shot itself throws it back. up, back: how strongly */export const HEAT={up:0,back:0};
 const time={value:0},fire={value:0},burn={value:0};export const FIRE=fire;
 const patch=ink=>s=>{s.uniforms.uT=time;s.uniforms.uB=burn;s.uniforms.uN=dark;s.vertexShader='varying vec2 vC;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvC=uv;');
  s.fragmentShader=`uniform float uT,uB,uN;varying vec2 vC;float ch(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float cn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ch(i),ch(i+vec2(1.,0.)),f.x),mix(ch(i+vec2(0.,1.)),ch(i+vec2(1.,1.)),f.x),f.y);}\n`+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -50,11 +51,19 @@ const fly=(dt,W)=>{iq.copy(q).invert();if(!winged){for(let k=0;k<K;k++)for(let i
  const m=W.o*(1-ss(0,1,W.dive));for(let k=0;k<K;k++){const c=CH[k],a=abs(c.u);for(let i=0;i<N;i++){const L=LOC[k][i],e=i/(N-1);spread(c,i,t);/* folded it is the cape again */n.copy(c.q);n.x+=c.u*.16*i*c.l;n.y-=i*c.l;n.z-=.10*i*c.l;n.lerp(t,m);
    if(i)L.lerp(n,1-Math.exp(-dt*mix(34,17,e*(1-.3*a))*(.2+.8*grip)));else L.copy(c.q);c.o[i].copy(c.p[i]);outOf(L,c.p[i])}}};
 
-const o=pt(),t=pt(),n=pt(),d=pt(),wind=pt(),down=pt(),back=pt(),right=pt(),q=new T.Quaternion(),SP=bi('Spine2'),was=pt(),vel=pt(),BODY=[['Hips','Spine2',18,16],['LeftUpLeg','LeftLeg',17,13],['RightUpLeg','RightLeg',17,13],['LeftLeg','LeftFoot',12,10],['RightLeg','RightFoot',12,10],['LeftArm','LeftForeArm',12.5,9],['RightArm','RightForeArm',12.5,9]].map(([a,b,r,s])=>[bi(a),bi(b),r,s]);
+const o=pt(),t=pt(),n=pt(),d=pt(),wind=pt(),down=pt(),back=pt(),right=pt(),q=new T.Quaternion(),SP=bi('Spine2'),was=pt(),vel=pt();
+/* his body for the cloth: rounded bars, each from one place to another (T-pose, centimetres) with a radius at both ends, that move with a bone */
+const BAR=[-1,1].flatMap(s=>{const n=s>0?'Left':'Right';return[['Spine2',[6.2,138,-3.4],12.8,[5,120,-1.6],12],['Spine',[5,121,-1.6],12,[4.4,106,-.8],11],['Hips',[5,106,-.8],11.4,[5.6,90,-.5],12.6],[n+'UpLeg',[7.4,92,-.5],10.4,[8.2,52,.2],11],[n+'Leg',[8.2,48,-.2],11.4,[8.2,10,-3],8.4],[n+'Foot',[8.2,6,-9],5.6,[8.2,5,10],5.6],[n+'Arm',[13,143.4,-7],11.4,[25,143.4,-7],10.4],[n+'Arm',[26,144,-7],9.8,[45,144,-7],7.6],[n+'ForeArm',[45,144,-7],7.8,[68,144,-7],6.6],[n+'Hand',[70,144,-7],5.6,[84,143,-7],5]].map(([j,a,r,b,e])=>({j:bi(j),p:V(a[0]*s,a[1],a[2]),q:V(b[0]*s,b[1],b[2]),r,e,A:pt(),D:pt(),l0:0,l1:0,l2:0,m:0,h0:0,h1:0}))});
+const rq=new T.Quaternion(),bl=pt();let bx=0,by=0,bz=-1;
+/* where all that is in this frame. b: the way his back faces, and the cloth is only ever moved that way */
+const body=()=>{bl.set(0,0,-1).applyQuaternion(q);if(bl.y<-.15)bl.setY(-.15).normalize();bx=bl.x;by=bl.y;bz=bl.z;for(const c of BAR){rq.copy(BQ[c.j]).invert().premultiply(MQ[c.j]);c.A.copy(c.p).sub(BP[c.j]).applyQuaternion(rq).add(MP[c.j]);c.D.copy(c.q).sub(BP[c.j]).applyQuaternion(rq).add(MP[c.j]).sub(c.A);c.h1=c.D.dot(bl);c.l2=c.D.lengthSq()-c.h1*c.h1;c.m=max(c.r,c.e)}};
+/* how far a point (world) has to go backwards until it is behind his body, in centimetres. g: how much room is left between */
+const deep=(px,py,pz,g)=>{const wx=px-P.x,wz=pz-P.z,x=(wx*ca-wz*sa)/HS,y=(py-P.y)/HS,z=(wx*sa+wz*ca)/HS;let s=0;for(const c of BAR){const A=c.A,D=c.D,ax=A.x-x,ay=A.y-y,az=A.z-z,h0=ax*bx+ay*by+az*bz;if(h0+max(0,c.h1)+c.m+g<=s)continue;const a2=ax*ax+ay*ay+az*az-h0*h0,ad=ax*D.x+ay*D.y+az*D.z-h0*c.h1,m=c.m+g,t0=c.l2>1e-3?max(0,min(1,-ad/c.l2)):0;if(a2+t0*(2*ad+t0*c.l2)>=m*m)continue;
+  /* the deepest of the round slices of the bar */const f=t=>{const r=c.r+(c.e-c.r)*t+g,k=r*r-a2-t*(2*ad+t*c.l2);return k<=0?-1e3:h0+t*c.h1+Math.sqrt(k)};let b=t0,v=f(b);for(let i=0;i<5;i++){const w=f(i/4);if(w>v){v=w;b=i/4}}for(let d=.125;d>.05;d/=2){const u=f(max(0,b-d)),w=f(min(1,b+d));if(u>v&&u>=w){v=u;b=max(0,b-d)}else if(w>v){v=w;b=min(1,b+d)}}if(v>s)s=v}return s};
 let on=false,sa=0,ca=1,B=0;export const resetCape=()=>{on=false};
 const world=v=>{const x=v.x*ca+v.z*sa;v.z=v.z*ca-v.x*sa;v.x=x;return v};
 /* behind his body, arms and legs, never inside of them */
-const behind=p=>{const wx=p.x-P.x,wz=p.z-P.z,x=(wx*ca-wz*sa)/HS,y=(p.y-P.y)/HS;let z=(wx*sa+wz*ca)/HS,z0=z;for(const[i,j,r0,r1]of BODY){const A=MP[i],C=MP[j],h=A.y-C.y,u=abs(h)<1?.5:max(0,min(1,(A.y-y)/h)),r=mix(r0,r1,u),dy=y-mix(A.y,C.y,u),dx=x-mix(A.x,C.x,u),k=r*r-dx*dx-dy*dy;if(k>0)z=min(z,mix(A.z,C.z,u)-Math.sqrt(k))}if(z<z0){const m=(z-z0)*HS;p.x+=m*sa;p.z+=m*ca}};
+const behind=p=>{const s=deep(p.x,p.y,p.z,1.2);if(s>0)p.addScaledVector(back,s*HS)};
 /* a link never grows longer than it is. the upper one stays, the lower one follows */
 const pull=(p,q,l)=>{t.copy(q).sub(p);const k=t.length();q.copy(p).addScaledVector(t,l/max(k,1e-5))};
 /* W: how his wings are held, see firewings.js */
@@ -62,7 +71,7 @@ export const moveCape=(dt,W)=>{if(dt<1e-4)return;open=max(0,min(1,W.o));fire.val
  sa=sin(P.a);ca=cos(P.a);q.copy(BQ[SP]).invert().premultiply(MQ[SP]);
  o.set(P.x,P.y,P.z).sub(was);const far=o.length();o.divideScalar(dt);was.set(P.x,P.y,P.z);if(far>6){o.set(0,0,0);on=false}vel.lerp(o,1-Math.exp(-dt*10));if(!show){on=false;return}
  const sp=vel.length(),T0=calm?0:ST.time;B=ss(1,9,sp);
- t.set(0,1,0).applyQuaternion(q);const upright=ss(.35,.8,t.y);world(back.set(0,0,-1).applyQuaternion(q));world(right.set(1,0,0).applyQuaternion(q));
+ body();world(back.copy(bl));world(right.set(1,0,0).applyQuaternion(q));
  for(const c of CH){c.a.copy(on?c.p[0]:V(0,0,0));world(o.copy(c.q).sub(BP[SP]).applyQuaternion(q).add(MP[SP]));c.b.set(P.x+o.x*HS,P.y+o.y*HS,P.z+o.z*HS);
   if(!on){world(down.set(0,-1,-.16)).addScaledVector(right,c.u*.16).normalize();c.a.copy(c.b);c.p.forEach((p,i)=>{p.copy(c.b).addScaledVector(down,i*c.l*HS);c.o[i].copy(p)})}}
  if(flies){on=true;for(const c of CH)c.p[0].copy(c.b);fly(dt,W);lay();return}
@@ -74,23 +83,30 @@ export const moveCape=(dt,W)=>{if(dt<1e-4)return;open=max(0,min(1,W.o));fire.val
   for(let k=0;k<K;k++){const c=CH[k];c.p[0].lerpVectors(c.a,c.b,f);
    for(let i=1;i<N;i++){const p=c.p[i],e=i/(N-1),g=(2.6+sp*.72)*(.25+.75*e);
     n.copy(p).sub(c.o[i]).divideScalar(h);/* no point is ever faster than he is by more than this, or a jolt would whip it about */d.copy(n).sub(vel);/* and it calms down soon */d.multiplyScalar(Math.exp(-h*3.2));if(d.length()>5)d.setLength(5);n.copy(vel).add(d);
-    wind.copy(right).multiplyScalar(sin(time*(.9+sp*.34)+k*.35-i*.30)*.07*g).addScaledVector(back,.30+sin(time*(1.2+sp*.42)-i*.38+k*.2)*.08*g);wind.y+=sin(time*1.6-i*.4+k*.4)*.03*g+max(0,-vel.y-5)*-.72;
+    wind.copy(right).multiplyScalar(sin(time*(.9+sp*.34)+k*.35-i*.30)*.07*g).addScaledVector(back,.30+sin(time*(1.2+sp*.42)-i*.38+k*.2)*.08*g);wind.y+=sin(time*1.6-i*.4+k*.4)*.03*g+max(0,-vel.y-5)*-.72;if(HEAT.up>.01||HEAT.back>.01){wind.y+=HEAT.up*e*(6.6+1.8*sin(time*5.2-i*.7+k*.9));wind.addScaledVector(back,(HEAT.up*(3.4+1.2*sin(time*4.1-i*.6))+HEAT.back*17)*e)}
     const k1=1/(1+air*h);n.y-=(P.swim&&P.gr?1.2:9.8)*h;n.addScaledVector(wind,air*h).multiplyScalar(k1);
+    /* it is broad and heavy cloth: it wants to hang as wide as it was cut, and does not gather itself up into a strip */t.copy(p).sub(CH[(K-1)/2].p[0]);n.addScaledVector(right,(c.u*mix(18.4,40,e**.8)*HS-t.dot(right))*34*h);
+    /* and never stands up over his head */{const m=p.y-c.p[0].y-.22*e;if(m>0)n.y-=min(9,m*46)*h*3}
     c.o[i].copy(p);p.addScaledVector(n,h)}}
   for(let it=0;it<4;it++){
-   for(let i=1;i<N;i++){const w=WIDE[i]*HS;for(let k=0;k<K-1;k++){const p=CH[k].p[i],r=CH[k+1].p[i];t.copy(r).sub(p);const l=t.length()||1e-5,m=l>w?(l-w)/l*.5:l<w*.62?(l-w*.62)/l*.15:0;if(m){p.addScaledVector(t,m);r.addScaledVector(t,-m)}}}
+   for(let i=1;i<N;i++){const w=WIDE[i]*HS;for(let k=0;k<K-1;k++){const p=CH[k].p[i],r=CH[k+1].p[i];t.copy(r).sub(p);const l=t.length()||1e-5,m=l>w?(l-w)/l*.5:l<w*.74?(l-w*.74)/l*.25:0;if(m){p.addScaledVector(t,m);r.addScaledVector(t,-m)}}}
    for(const c of CH)for(let i=1;i<N;i++){const p=c.p[i-1],r=c.p[i];t.copy(r).sub(p);const l=t.length()||1e-5,m=(l-c.l*HS)/l;if(i>1){p.addScaledVector(t,m*.5);r.addScaledVector(t,-m*.5)}else r.addScaledVector(t,-m);
     /* only a sharp crease is smoothed out: cloth hangs, it does not stand */if(i>1){const q=c.p[i-2];t.copy(q).add(r).multiplyScalar(.5).sub(p);const f=t.length()/(c.l*HS),b=.40*ss(.16,.5,f);if(b){if(i>2)p.addScaledVector(t,b);r.addScaledVector(t,-b*.5)}}}}
   /* the last word: true lengths, outside of his body, above the ground. The old place moves along, so none of this throws the cloth about */
-  for(const c of CH)for(let i=1;i<N;i++){const p=c.p[i];d.copy(p);pull(c.p[i-1],p,c.l*HS);if(upright>.5)behind(p);else{o.set(P.x,P.y,P.z).add(world(n.copy(MP[SP]).multiplyScalar(HS)));const m=.17-t.copy(p).sub(o).dot(back);if(m>0)p.addScaledVector(back,m)}
+  for(const c of CH)for(let i=1;i<N;i++){const p=c.p[i];d.copy(p);pull(c.p[i-1],p,c.l*HS);behind(p);
    if(P.gr&&!P.swim&&p.y<P.y+.05)p.y=P.y+.05;c.o[i].add(p).sub(d)}}
- lay()};
-const lay=()=>{/* smooth across the chains */
+ lay(true)};
+const PUSH=new Float32Array(NV);
+const lay=solid=>{/* smooth across the chains */
  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const f=j/(M-1)*(K-1),k=min(K-2,f|0),w=f-k,p0=CH[max(0,k-1)].p[i],p1=CH[k].p[i],p2=CH[k+1].p[i],p3=CH[min(K-1,k+2)].p[i],w2=w*w,w3=w2*w,u=(i*M+j)*3;pos[u]=.5*(2*p1.x+(p2.x-p0.x)*w+(2*p0.x-5*p1.x+4*p2.x-p3.x)*w2+(3*p1.x-p0.x-3*p2.x+p3.x)*w3);pos[u+1]=.5*(2*p1.y+(p2.y-p0.y)*w+(2*p0.y-5*p1.y+4*p2.y-p3.y)*w2+(3*p1.y-p0.y-3*p2.y+p3.y)*w3);pos[u+2]=.5*(2*p1.z+(p2.z-p0.z)*w+(2*p0.z-5*p1.z+4*p2.z-p3.z)*w2+(3*p1.z-p0.z-3*p2.z+p3.z)*w3)}
+ /* what lies between the chains has to stay outside of him as well. Its neighbours give way a little too, so that he shows through the cloth as a round shape */
+ if(solid){const g=1.6;for(let i=1;i<N;i++)for(let j=0;j<M;j++){const k=i*M+j;PUSH[k]=deep(pos[k*3],pos[k*3+1],pos[k*3+2],g)}
+  for(let z=0;z<3;z++)for(let i=1;i<N;i++)for(let j=0;j<M;j++){const k=i*M+j,l=PUSH[k-(j>0?1:0)],r=PUSH[k+(j<M-1?1:0)],u=PUSH[k-M],d=PUSH[k+(i<N-1?M:0)];PUSH[k]=max(PUSH[k],(l+r)*.48,(u+d)*.42)}
+  for(let k=M;k<NV;k++)if(PUSH[k]>0){pos[k*3]+=back.x*PUSH[k]*HS;pos[k*3+1]+=back.y*PUSH[k]*HS;pos[k*3+2]+=back.z*PUSH[k]*HS}}
  /* normals from the smooth cloth, then the folds on top of it. Where the cloth is pushed together they are deeper */
  const at=(i,j,v)=>v.fromArray(pos,(max(0,min(N-1,i))*M+max(0,min(M-1,j)))*3),L=lay.f??=new Float32Array(NV*8);
  for(let i=0;i<N;i++){const v=i/(N-1),full=WIDE[i]*HS*(K-1)/(M-1);for(let j=0;j<M;j++){at(i,j+1,t).sub(at(i,j-1,n));at(i+1,j,d).sub(at(i-1,j,n));n.crossVectors(d,t).normalize();if(!(n.lengthSq()>.5))n.set(0,0,1);const u=j/(M-1),w=u*PI*2*5+sin(v*2+u*3)*.35,loose=max(0,1-t.length()/2/full),am=(.005+.022*v)*(.75+1.5*loose)*(1-.3*B)*(1-.55*open)*min(1,min(u,1-u)*14),k=(i*M+j)*8;L[k]=n.x;L[k+1]=n.y;L[k+2]=n.z;L[k+3]=sin(w)*am;L[k+4]=cos(w)*am*PI*10;L[k+5]=t.x/2;L[k+6]=t.y/2;L[k+7]=t.z/2}}
- for(let s=0;s<NV;s++){const f=s*8,k=s*3,wl=Math.hypot(L[f+5],L[f+6],L[f+7])||1e-3,sl=-L[f+4]/(M-1)/wl*.9;for(let e=0;e<3;e++)pos[k+e]+=L[f+e]*L[f+3];n.set(L[f]+L[f+5]/wl*sl,L[f+1]+L[f+6]/wl*sl,L[f+2]+L[f+7]/wl*sl).normalize().toArray(nor,k)}
+ for(let s=0;s<NV;s++){const f=s*8,k=s*3,wl=Math.hypot(L[f+5],L[f+6],L[f+7])||1e-3,sl=-L[f+4]/(M-1)/wl*.9;/* the folds stand out from him and never reach inwards */const am=Math.hypot(L[f+3],L[f+4]/(PI*10)),ou=max(-1,min(1,(L[f]*back.x+L[f+1]*back.y+L[f+2]*back.z)*3)),hi=L[f+3]+am*.9*ou;for(let e=0;e<3;e++)pos[k+e]+=L[f+e]*hi;n.set(L[f]+L[f+5]/wl*sl,L[f+1]+L[f+6]/wl*sl,L[f+2]+L[f+7]/wl*sl).normalize().toArray(nor,k)}
  /* the outline: the same cloth, a centimetre larger all round */
  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const k=(i*M+j)*3;o.fromArray(pos,k);const side=j===0?-1:j===M-1?1:0;if(side){at(i,j-side,t);o.addScaledVector(t.sub(o).normalize(),-.013)}if(i===N-1){at(i-1,j,t);t.sub(d.fromArray(pos,k)).normalize();o.addScaledVector(t,-.013)}o.toArray(epos,k)}
  for(const g of[gC,gE])g.attributes.position.needsUpdate=true;gC.attributes.normal.needsUpdate=true};
