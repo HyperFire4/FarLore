@@ -45,11 +45,11 @@ const LIMB=76,back=u=>7*sin(min(1,u*1.25)*PI)*.9-25*u*u+15*ss(.72,1,u)*(u-.72)*3
 const limb=(s,u)=>V(0,s*(4+LIMB*u),back(u)+1);
 /* limbs of carved gold, broken into flames along their back, with a crescent on both sides of the grip. Towards the ends the gold is fire */
 const makeBow=()=>{const L=[];let id=0;const gold=(P,w,d,seg,k=2)=>{L.push([F.solid(P,w,d,k,0,seg),id,k],[F.solid(P,w,d,3,.62,seg),id++,3])};
- gold([V(0,-9.5,.6),V(0,-4,1.4),V(0,4,1.4),V(0,9.5,.6)],()=>1.75,()=>2.1,8,4);
+ gold([V(0,-13,.4),V(0,-5,1.4),V(0,5,1.4),V(0,13,.4)],()=>1.45,()=>1.6,10,4);
  for(const s of[1,-1]){const c=(...p)=>p.map(([y,z])=>V(0,s*y,z));
-  gold(Array.from({length:9},(_,i)=>limb(s,.05+i/8*.95)),t=>mix(2.4,.7,t),t=>mix(3.3,.9,t**.7),16);
+  gold(Array.from({length:9},(_,i)=>limb(s,.12+i/8*.88)),t=>mix(2.4,.7,t),t=>mix(3.3,.9,t**.7),16);
   /* the crescents: a great horn forwards, a smaller one back */
-  gold(c([7.4,-3],[8.6,3],[11.5,9.5],[18,14.6],[25,14.8]),t=>1.9*(1-t*.7),t=>.35+3.3*sin(min(1,t*1.1+.2)*PI)**.8,10);gold(c([7.8,1],[9.2,-4.4],[13.5,-8.8],[20,-9.6]),t=>1.7*(1-t*.7),t=>.3+2.4*sin(min(1,t*1.1+.2)*PI)**.8,8);
+  gold(c([11.4,-2.4],[12.4,3],[15,8.6],[20.5,12.6],[26.6,12.6]),t=>1.9*(1-t*.7),t=>.35+3.3*sin(min(1,t*1.1+.2)*PI)**.8,10);gold(c([11.6,1],[12.9,-3.8],[16.6,-7.4],[22,-8]),t=>1.7*(1-t*.7),t=>.3+2.4*sin(min(1,t*1.1+.2)*PI)**.8,8);
   /* a wing of golden flames on the lower part of the limb */
   for(const[u,l,k]of[[.17,25,1.35],[.27,25,1.1],[.37,22,.8]]){const a=limb(s,u),d=limb(s,u+.06).sub(a).normalize(),p=(f,o)=>a.clone().addScaledVector(d,f*l).add(V(0,0,o*k));gold([p(-.25,.2),p(.12,4.6),p(.5,8.4),p(1,9.6)],t=>1.7*(1-t*.75),t=>.25+2.9*k*sin(min(1,t+.12)*PI)**.8,8)}
   /* true fire on the outer half: tongues that lick off its back, and small ones to both sides */
@@ -95,11 +95,14 @@ export const strafe=()=>aiming()&&!busy();
 /* ---- the pose ---- */
 const q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),X=V(0,0,0),Y=V(0,0,0),Z=V(0,0,0),M=new T.Matrix4(),MT=new T.Matrix4(),D=V(0,0,1),SIDE=V(1,0,0),TOP=V(0,1,0),C=V(0,0,0),GR=V(0,0,0),UPB=V(0,1,0),FW=V(0,0,1),HL=V(0,0,0),HR=V(0,0,0),STR=V(0,0,0),up=V(0,1,0),one=V(1,1,1);
 const ARM=['Left','Right'].map(s=>[bi(s+'Arm'),bi(s+'ForeArm'),bi(s+'Hand')]),LEG=['Left','Right'].map(s=>[bi(s+'UpLeg'),bi(s+'Leg'),bi(s+'Foot')]),HEAD=bi('Head'),HI=bi('Hips'),FING=['Index','Middle','Ring','Pinky'];
+/* the closed fist: how far each finger bends, and where the parts of the thumb point (forwards, to the back of the hand, up) */const GRASP={Index:[66,56,66],Middle:[70,54,70],Ring:[74,54,68],Pinky:[80,52,60]},THUMB=[[.52,-.80,-.28],[.62,-.68,-.42],[.90,.12,-.42]];
 const D2=PI/180,ident=new T.Quaternion();const FEET=[V(0,0,0),V(0,0,0)];let ay=0,ap=0;
 /* the arm s reaches for t, with its elbow towards e. k: how much */
 const arm=(s,t,e,k)=>{const[a,b,c]=ARM[s];w.copy(MP[c]).lerp(t,k);reach(a,b,c,w);X.copy(MP[c]).sub(MP[a]).normalize();Y.copy(MP[b]).sub(MP[a]);Y.addScaledVector(X,-Y.dot(X));Z.copy(e).addScaledVector(X,-e.dot(X));if(Y.lengthSq()<1||Z.lengthSq()<1e-3)return;q1.setFromUnitVectors(Y.normalize(),Z.normalize());twist((s?'Right':'Left')+'Arm',q2.identity().slerp(q1,k))};
 /* turn a bone so that the T-pose directions x and y point to a and b */
 const face=(name,sx,a,b,k)=>{const i=bi(name);X.copy(a).multiplyScalar(sx).normalize();Y.copy(b).addScaledVector(X,-b.dot(X)).normalize();Z.crossVectors(X,Y);q1.setFromRotationMatrix(M.makeBasis(X,Y,Z)).multiply(BQ[i]);q1.multiply(q3.copy(MQ[i]).invert());twist(name,q2.identity().slerp(q1,k))};
+/* point a bone, whose end is where the bone `to` begins, along d */
+const along=(name,to,d,k)=>{q1.setFromUnitVectors(X.copy(MP[bi(to)]).sub(MP[bi(name)]).normalize(),Y.copy(d).normalize());twist(name,q2.identity().slerp(q1,k))};
 /* bend the fingers of hand s round the axis a (in his space). b: knuckle, middle, tip in degrees */
 const curl=(s,a,f,b,k)=>{const n=(s?'Right':'Left')+'Hand'+f;for(let j=0;j<3;j++)twist(n+(j+1),q1.setFromAxisAngle(a,b[j]*D2*k))};
 const local=(o,p)=>{const s=sin(P.a),c=cos(P.a),x=(p.x-P.x)/HS,z=(p.z-P.z)/HS;return o.set(x*c-z*s,(p.y-P.y)/HS,x*s+z*c)};
@@ -133,7 +136,7 @@ const course=dt=>{const here=able(),b=busy(),fr=dt*30,wants=B.down||B.want;B.kic
  ease('cam',aiming()&&!b?1:0,aiming()?7:4.5,dt);if(!here)B.want=false;return shoot?2:1};
 
 /* where his arms start from when one looks through his eyes, seen from his head: low, so that hands and bow show and elbows do not hide the view */
-const EYES=[V(28,-40,6),V(-24,-27,10)],AIMS=[V(6,-50,20),V(-32,-34,6)],EY=V(0,10,17);
+const EYES=[V(28,-40,6),V(-24,-27,10)],AIMS=[V(9,-43,23),V(-32,-34,6)],EY=V(0,10,17);
 /* when nothing happens for a while he opens his right hand, and a small flame dances in it. It is also when one sees the fire in his arm best */
 const idle=dt=>{const calmly=!B.on&&!ST.FPV&&ST.mode==='play'&&!ST.open&&P.gr&&P.v<.1&&!busy()&&!P.gl&&!P.sit&&!P.ride&&!P.swim&&!P.sea&&!P.climb&&!P.edge&&!P.hide&&!P.leap;B.rest=calmly?B.rest+dt:0;const t=B.rest%17,want=calmly&&t>5.5&&t<12?1:0;B.palm+=(want-B.palm)*(1-Math.exp(-dt*(want?3:calmly?3.4:9)));const k=ss(.02,.98,B.palm);if(k<.004)return;
  const a=MP[ARM[1][0]],g=sin(ST.time*1.3);arm(1,v.set(a.x-7,a.y-31+g*.8,a.z+31),u.set(-.45,-.8,-.5),k);face('RightHand',-1,w.set(.10,.12,1),v.set(-.10,-1,.12),k);for(const[f,x]of[['Index',6],['Middle',14],['Ring',20],['Pinky',26]])curl(1,w.set(1,0,0),f,[-x*.1,-x*.5,-x*.4],k);
@@ -162,9 +165,9 @@ export const pose=dt=>{const now_=course(dt);idle(dt);if(!ST.FPV||P.gl)for(const
  {const e=max(k,B.on==='bdraw'?c0:0);if(e>.004){for(const[n,o]of[['Neck',.45],['Head',1]]){v.set(0,0,1).applyQuaternion(q2.copy(MQ[HEAD]).multiply(q3.copy(BQ[HEAD]).invert()));w.set(D.x,D.y*.9,D.z).normalize();q1.setFromUnitVectors(v,w);twist(n,q2.identity().slerp(q1,o*e))}
   v.set(1,0,0).applyQuaternion(q2.copy(MQ[HEAD]).multiply(q3.copy(BQ[HEAD]).invert()));w.copy(v).setY(v.y*.3+.10).normalize();q1.setFromUnitVectors(v,w);twist('Head',q2.identity().slerp(q1,e))}}
  /* ---- the bow arm: straight at the target. The string ends up at the corner of his mouth ---- */
- const fp=ST.FPV?1:0;/* through his own eyes everything turns round the eye, up and down as well, so that he sees the same hands wherever he looks */if(fp){local(EY,cam.position).sub(MP[HEAD]);if(EY.lengthSq()>900)EY.set(0,10,17);ARM.forEach((A,s)=>{v.copy(EYES[s]).lerp(AIMS[s],k).sub(EY);u.copy(MP[HEAD]).add(EY).addScaledVector(SIDE,v.x).addScaledVector(TOP,v.y).addScaledVector(D,v.z);v.copy(EYES[s]).add(MP[HEAD]);shift(A[0],v.lerp(u,k))})}const sl=MP[ARM[0][0]],L=ST.FPV?51:53.5,tr=calm?0:B.over*.14+B.heat*B.heat*.34;C.copy(MP[HEAD]);if(fp)C.add(EY).addScaledVector(SIDE,-17).addScaledVector(TOP,-18.5).addScaledVector(D,23-3*B.over);else C.addScaledVector(SIDE,-6.4).addScaledVector(TOP,-1.6).addScaledVector(D,8.5-6*B.over);
+ const fp=ST.FPV?1:0;/* through his own eyes everything turns round the eye, up and down as well, so that he sees the same hands wherever he looks */if(fp){local(EY,cam.position).sub(MP[HEAD]);if(EY.lengthSq()>900)EY.set(0,10,17);ARM.forEach((A,s)=>{v.copy(EYES[s]).lerp(AIMS[s],k).sub(EY);u.copy(MP[HEAD]).add(EY).addScaledVector(SIDE,v.x).addScaledVector(TOP,v.y).addScaledVector(D,v.z);v.copy(EYES[s]).add(MP[HEAD]);shift(A[0],v.lerp(u,k))})}const sl=MP[ARM[0][0]],L=ST.FPV?51:53.5,tr=calm?0:B.over*.14+B.heat*B.heat*.34;C.copy(MP[HEAD]);if(fp)C.add(EY).addScaledVector(SIDE,-17).addScaledVector(TOP,-19).addScaledVector(D,23-3*B.over);else C.addScaledVector(SIDE,-6.4).addScaledVector(TOP,-1.6).addScaledVector(D,8.5-6*B.over);
  /* the strain shows a little when he holds it */C.x+=sin(ST.time*31)*tr;C.y+=sin(ST.time*37+1)*tr;
- v.copy(C).sub(sl);const b=v.dot(D),r=v.lengthSq()-L*L,far=-b+Math.sqrt(max(0,b*b-r));HL.copy(C).addScaledVector(D,far-(3.5+5*B.pow*B.heat)*B.kick*B.kick);
+ v.copy(C).sub(sl);const b=v.dot(D),r=v.lengthSq()-L*L,far=-b+Math.sqrt(max(0,b*b-r));HL.copy(C).addScaledVector(D,far-(3.5+5*B.pow*B.heat)*B.kick*B.kick);/* the grip is in his palm, and the arrow lies left of it on his first finger */HL.addScaledVector(SIDE,3.4).addScaledVector(TOP,-3.9);
  /* and as long as he does not aim, his arm hangs loosely and swings with his steps, only less than the other one, for the bow has weight */
  const cl=(1-ss(.55,1,B.form))*(B.on==='bequip'?1:0),op=ss(.75,.35,B.form)*(B.call?1:0),hd=MP[ARM[0][2]];
  if(!fp){v.set(sl.x+mix(12,15,run),sl.y-mix(50,45,run),sl.z+mix(5,9,run)).lerp(hd,mix(.35,.55,run)).lerp(hd,fl);/* while he calls it he holds out his open hand */v.lerp(w.set(sl.x+15,sl.y-22,sl.z+38),cl);v.lerp(HL,ss(0,1,k));arm(0,v,w.set(mix(.55,.75,k),mix(-.35,-.62,k),mix(-.9,-.25,k)),h)}
@@ -180,8 +183,8 @@ export const pose=dt=>{const now_=course(dt);idle(dt);if(!ST.FPV||P.gl)for(const
  FW.lerp(D,ss(0,1,k)).normalize();UPB.lerp(w.copy(TOP).addScaledVector(SIDE,fp?-.34:-.22).normalize(),ss(0,1,k));UPB.addScaledVector(FW,-UPB.dot(FW)).normalize();
  /* after the shot it tips forwards in his loose hand */if(B.kick>0){const t=sin((1-B.kick)*PI)*B.kick*.55;q1.setFromAxisAngle(w.crossVectors(UPB,FW).normalize(),t);UPB.applyQuaternion(q1);FW.applyQuaternion(q1)}
  X.crossVectors(UPB,FW).normalize();/* turned upwards and open while the fire is small */if(fp)face('LeftHand',1,w.copy(FW),v.copy(X),h);else face('LeftHand',1,w.copy(FW).lerp(v.set(-.1,.1,1),op),v.copy(X).lerp(STR.set(.15,-1,.1),op).normalize(),h*.96);
- {/* then closed round the grip */const ax=v.copy(UPB).negate(),c=h*(1-op);for(const f of FING)curl(0,ax,f,[76,86,50],c);/* and the thumb over them */curl(0,UPB,'Thumb',[20,40,40],c);if(op>.02)for(const f of FING)curl(0,ax,f,[-16,-22,-12],op*h)}
- const hand=MP[ARM[0][2]],kn=MP[bi('LeftHandMiddle1')];GR.copy(hand).lerp(kn,.82).addScaledVector(X,-2.8);
+ {/* then closed round the grip */const ax=v.copy(UPB).negate(),c=h*(1-op);for(const f of FING)curl(0,ax,f,GRASP[f],c);/* and the thumb round the near side, over their tips */HL.crossVectors(UPB,FW).normalize();if(c>.004){THUMB.forEach(([x,y,z],i)=>along('LeftHandThumb'+(i+1),'LeftHandThumb'+(i+2),w.copy(FW).multiplyScalar(x).addScaledVector(HL,y).addScaledVector(UPB,z),c))}if(op>.02)for(const f of FING)curl(0,ax,f,[-16,-22,-12],op*h)}
+ const hand=MP[ARM[0][2]],kn=MP[bi('LeftHandMiddle1')];GR.copy(hand).lerp(kn,.82).addScaledVector(HL,fp?-3.6:-4);
  /* ---- the string hand ---- */
  const pull=B.draw,nockAt=u.copy(GR).addScaledVector(FW,-19);STR.lerpVectors(nockAt,C,pull);
  if(fp&&B.str<.99&&(B.on==='bdraw'||B.on==='brecoil')){/* it must be seen how he takes the arrow out of the fire, and how his hand flies back */const c=h*(1-B.str);if(B.on==='bdraw')v.set(-19,-8,44).add(MP[HEAD]).lerp(w.copy(nockAt).addScaledVector(FW,-8),ss(10,17,B.f));else v.copy(C).addScaledVector(D,-6-6*ss(3,8,B.f)).addScaledVector(SIDE,-15*ss(3,8,B.f)).addScaledVector(TOP,-10*ss(8,18,B.f));arm(1,v,w.set(-.7,-.6,-.2),c)}

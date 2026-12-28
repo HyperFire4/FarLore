@@ -1,9 +1,11 @@
-/* The bright red cape: a net of 9 by 14 points that has weight, catches the air and is stopped by his back and legs. It is painted like a drawing:
+/* The bright red cape: a net of 9 by 14 points. It hangs from his shoulders link by link; each row has a lift and a sway that follow the row above it
+   like springs, so speed, falls and turns run down through the cloth, and his body holds it out. Nothing in it can fly about on its own, at any
+   frame rate. It is painted like a drawing:
    flat red, a few broad folds, a gold border and a hem of clean flames. When he flies it spreads and burns away from the hem upwards, and the
    feathers of his wings grow out of the fire (firewings.js). When he lands it comes back the same way */
 import * as T from 'three';
 import {ST,P} from '../world/state.js';
-import {PI,sin,cos,min,max,abs,mix,ss,V,now,calm} from '../world/palette.js';
+import {PI,sin,cos,atan2,min,max,abs,mix,ss,V,now,calm} from '../world/palette.js';
 import {ramp} from '../world/ink.js';
 import {HS,bi,BP,BQ} from '../world/hero.js';
 import {MP,MQ} from '../world/animation.js';
@@ -11,9 +13,9 @@ import {dark} from './flame.js';
 
 const K=9,N=14,M=37,NV=M*N,pt=()=>V(0,0,0);
 /* the chains, from his right to his left. q: where it is sewn on (centimetres, T-pose), l: the length of one link. The corners hang lowest */
-const CH=Array.from({length:K},(_,k)=>{const u=k/(K-1)*2-1,a=u*1.5;return{u,q:V(sin(a)*18.4,142.4+4.6*cos(a)**2,-4.4-13.4*cos(a)),l:106*(1+.09*u*u)/(N-1),p:Array.from({length:N},pt),o:Array.from({length:N},pt),a:pt(),b:pt()}});
-/* how wide the cloth is between two chains, from the shoulders to the hem */
-const WIDE=Array.from({length:N},(_,i)=>mix(6.6,15.5,(i/(N-1))**.85));
+const CH=Array.from({length:K},(_,k)=>{const u=k/(K-1)*2-1,a=u*1.5;return{u,q:V(sin(a)*18.4,142.4+4.6*cos(a)**2,-4.4-13.4*cos(a)),l:106*(1+.09*u*u)/(N-1),p:Array.from({length:N},pt),s:new Float32Array(N)}});
+/* how wide the cloth is between two chains, from the shoulders to the hem, and how much a link leads to the side */
+const WIDE=Array.from({length:N},(_,i)=>mix(6.6,15.5,(i/(N-1))**.85)),OUT=Array.from({length:N},(_,i)=>i?23*((i/(N-1))**.8-((i-1)/(N-1))**.8):0);
 
 const pos=new Float32Array(NV*3),nor=new Float32Array(NV*3),epos=new Float32Array(NV*3),uv=new Float32Array(NV*2),ix=[];
 for(let i=0;i<N;i++)for(let j=0;j<M;j++){const o=i*M+j;uv[o*2]=j/(M-1);uv[o*2+1]=1-i/(N-1);if(i<N-1&&j<M-1)ix.push(o,o+1,o+M,o+1,o+M+1,o+M)}
@@ -49,60 +51,59 @@ const spread=(c,i,v)=>{const s=c.u<0?-1:1,a=abs(c.u),e=i/(N-1),th=mix(5,96,a**.9
   return v.set(s*(mix(abs(c.q.x),4+a*10,k)+r),mix(c.q.y,143,k)-cos(th)*l,mix(c.q.z,-19,k)-r*.16-7*sin(e*PI)*(1-.6*a))};
 const fly=(dt,W)=>{iq.copy(q).invert();if(!winged){for(let k=0;k<K;k++)for(let i=0;i<N;i++)inBack(CH[k].p[i],LOC[k][i]);winged=true;grip=0}/* however the cape hung in the wind, it is taken hold of softly */grip=min(1,grip+dt*3.5);
  const m=W.o*(1-ss(0,1,W.dive));for(let k=0;k<K;k++){const c=CH[k],a=abs(c.u);for(let i=0;i<N;i++){const L=LOC[k][i],e=i/(N-1);spread(c,i,t);/* folded it is the cape again */n.copy(c.q);n.x+=c.u*.16*i*c.l;n.y-=i*c.l;n.z-=.10*i*c.l;n.lerp(t,m);
-   if(i)L.lerp(n,1-Math.exp(-dt*mix(34,17,e*(1-.3*a))*(.2+.8*grip)));else L.copy(c.q);c.o[i].copy(c.p[i]);outOf(L,c.p[i])}}};
+   if(i)L.lerp(n,1-Math.exp(-dt*mix(34,17,e*(1-.3*a))*(.2+.8*grip)));else L.copy(c.q);outOf(L,c.p[i])}}};
 
-const o=pt(),t=pt(),n=pt(),d=pt(),wind=pt(),down=pt(),back=pt(),right=pt(),q=new T.Quaternion(),SP=bi('Spine2'),was=pt(),vel=pt();
+const o=pt(),t=pt(),n=pt(),d=pt(),back=pt(),q=new T.Quaternion(),SP=bi('Spine2'),was=pt(),vel=pt();
 /* his body for the cloth: rounded bars, each from one place to another (T-pose, centimetres) with a radius at both ends, that move with a bone */
-const BAR=[-1,1].flatMap(s=>{const n=s>0?'Left':'Right';return[['Spine2',[6.2,138,-3.4],12.8,[5,120,-1.6],12],['Spine',[5,121,-1.6],12,[4.4,106,-.8],11],['Hips',[5,106,-.8],11.4,[5.6,90,-.5],12.6],[n+'UpLeg',[7.4,92,-.5],10.4,[8.2,52,.2],11],[n+'Leg',[8.2,48,-.2],11.4,[8.2,10,-3],8.4],[n+'Foot',[8.2,6,-9],5.6,[8.2,5,10],5.6],[n+'Arm',[13,143.4,-7],11.4,[25,143.4,-7],10.4],[n+'Arm',[26,144,-7],9.8,[45,144,-7],7.6],[n+'ForeArm',[45,144,-7],7.8,[68,144,-7],6.6],[n+'Hand',[70,144,-7],5.6,[84,143,-7],5]].map(([j,a,r,b,e])=>({j:bi(j),p:V(a[0]*s,a[1],a[2]),q:V(b[0]*s,b[1],b[2]),r,e,A:pt(),D:pt(),l0:0,l1:0,l2:0,m:0,h0:0,h1:0}))});
+const BAR=[-1,1].flatMap(s=>{const n=s>0?'Left':'Right';return[['Spine2',[6.2,138,-3.4],12.8,[5,120,-1.6],12],['Spine',[5,121,-1.6],12,[4.4,106,-.8],11],['Hips',[5,106,-.8],11.4,[5.6,90,-.5],12.6],[n+'UpLeg',[7.4,92,-.5],10.4,[8.2,52,.2],11],[n+'Leg',[8.2,48,-.2],11.4,[8.2,10,-3],8.4],[n+'Foot',[8.2,6,-9],5.6,[8.2,5,10],5.6],[n+'Arm',[13,143.4,-7],11.4,[25,143.4,-7],10.4],[n+'Arm',[26,144,-7],9.8,[45,144,-7],7.6],[n+'ForeArm',[45,144,-7],7.8,[68,144,-7],6.6],[n+'Hand',[70,144,-7],5.6,[84,143,-7],5]].map(([j,a,r,b,e])=>({j:bi(j),arm:/Arm|Hand/.test(j),p:V(a[0]*s,a[1],a[2]),q:V(b[0]*s,b[1],b[2]),r,e,A:pt(),D:pt(),l0:0,l1:0,l2:0,m:0,h0:0,h1:0}))});
 const rq=new T.Quaternion(),bl=pt();let bx=0,by=0,bz=-1;
 /* where all that is in this frame. b: the way his back faces, and the cloth is only ever moved that way */
-const body=()=>{bl.set(0,0,-1).applyQuaternion(q);if(bl.y<-.15)bl.setY(-.15).normalize();bx=bl.x;by=bl.y;bz=bl.z;for(const c of BAR){rq.copy(BQ[c.j]).invert().premultiply(MQ[c.j]);c.A.copy(c.p).sub(BP[c.j]).applyQuaternion(rq).add(MP[c.j]);c.D.copy(c.q).sub(BP[c.j]).applyQuaternion(rq).add(MP[c.j]).sub(c.A);c.h1=c.D.dot(bl);c.l2=c.D.lengthSq()-c.h1*c.h1;c.m=max(c.r,c.e)}};
-/* how far a point (world) has to go backwards until it is behind his body, in centimetres. g: how much room is left between */
-const deep=(px,py,pz,g)=>{const wx=px-P.x,wz=pz-P.z,x=(wx*ca-wz*sa)/HS,y=(py-P.y)/HS,z=(wx*sa+wz*ca)/HS;let s=0;for(const c of BAR){const A=c.A,D=c.D,ax=A.x-x,ay=A.y-y,az=A.z-z,h0=ax*bx+ay*by+az*bz;if(h0+max(0,c.h1)+c.m+g<=s)continue;const a2=ax*ax+ay*ay+az*az-h0*h0,ad=ax*D.x+ay*D.y+az*D.z-h0*c.h1,m=c.m+g,t0=c.l2>1e-3?max(0,min(1,-ad/c.l2)):0;if(a2+t0*(2*ad+t0*c.l2)>=m*m)continue;
-  /* the deepest of the round slices of the bar */const f=t=>{const r=c.r+(c.e-c.r)*t+g,k=r*r-a2-t*(2*ad+t*c.l2);return k<=0?-1e3:h0+t*c.h1+Math.sqrt(k)};let b=t0,v=f(b);for(let i=0;i<5;i++){const w=f(i/4);if(w>v){v=w;b=i/4}}for(let d=.125;d>.05;d/=2){const u=f(max(0,b-d)),w=f(min(1,b+d));if(u>v&&u>=w){v=u;b=max(0,b-d)}else if(w>v){v=w;b=min(1,b+d)}}if(v>s)s=v}return s};
+const body=()=>{bl.set(0,0,-1).applyQuaternion(q);if(bl.y<-.15)bl.setY(-.15).normalize();bx=bl.x;by=bl.y;bz=bl.z;for(const c of BAR){rq.copy(BQ[c.j]).invert().premultiply(MQ[c.j]);c.A.copy(c.p).sub(BP[c.j]).applyQuaternion(rq).add(MP[c.j]);c.D.copy(c.q).sub(BP[c.j]).applyQuaternion(rq).add(MP[c.j]).sub(c.A);c.h1=c.D.dot(bl);c.l2=c.D.lengthSq()-c.h1*c.h1;c.m=/* a swimmer's arms go round over his back all the time: they would never let the cloth come down */P.swim&&c.arm&&bl.y>.4?-1e4:max(c.r,c.e)}};
+/* how far a point (his space, centimetres) has to go backwards until it is behind his body. g: how much room is left between. Beside a bar the cloth
+   slopes down from it like a tent (from .9 of its radius on), so that a hand that swings behind its edge lifts it gently and not all at once */
+const SL=2.065,deep=(x,y,z,g)=>{let s=0;for(const c of BAR){const A=c.A,D=c.D,ax=A.x-x,ay=A.y-y,az=A.z-z,h0=ax*bx+ay*by+az*bz,m=c.m+g,room=h0+max(0,c.h1)+m-s;if(room<=0)continue;const a2=max(0,ax*ax+ay*ay+az*az-h0*h0),ad=ax*D.x+ay*D.y+az*D.z-h0*c.h1,t0=c.l2>1e-3?max(0,min(1,-ad/c.l2)):0,reach=m+room/SL;if(a2+t0*(2*ad+t0*c.l2)>=reach*reach)continue;
+  /* the deepest of the round slices of the bar */const f=t=>{const r=c.r+(c.e-c.r)*t+g,k=max(0,a2+t*(2*ad+t*c.l2));return h0+t*c.h1+(k<=.81*r*r?Math.sqrt(r*r-k):.436*r-SL*(Math.sqrt(k)-.9*r))};let b=t0,v=f(b);for(let i=0;i<5;i++){const w=f(i/4);if(w>v){v=w;b=i/4}}for(let d=.125;d>.02;d/=2){const u=f(max(0,b-d)),w=f(min(1,b+d));if(u>v&&u>=w){v=u;b=max(0,b-d)}else if(w>v){v=w;b=min(1,b+d)}}if(v>s)s=v}return s};
 let on=false,sa=0,ca=1,B=0;export const resetCape=()=>{on=false};
 const world=v=>{const x=v.x*ca+v.z*sa;v.z=v.z*ca-v.x*sa;v.x=x;return v};
-/* behind his body, arms and legs, never inside of them */
-const behind=p=>{const s=deep(p.x,p.y,p.z,1.2);if(s>0)p.addScaledVector(back,s*HS)};
-/* a link never grows longer than it is. the upper one stays, the lower one follows */
-const pull=(p,q,l)=>{t.copy(q).sub(p);const k=t.length();q.copy(p).addScaledVector(t,l/max(k,1e-5))};
+/* what moves it. LIFT, SWAY: how far each row swings backwards and to his left (radians) and how fast. QS: the way it hangs, softly after his back */
+const LIFT=new Float32Array(N),LV=new Float32Array(N),SWAY=new Float32Array(N),SV=new Float32Array(N),QS=new T.Quaternion(),qt=new T.Quaternion(),mt=new T.Matrix4(),R=pt(),H=pt(),BK=pt(),air=pt();let wave=0,sw1=0,wasA=0,spin=0,home=1;
+const clamp=(v,a)=>max(-a,min(a,v)),spring=(X,V,i,w,h,to)=>{V[i]+=((to-X[i])*w*w-V[i]*2*.86*w)*h;X[i]+=V[i]*h};
+const hang=(dt,sp)=>{const fresh=!on;on=true;
+ /* down is where things fall, but when he lies in the water or turns over, it is along his back */
+ H.set(0,-1,0).applyQuaternion(q);const m=ss(.25,.75,1+H.y);H.multiplyScalar(m);H.y-=1-m;if(H.lengthSq()<.01)H.set(0,-1,0);H.normalize();BK.set(0,0,-1).applyQuaternion(q);BK.addScaledVector(H,-BK.dot(H)).normalize();R.crossVectors(H,BK).normalize();
+ qt.setFromRotationMatrix(mt.makeBasis(R,n.copy(H).negate(),d.copy(BK).negate()));fresh?QS.copy(qt):QS.slerp(qt,1-Math.exp(-dt*13));R.set(1,0,0).applyQuaternion(QS);H.set(0,-1,0).applyQuaternion(QS);BK.set(0,0,-1).applyQuaternion(QS);
+ const da=atan2(sin(P.a-wasA),cos(P.a-wasA));wasA=P.a;spin+=((fresh?0:clamp(da/dt,9))-spin)*(1-Math.exp(-dt*9));
+ /* the wind of his own speed */air.set(vel.x*ca-vel.z*sa,0,vel.x*sa+vel.z*ca);const wet=P.swim&&(P.gr||bl.y>.4),b=max(0,-air.dot(BK)),fall=-vel.y,T=calm?0:1;
+ wave+=dt*(wet?1.4:1.5+.55*min(12,sp));sw1+=dt*(1.1+.12*min(12,sp));
+ const lift=min(1.3,.07+.66*ss(0,11.5,b)+(wet?.22:.78*ss(2.5,15,fall))+HEAT.up*.34+HEAT.back*.5),sway=clamp(-air.dot(R)*.045,.34)+clamp(spin*.055,.36),amp=T*(wet?.05:.010+.0085*min(11,sp)+.09*HEAT.up);
+ const total=min(dt,.12),steps=fresh?1:Math.ceil(total*120),h=total/steps;for(let z=0;z<steps;z++)for(let i=1;i<N;i++){const e=i/(N-1),w=wet?6:17-7*e,a=lift*(1.14-.42*e),c=sway*(.4+.6*e);if(fresh){LIFT[i]=a;SWAY[i]=c;LV[i]=SV[i]=0}else{spring(LIFT,LV,i,w,h,i>1?mix(a,LIFT[i-1]*(1.14-.42*e)/(1.14-.42*(i-1)/(N-1)),.6):a);spring(SWAY,SV,i,w,h,i>1?mix(c,SWAY[i-1],.6):c)}}
+ const floor=P.gr&&!P.swim?4:-1e4,off=Math.exp(-dt*(wet?5:mix(2.6,.3,B)));home=min(1,home+dt*2.4);const wg=ss(0,1,home);
+ for(let k=0;k<K;k++){const c=CH[k];o.copy(c.q).sub(BP[SP]).applyQuaternion(q).add(MP[SP]);put(o,c.p[0]);
+  for(let i=1;i<N;i++){c.s[i]*=fresh?0:off;const e=i/(N-1),l=c.l,a=LIFT[i]+c.s[i]+amp*(.3+.7*e)*sin(wave-i*.52+c.u*.9)+HEAT.up*.05*e*sin(wave*1.7+c.u*3),x=clamp(c.u*OUT[i]+(sin(SWAY[i])+T*.012*sin(sw1-i*.25))*l,l*.75),r=Math.sqrt(l*l-x*x);
+   n.copy(o).addScaledVector(R,x).addScaledVector(H,cos(a)*r).addScaledVector(BK,sin(a)*r);
+   /* what reaches the ground lies on it, behind him */if(n.y<floor){const dy=min(l,max(0,o.y-floor)),q=Math.sqrt(max(0,l*l-x*x-dy*dy));n.copy(o).addScaledVector(R,x);n.x+=BK.x*q;n.z+=BK.z*q;n.y=floor}
+   /* his body holds it out: at once, but it sinks back slowly, so that it does not beat with every step. s: by how much more it is lifted there */const s=deep(n.x,n.y,n.z,1.6);
+   if(s>0){n.addScaledVector(bl,s);t.copy(n).sub(o);n.copy(o).addScaledVector(t,l/max(t.length(),1e-3));const s2=deep(n.x,n.y,n.z,1.2);if(s2>0)n.addScaledVector(bl,s2);if(n.y<floor)n.y=floor;t.copy(n).sub(o);const m=atan2(t.dot(BK),t.dot(H))-a;if(m>0)c.s[i]=min(1.6,c.s[i]+m)}
+   put(n,t);if(wg<1){/* out of the wings back into the cape */outOf(LOC[k][i],d);t.lerpVectors(d,t,wg)}c.p[i].copy(t);o.copy(n)}}};
+/* from his space into the world */
+const put=(v,out)=>out.set(P.x+(v.x*ca+v.z*sa)*HS,P.y+v.y*HS,P.z+(v.z*ca-v.x*sa)*HS);
 /* W: how his wings are held, see firewings.js */
 export const moveCape=(dt,W)=>{if(dt<1e-4)return;open=max(0,min(1,W.o));fire.value+=((P.gl?1:0)-fire.value)*(1-Math.exp(-dt*2.5));burn.value=.93*ss(.18,.95,open);time.value=calm?0:ST.time;const flies=P.gl||W.o>.03,show=!ST.FPV&&!P.hide;a.visible=b.visible=show;
  sa=sin(P.a);ca=cos(P.a);q.copy(BQ[SP]).invert().premultiply(MQ[SP]);
  o.set(P.x,P.y,P.z).sub(was);const far=o.length();o.divideScalar(dt);was.set(P.x,P.y,P.z);if(far>6){o.set(0,0,0);on=false}vel.lerp(o,1-Math.exp(-dt*10));if(!show){on=false;return}
- const sp=vel.length(),T0=calm?0:ST.time;B=ss(1,9,sp);
- body();world(back.copy(bl));world(right.set(1,0,0).applyQuaternion(q));
- for(const c of CH){c.a.copy(on?c.p[0]:V(0,0,0));world(o.copy(c.q).sub(BP[SP]).applyQuaternion(q).add(MP[SP]));c.b.set(P.x+o.x*HS,P.y+o.y*HS,P.z+o.z*HS);
-  if(!on){world(down.set(0,-1,-.16)).addScaledVector(right,c.u*.16).normalize();c.a.copy(c.b);c.p.forEach((p,i)=>{p.copy(c.b).addScaledVector(down,i*c.l*HS);c.o[i].copy(p)})}}
- if(flies){on=true;for(const c of CH)c.p[0].copy(c.b);fly(dt,W);lay();return}
- if(winged){/* the cape again: it goes on from where the wings were, with his own speed */winged=false;for(const c of CH)c.p.forEach((p,i)=>c.o[i].copy(p).addScaledVector(vel,-dt/3))}
- const steps=on?max(1,min(3,Math.round(dt*60))):4,h=min(dt,.05)/steps;on=true;
- /* he feels the wind of his own speed, and a light breeze when he stands. Falling fast must not throw it over his head */
- const air=P.swim&&P.gr?5:.85;
- for(let z=1;z<=steps;z++){const f=z/steps,time=T0-dt*(1-f);
-  for(let k=0;k<K;k++){const c=CH[k];c.p[0].lerpVectors(c.a,c.b,f);
-   for(let i=1;i<N;i++){const p=c.p[i],e=i/(N-1),g=(2.6+sp*.72)*(.25+.75*e);
-    n.copy(p).sub(c.o[i]).divideScalar(h);/* no point is ever faster than he is by more than this, or a jolt would whip it about */d.copy(n).sub(vel);/* and it calms down soon */d.multiplyScalar(Math.exp(-h*3.2));if(d.length()>5)d.setLength(5);n.copy(vel).add(d);
-    wind.copy(right).multiplyScalar(sin(time*(.9+sp*.34)+k*.35-i*.30)*.07*g).addScaledVector(back,.30+sin(time*(1.2+sp*.42)-i*.38+k*.2)*.08*g);wind.y+=sin(time*1.6-i*.4+k*.4)*.03*g+max(0,-vel.y-5)*-.72;if(HEAT.up>.01||HEAT.back>.01){wind.y+=HEAT.up*e*(6.6+1.8*sin(time*5.2-i*.7+k*.9));wind.addScaledVector(back,(HEAT.up*(3.4+1.2*sin(time*4.1-i*.6))+HEAT.back*17)*e)}
-    const k1=1/(1+air*h);n.y-=(P.swim&&P.gr?1.2:9.8)*h;n.addScaledVector(wind,air*h).multiplyScalar(k1);
-    /* it is broad and heavy cloth: it wants to hang as wide as it was cut, and does not gather itself up into a strip */t.copy(p).sub(CH[(K-1)/2].p[0]);n.addScaledVector(right,(c.u*mix(18.4,40,e**.8)*HS-t.dot(right))*34*h);
-    /* and never stands up over his head */{const m=p.y-c.p[0].y-.22*e;if(m>0)n.y-=min(9,m*46)*h*3}
-    c.o[i].copy(p);p.addScaledVector(n,h)}}
-  for(let it=0;it<4;it++){
-   for(let i=1;i<N;i++){const w=WIDE[i]*HS;for(let k=0;k<K-1;k++){const p=CH[k].p[i],r=CH[k+1].p[i];t.copy(r).sub(p);const l=t.length()||1e-5,m=l>w?(l-w)/l*.5:l<w*.74?(l-w*.74)/l*.25:0;if(m){p.addScaledVector(t,m);r.addScaledVector(t,-m)}}}
-   for(const c of CH)for(let i=1;i<N;i++){const p=c.p[i-1],r=c.p[i];t.copy(r).sub(p);const l=t.length()||1e-5,m=(l-c.l*HS)/l;if(i>1){p.addScaledVector(t,m*.5);r.addScaledVector(t,-m*.5)}else r.addScaledVector(t,-m);
-    /* only a sharp crease is smoothed out: cloth hangs, it does not stand */if(i>1){const q=c.p[i-2];t.copy(q).add(r).multiplyScalar(.5).sub(p);const f=t.length()/(c.l*HS),b=.40*ss(.16,.5,f);if(b){if(i>2)p.addScaledVector(t,b);r.addScaledVector(t,-b*.5)}}}}
-  /* the last word: true lengths, outside of his body, above the ground. The old place moves along, so none of this throws the cloth about */
-  for(const c of CH)for(let i=1;i<N;i++){const p=c.p[i];d.copy(p);pull(c.p[i-1],p,c.l*HS);behind(p);
-   if(P.gr&&!P.swim&&p.y<P.y+.05)p.y=P.y+.05;c.o[i].add(p).sub(d)}}
+ const sp=vel.length();B=ss(1,9,sp);
+ body();world(back.copy(bl));
+ if(flies){on=true;for(const c of CH)outOf(c.q,c.p[0]);fly(dt,W);lay();return}
+ if(winged){/* the cape again: it goes on from where the wings were */winged=false;home=0;on=false}
+ hang(dt,sp);
  lay(true)};
 const PUSH=new Float32Array(NV);
 const lay=solid=>{/* smooth across the chains */
  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const f=j/(M-1)*(K-1),k=min(K-2,f|0),w=f-k,p0=CH[max(0,k-1)].p[i],p1=CH[k].p[i],p2=CH[k+1].p[i],p3=CH[min(K-1,k+2)].p[i],w2=w*w,w3=w2*w,u=(i*M+j)*3;pos[u]=.5*(2*p1.x+(p2.x-p0.x)*w+(2*p0.x-5*p1.x+4*p2.x-p3.x)*w2+(3*p1.x-p0.x-3*p2.x+p3.x)*w3);pos[u+1]=.5*(2*p1.y+(p2.y-p0.y)*w+(2*p0.y-5*p1.y+4*p2.y-p3.y)*w2+(3*p1.y-p0.y-3*p2.y+p3.y)*w3);pos[u+2]=.5*(2*p1.z+(p2.z-p0.z)*w+(2*p0.z-5*p1.z+4*p2.z-p3.z)*w2+(3*p1.z-p0.z-3*p2.z+p3.z)*w3)}
  /* what lies between the chains has to stay outside of him as well. Its neighbours give way a little too, so that he shows through the cloth as a round shape */
- if(solid){const g=1.6;for(let i=1;i<N;i++)for(let j=0;j<M;j++){const k=i*M+j;PUSH[k]=deep(pos[k*3],pos[k*3+1],pos[k*3+2],g)}
+ if(solid){const g=1.4;for(let i=1;i<N;i++)for(let j=0;j<M;j++){const k=i*M+j,x=pos[k*3]-P.x,z=pos[k*3+2]-P.z;PUSH[k]=deep((x*ca-z*sa)/HS,(pos[k*3+1]-P.y)/HS,(x*sa+z*ca)/HS,g)}
   for(let z=0;z<3;z++)for(let i=1;i<N;i++)for(let j=0;j<M;j++){const k=i*M+j,l=PUSH[k-(j>0?1:0)],r=PUSH[k+(j<M-1?1:0)],u=PUSH[k-M],d=PUSH[k+(i<N-1?M:0)];PUSH[k]=max(PUSH[k],(l+r)*.48,(u+d)*.42)}
-  for(let k=M;k<NV;k++)if(PUSH[k]>0){pos[k*3]+=back.x*PUSH[k]*HS;pos[k*3+1]+=back.y*PUSH[k]*HS;pos[k*3+2]+=back.z*PUSH[k]*HS}}
+  /* coming out of the wings it takes its shape softly */const in_=ss(0,.6,home);for(let k=M;k<NV;k++)if((PUSH[k]*=in_)>0){pos[k*3]+=back.x*PUSH[k]*HS;pos[k*3+1]+=back.y*PUSH[k]*HS;pos[k*3+2]+=back.z*PUSH[k]*HS}}
  /* normals from the smooth cloth, then the folds on top of it. Where the cloth is pushed together they are deeper */
  const at=(i,j,v)=>v.fromArray(pos,(max(0,min(N-1,i))*M+max(0,min(M-1,j)))*3),L=lay.f??=new Float32Array(NV*8);
  for(let i=0;i<N;i++){const v=i/(N-1),full=WIDE[i]*HS*(K-1)/(M-1);for(let j=0;j<M;j++){at(i,j+1,t).sub(at(i,j-1,n));at(i+1,j,d).sub(at(i-1,j,n));n.crossVectors(d,t).normalize();if(!(n.lengthSq()>.5))n.set(0,0,1);const u=j/(M-1),w=u*PI*2*5+sin(v*2+u*3)*.35,loose=max(0,1-t.length()/2/full),am=(.005+.022*v)*(.75+1.5*loose)*(1-.3*B)*(1-.55*open)*min(1,min(u,1-u)*14),k=(i*M+j)*8;L[k]=n.x;L[k+1]=n.y;L[k+2]=n.z;L[k+3]=sin(w)*am;L[k+4]=cos(w)*am*PI*10;L[k+5]=t.x/2;L[k+6]=t.y/2;L[k+7]=t.z/2}}

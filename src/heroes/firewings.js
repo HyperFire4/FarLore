@@ -22,7 +22,7 @@ export const pitch=()=>{const p=mix(mix(.98,1.34,W.fast),.10,W.flare);return mix
 export const neck=g=>g*mix(mix(mix(.42,.55,W.fast),.08,W.flare),.20,W.dive)*(1-W.aim);
 /* where each part of an arm points, as his chest sees it: x out, y up, z to the front */
 const SLOW=[[.66,-.72,.20],[.52,-.80,.32],[.50,-.82,.26]],FAST=[[.46,-.88,.10],[.34,-.92,.18],[.28,-.95,.12]],DIVE=[[.20,-.96,-.18],[.10,-.99,-.06],[.08,-.99,-.05]],STOP=[[.72,-.42,.55],[.58,-.30,.75],[.55,.30,.78]];
-export const arm=(s,k,o)=>{const w=sin(ST.time*2.3+s*2)*.03*(1-W.fast);if(ST.FPV){/* through his own eyes: his hands low at both sides */const p=pitch(),y=[-.52,-.10,-.02][k]+w,z=[.60,.92,.95][k],x=[.55,.16,.06][k];return o.set(x*(s?-1:1),y*cos(p)+z*sin(p),z*cos(p)-y*sin(p)).normalize()}
+export const arm=(s,k,o)=>{const w=sin(ST.time*2.3+s*2)*.03*(1-W.fast);if(ST.FPV){/* through his own eyes: arms spread along the wings and a little behind him, so that only the tips of the wings are in the picture */const p=pitch(),y=[-.30,-.42,-.50][k]+w,z=[-.30,-.34,-.30][k];return o.set(s?-.85:.85,y*cos(p)+z*sin(p),z*cos(p)-y*sin(p)).normalize()}
  o.set(...[0,1,2].map(i=>mix(mix(mix(SLOW[k][i],FAST[k][i],W.fast),STOP[k][i],W.flare),DIVE[k][i],W.dive)));/* the outer arm of a bend reaches out */o.x+=max(0,ST.turnV*(s?-1:1))*.35*(1-W.dive);o.y+=w;o.x*=s?-1:1;return o.normalize()};
 
 /* the legs: together and stretched, one knee a little bent when he is slow */

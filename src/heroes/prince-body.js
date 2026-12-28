@@ -8,7 +8,7 @@ import {flat} from '../world/kit.js';
 import {TOOLS,skin,buf,mkBuf,inkH,bi,BP} from '../world/hero.js';
 
 const {add,into,xf,gridG,out,tubeR,sheet,cord,ribbon,nr2,cr,lin,rig,wT,wA,wL,wF,wH,lock}=TOOLS,TAU=PI*2;
-const RED='#ab2024',RED2='#8a1a20',RED3='#5e1118',GOLD='#e2a53a',GOLD2='#94601c',PALE='#f7d27a',SKN='#ffd3b6',BRN='#6b4228',BRN2='#482a18',BRN3='#875636',TROU='#312e30',TROU2='#201e21',SOLE='#24160f',G=10;
+const RED='#ab2024',RED2='#8a1a20',RED3='#5e1118',GOLD='#e2a53a',GOLD2='#94601c',PALE='#f7d27a',SKN='#ffd3b6',NAIL='#ffe6d6',BRN='#6b4228',BRN2='#482a18',BRN3='#875636',TROU='#312e30',TROU2='#201e21',SOLE='#24160f',G=10;
 /* his bare right arm: how far out, half height, half depth, how high */
 const BARE=[[19,6.8,6.9,144.1],[25,6.7,7,144],[30,6.9,7.3,143.8],[35,6.6,6.9,143.8],[40,5.8,6.1,144],[44,5.6,5.8,144.1],[49,5.8,5.9,144.1],[54,5.2,5.2,144.1],[62,4.1,4.2,144.1],[70,3.4,4,144.1]];
 const box=(w,h,d,x,y,z,r=[0,0,0])=>xf(new T.BoxGeometry(w,h,d),x,y,z,[1,1,1],r);
@@ -30,6 +30,24 @@ const sun=(o,r,rays,w,tilt=0)=>{const P=(g,c,k)=>{add([[g.rotateX(tilt).translat
  for(let i=0;i<rays;i++){const a=i/rays*TAU,l=r*(i%2?.42:.7);P(new T.ConeGeometry(r*.17,l,4).translate(0,r+l*.42,0).rotateZ(a),GOLD,G)}};
 
 
+/* a hand: the palm with its knuckles and the ball of the thumb, and five fingers that are one skin over three bones each, thicker at the joints, with nails */
+const hand=S=>{const s=S==='Left'?1:-1,W=wA(S),N=16,F=[['Index',-4.8,.34],['Middle',-7.1,.42],['Ring',-9,.34],['Pinky',-10.9,.26]],pose=(a,y,z)=>[a*s,y,z];
+ /* x, half thickness, half width, how high, how far back */
+ const palm=cr([[67,3.1,3.3,144.1,-7.1],[70,2.55,3.35,144.1,-7.1],[72.6,2.35,4,144,-7.2],[75.6,2.25,4.55,143.9,-7.4],[78.6,2.05,4.6,143.8,-7.6],[80.4,1.6,4.4,143.7,-7.7],[81.4,.95,4.05,143.6,-7.8]],3);
+ const ring=([x,ry,rz,yc,zc])=>Array.from({length:N},(_,j)=>{const a=j/N*TAU,c=cos(a),q=sin(a),p=v=>Math.sign(v)*abs(v)**.78,z=zc+p(q)*rz;let y=yc+p(c)*ry;
+  if(c>.2)for(const[,k,h]of F)y+=h*Math.exp(-(((x-80.3)/1.5)**2)-(((z-k)/.75)**2))*1.25;
+  if(c<-.2){y-=1.0*Math.exp(-(((x-74.4)/2.6)**2)-(((z+4.8)/1.9)**2))+.55*Math.exp(-(((x-74)/3)**2)-(((z+10.4)/1.6)**2))}return pose(x,y,z)});
+ const cap=(r,x)=>{const m=[0,0,0];for(const p of r)for(let e=0;e<3;e++)m[e]+=p[e]/r.length;m[0]=x*s;return r.map(p=>p.map((v,e)=>mix(m[e],v,.02)))},P=palm.map(ring);add([[out(gridG([cap(P[0],67),...P,cap(P.at(-1),81.7)],1)),SKN]],W);
+ for(const f of['Thumb','Index','Middle','Ring','Pinky']){const B=[1,2,3,4].map(k=>BP[bi(S+'Hand'+f+k)]),th=f==='Thumb',n=k=>S+'Hand'+(k?f+k:''),r0={Thumb:1.3,Index:1.2,Middle:1.25,Ring:1.18,Pinky:1.02}[f];
+  const d=B[3].clone().sub(B[0]).normalize(),L=B.map(b=>b.clone().sub(B[0]).dot(d)),side=th?V(-.35*s,.30,1).addScaledVector(d,-V(-.35*s,.30,1).dot(d)).normalize():V(0,0,1),top=side.clone().cross(d).multiplyScalar(s>0?1:-1).normalize();if(top.y<0)top.negate();
+  const at=l=>{let k=l<=L[1]?0:l<=L[2]?1:2;return B[k].clone().lerp(B[k+1],(l-L[k])/(L[k+1]-L[k]))},J=.55;
+  /* along it, how thick, how wide, how much the joint stands out above */
+  const R=th?[[-1.6,1.5,1.5,0],[0,1.95,1.75,0],[1.6,1.85,1.65,0],[L[1]-J,1.36,1.34,.12],[L[1],1.34,1.38,.28],[L[1]+J,1.26,1.3,.12],[(L[1]+L[2])/2,1.12,1.18,0],[L[2]-J,1.14,1.24,.06],[L[2],1.15,1.28,.16],[L[2]+J,1.08,1.26,.04],[L[3]-.9,.98,1.2,0],[L[3]-.1,.8,1,-.06],[L[3]+.45,.42,.58,-.16]]
+   :[[-1.8,1.0,1.02,0],[-J,1.12,1.04,.12],[0,1.12,1.04,.22],[J,1.06,1.02,.12],[1.9,1,1,0],[L[1]-J,.98,1,.06],[L[1],1,1.05,.24],[L[1]+J,.94,.99,.06],[(L[1]+L[2])/2,.88,.93,0],[L[2]-J,.86,.93,.03],[L[2],.88,.96,.15],[L[2]+J,.82,.91,.03],[L[3]-.75,.74,.84,0],[L[3]-.05,.58,.68,-.05],[L[3]+.38,.28,.36,-.13]].map(r=>[r[0],r[1]*r0,r[2]*r0,r[3]]);
+  const row=([l,a,b,h],k=1)=>Array.from({length:10},(_,j)=>{const q=j/10*TAU,c=cos(q),o=at(l);return o.addScaledVector(top,(c*a+max(0,c)*h)*k+min(0,h)).addScaledVector(side,sin(q)*b*k).toArray()});
+  const w=(x,y,z)=>{const l=(x-B[0].x)*d.x+(y-B[0].y)*d.y+(z-B[0].z)*d.z;return lin(l,[[n(0),-1.2],[n(1),th?1.2:.6],[n(1),L[1]-.7],[n(2),L[1]+.7],[n(2),L[2]-.7],[n(3),L[2]+.7]])};
+  add([[out(gridG([row(R[0],.03),...R.map(r=>row(r)),row(R.at(-1),.03)],1)),SKN]],w);
+  /* the nail */{const u=th?1.05:.74*r0/1.1,g=new T.SphereGeometry(1,8,5).scale(u*1.25,.22,u),m=new T.Matrix4().makeBasis(d,top,d.clone().cross(top)).setPosition(at(L[3]-u*.75).addScaledVector(top,(th?.92:.66*r0)));g.applyMatrix4(m);add([[g,NAIL]],rig(n(3)))}}};
 const body=()=>{
 /* ---- tunic: dark red, tight at the waist, with seams that follow the muscles ---- */
 add([[tubeR('y',TORSO,30,3),RED]],wT);const hips=rig('Hips'),at=(u,y)=>on(u/15,y,.55);
@@ -53,16 +71,14 @@ for(const s of[-1,1]){const S=s>0?'LeftUpLeg':'RightUpLeg',nA=17,Y=[99.5,96.6,93
 /* ---- arms. His right one is bare from the elbow of the short sleeve, so that the fire in it shows; the left has a long sleeve ---- */
 for(const S of['Left','Right']){const s=S==='Left'?1:-1,W=wA(S),X=R=>R.map(r=>[r[0]*s,...r.slice(1)]),AR=(R,c,w=W,N=16,k=0)=>add([[tubeR('x',X(R),N,3),c,k]],w);
  if(s<0){AR(BARE,SKN);AR([[8,8.2,8,141.5,-5.5],[13,8.6,8.4,142.6,-6.3],[18,8.4,8.4],[23,8,8.3],[25.4,7.4,7.8]],RED);AR([[23.8,7.9,8.2],[24.1,8.4,8.7],[25.2,8.4,8.7],[25.5,7.2,7.5]],GOLD,W,16,G)}
- else{AR([[8,8.2,8,141.5,-5.5],[13,8.6,8.4,142.6,-6.3],[18,8.6,8.4],[26,8,8.3],[33,7.8,8.2,143.7],[39,7.2,7.5],[43,7,7.2],[47,7.3,7.3],[50,6.6,6.6]],RED);AR([[50,5.6,5.6],[62,4.2,4.2],[70,3.4,4]],SKN)}
+ else{AR([[8,8.2,8,141.5,-5.5],[13,8.6,8.4,142.6,-6.3],[18,8.6,8.4],[26,8,8.3],[33,7.8,8.2,143.7],[39,7.2,7.5],[43,7,7.2],[47,7.3,7.3],[50,6.6,6.6]],RED);AR([[50,5.2,5.2],[60,3.7,3.8],[66,2.9,3.3],[70,2.5,3.3]],SKN)}
  /* the arm that holds the bow has a slim bracer, the other one only a narrow band at the wrist, so that nothing hides the fire in his skin */
  const top=(x,a,q)=>[x*s,144.1+cos(a)*q,-7.1+sin(a)*q];
  if(s<0){AR([[62.6,4.1,4.2],[62.8,4.7,4.8],[66.4,4.4,4.7],[66.6,3.8,4.1]],BRN2);AR([[63.4,4.5,4.6],[63.5,5.1,5.2],[65.7,4.9,5.1],[65.8,4.2,4.4]],GOLD,W,16,G);gem(top(64.6,0,4.9),[0,1,0],.8,1,W)}
- else{const xs=[51.5,53,56,59.5,63,65.4,66.8],r=[6.5,6.2,5.85,5.45,5.1,5,5.25];AR([[50.6,5.6,5.7],[51.2,6,6.1],[57,5.3,5.4],[64,4.4,4.5],[67.2,4.5,4.7],[67.8,3.8,4.1]],BRN);for(const x of[55,61])AR([[x-.8,4.8,4.9],[x-.6,6-(x-55)*.09,6.1-(x-55)*.09],[x+.6,6-(x-55)*.09,6.1-(x-55)*.09],[x+.8,4.8,4.9]],BRN2);
+ else{const xs=[51.5,53,56,59.5,63,65.4,66.8],r=[6.2,5.85,5.35,4.85,4.4,4.2,4.4];AR([[50.6,5.3,5.3],[51.2,5.6,5.6],[57,4.7,4.75],[64,3.65,3.75],[67.2,3.55,3.75],[67.8,2.7,3.3]],BRN);for(const[x,q]of[[55,5.3],[61.4,4.32]])AR([[x-.8,q-.8,q-.8],[x-.6,q+.06,q+.1],[x+.6,q-.12,q-.08],[x+.8,q-.9,q-.9]],BRN2);
  const P=xs.map((x,i)=>Array.from({length:15},(_,j)=>{const u=j/7-1;return top(x+(i===0?2.4*abs(u)**1.5-1.2*(1-abs(u)):i===6?-1.2*u*u:0),u*1.45,r[i])}));sheet([...P].reverse(),.5,GOLD,GOLD2,W,G);cord(P[0],.38,PALE,W,G,6);cord(P[6],.38,PALE,W,G,6);for(const j of[0,14])cord(P.map(q=>q[j]),.3,PALE,W,G,5);
-  const R=x=>mix(6.4,5.05,(x-51.5)/13),br=(u,x)=>top(x,u/5.4,R(x)+.1);gem(top(54.6,0,6),[0,1,0],1.1,1.4,W);for(const q of[-1,1]){const f=(p,t)=>stroke(p.map(([x,u])=>br(q*u,x)),t,W,GOLD2);f([[57,.2],[59.4,1.9],[61.8,2.4],[63.2,1.5],[62.4,.6]],.3);f([[54,2.6],[56.6,3.6],[59.4,4.2],[60.6,3.4]],.28)}}
- /* hands */
- AR([[68.4,3.6,4.2],[71,3.3,4.6],[75,3,5.4,144,-7.3],[80,2.6,5.3,143.8,-7.4],[82,2.1,4.8,143.7,-7.5]],SKN);
- for(const[f,r]of[['Thumb',1.45],['Index',1.16],['Middle',1.21],['Ring',1.16],['Pinky',1.02]])for(let k=1;k<4;k++){const a=BP[bi(S+'Hand'+f+k)],b=BP[bi(S+'Hand'+f+(k+1))],m=a.clone().add(b).multiplyScalar(.5),l=a.distanceTo(b),R=r*(1-(k-1)*.1)*(f==='Thumb'&&k===1?1.35:1);add([[new T.CapsuleGeometry(R,l*.95,4,8).applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())).translate(m.x,m.y,m.z),SKN]],rig(S+'Hand'+f+k))}
+  const R=x=>{let i=0;while(i<5&&xs[i+1]<x)i++;return mix(r[i],r[i+1],(x-xs[i])/(xs[i+1]-xs[i]))},br=(u,x)=>top(x,u/5.4,R(x)+.08);gem(top(54.6,0,5.75),[0,1,0],1.1,1.4,W);for(const q of[-1,1]){const f=(p,t)=>stroke(p.map(([x,u])=>br(q*u,x)),t,W,GOLD2);f([[57,.2],[59.4,1.9],[61.8,2.4],[63.2,1.5],[62.4,.6]],.3);f([[54,2.6],[56.6,3.6],[59.4,4.2],[60.6,3.4]],.28)}}
+ hand(S);
  /* ---- shoulder armour: a small dome, close to the shoulder. On his left, where he turns towards the enemy, there is one more plate below it ---- */
  const cap=(xs,rs,am,w,yo,rim,dip=1.5)=>{const N=19,P=xs.map((x,i)=>Array.from({length:N},(_,j)=>{const u=j/(N-1)*2-1,a=u*am;return[x*s+(i===xs.length-1?s*dip*(1-u*u):0),143.2+yo+cos(a)*rs[i],-7+sin(a)*rs[i]*1.04]}));sheet(s>0?[...P].reverse():P,.7,GOLD,GOLD2,w,G);cord(P[xs.length-1],rim,PALE,w,G,6);for(const j of[0,N-1])cord(P.map(r=>r[j]),rim*.85,PALE,w,G,5);return P};
  const w1=rig([S+'Shoulder',.55],[S+'Arm',.45]),w2=rig(S+'Arm'),z=s>0?1:.94,DX=s>0?[10.4,12.6,15.6,18.8,21.6,23.4]:[11.4,13.2,15.6,18,20,21.2],DR=[8.3,9.9,10.7,10.8,10.4,10].map(r=>r*z);
@@ -99,7 +115,7 @@ const marks=()=>{const C='#ffdca0',EDGE='#6e1f0a',HALO='#0000ff';for(const S of[
   f([[27,-1.2],[30.5,-.55],[34.5,-.2],[39,-.12],[43.5,.2],[48,.85],[53,1.3],[58,1.75],[61.8,2.3]],.95,1);
   f([[31,-.5],[33.4,-.95],[36.6,-1.0],[39.4,-.7],[41.8,-.95]],1);f([[34,-.15],[36,.5],[39,.85],[41.8,.75],[43.8,1.05]],1.05);f([[39.6,-.1],[42.4,-.62],[45.6,-.62],[48.4,-.25],[50.8,-.4]],.95);f([[45.4,.4],[48.6,.12],[51.6,.35],[54,.2],[56.4,.5]],.8);f([[49,.95],[50.6,1.65],[53.4,2],[56.2,1.85],[58.4,2.1]],.78);f([[54.4,1.4],[57,1.0],[59.4,1.2],[61.6,1.05]],.62);
   f([[27.2,.2],[29.4,.75],[32.2,.82],[34.4,1.25],[36.8,1.3]],.9);f([[27,-.55],[29,-.2],[31.4,.1],[33,.55]],.6)}}
- /* over the backs of the hands and up the fingers */const hw=rig(S+'Hand'),h=(p,t)=>cord(p.map(([x,y,z])=>[x*s,y,z]),t,C,hw,0,5,t*.4);h([[68.8,147.7,-7],[72,147.3,-6.2],[75,147,-7.6],[78,146.8,-7],[81,146.2,-7.2]],.32);h([[72,147.3,-6.2],[75,146.9,-4.4],[79.4,146,-3.8]],.28);h([[73.4,147.2,-7],[76,146.8,-9.4],[80,146,-10]],.28)}
+ /* over the backs of the hands and up the fingers */const hw=rig(S+'Hand'),h=(p,t)=>cord(p.map(([x,y,z])=>[x*s,y,z]),t,C,hw,0,5,t*.4);h([[68.8,146.7,-7],[72,146.4,-6.4],[75,146.2,-7.6],[77.6,146,-7],[79.4,146,-7.6]],.26);h([[72,146.4,-6.4],[75,146.1,-4.9],[78.6,145.8,-4.4]],.22);h([[73.4,146.35,-7],[75.6,146.1,-9],[78.4,145.8,-9.6]],.22)}
  for(const f of GEMS)f();GEMS=[]};
 
 const HAIR=['#1d1717','#2a2020','#130f10','#3d2c28'],FIRE=['#e2601a','#f08a2a'];
