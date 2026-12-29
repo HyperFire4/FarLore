@@ -8,11 +8,12 @@ import {keep} from '../world/region.js';
 
 const NOISE=`float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}`;
-const QUADS=1500,pos=new Float32Array(QUADS*12),col=new Float32Array(QUADS*16),uvk=new Float32Array(QUADS*16),g=new T.BufferGeometry();
+const QUADS=3200,pos=new Float32Array(QUADS*12),col=new Float32Array(QUADS*16),uvk=new Float32Array(QUADS*16),g=new T.BufferGeometry();
 {const ix=[];for(let i=0;i<QUADS;i++){const a=i*4;ix.push(a,a+1,a+2,a+2,a+1,a+3)}g.setIndex(ix)}
 const at=(n,a,s)=>{const b=new T.BufferAttribute(a,s).setUsage(T.DynamicDrawUsage);g.setAttribute(n,b);return b},pa=at('position',pos,3),ca=at('color',col,4),ua=at('uvk',uvk,4);
 /* uvk: place on the piece, which kind it is, and a number that differs from piece to piece.
-   kinds: 0 stroke of a wet brush, 1 feather, 2 soft glow, 3 plain line with thin ends, 4 moon, 5 spark of a hit, 6 blot, 7 burning eye */
+   kinds: 0 stroke of a wet brush, 1 feather, 2 soft glow, 3 plain line with thin ends, 4 moon, 5 spark of a hit, 6 blot, 7 burning eye,
+   8 sheet of cutting wind, 9 razor-thin cut: white, then its colour, then ink, 10 gash in the ground, 11 beam of light */
 const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:`attribute vec4 color;attribute vec4 uvk;varying vec4 c;varying vec4 q;void main(){c=color;q=uvk;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
 fragmentShader:`varying vec4 c;varying vec4 q;${NOISE}
 void main(){vec2 u=q.xy;float a=c.a,k=q.z;vec3 o=c.rgb;
@@ -28,6 +29,11 @@ void main(){vec2 u=q.xy;float a=c.a,k=q.z;vec3 o=c.rgb;
  else if(k<3.5){a*=(1.-smoothstep(.55,1.,abs(u.y)))*smoothstep(0.,.12,u.x)*smoothstep(1.,.75,u.x);}
  else if(k<4.5){float r=length(u),d=1.-smoothstep(.555,.565,r),m=n2(u*5.+3.)*.6+n2(u*13.)*.4;o=mix(vec3(.30,.42,.85),mix(vec3(.96,.97,.90),vec3(.70,.76,.86),smoothstep(.46,.64,m)),d);a*=max(d,pow(max(0.,1.-r),2.)*.75);}
  else if(k<5.5){float r=length(u),t=atan(u.y,u.x),s=abs(fract(t*1.4324+q.w)-.5)*2.,l=mix(.30,.98,pow(s,2.2)*(.6+.4*h1(vec2(floor(t*1.4324+q.w),q.w))));float i=1.-smoothstep(l-.05,l,r),w=1.-smoothstep(l*.70-.04,l*.70,r);o=mix(vec3(.03,.03,.06),o,w);a*=i;}
+ else if(k>7.5){
+  if(k<8.5){/* u.x: 0 new, 1 gone. u.y: 1 at the edge that cuts */float st=n2(vec2(u.y*16.+q.w*7.,u.x*2.+q.w)),e=smoothstep(.80,.90,u.y),i=smoothstep(.955,.975,u.y),b=pow(u.y,2.4)*(.22+.78*smoothstep(.42,.62,st));o=mix(mix(o,vec3(1.),smoothstep(.55,.9,st)*.7),vec3(1.),e);o=mix(o,vec3(.03,.05,.10),i);a*=max(b*.85,e)*(1.-u.x)*(1.-smoothstep(.985,1.,u.y));}
+  else if(k<9.5){/* u.x: along it, 0 to 1. u.y: across, -1 to 1 */float w=pow(max(0.,sin(3.1416*u.x)),.6),d=abs(u.y)/max(w,.001);o=mix(mix(vec3(1.),o,smoothstep(.36,.48,d)),vec3(.02,.03,.07),smoothstep(.62,.70,d));a*=1.-smoothstep(.90,1.,d);}
+  else if(k<10.5){float j=(n2(vec2(u.x*3.1,q.w))-.5)*.5,d=abs(u.y)*1.25+j*.6;o=mix(vec3(.015,.018,.035),o,smoothstep(.62,.70,d));a*=1.-smoothstep(.84,.96,d);}
+  else{float x=1.-abs(u.x);a*=x*x*(.55+.45*n2(vec2(u.x*5.+q.w,q.w)))*smoothstep(1.,.4,abs(u.y));}}
  else if(k>6.5){/* a narrow eye that burns */float x=u.x,h=(1.-x*x)*.62,y=u.y-.12*x*x,i=1.-smoothstep(h-.16,h,abs(y));o=mix(o,vec3(1.),smoothstep(.62,.1,abs(y)/max(h,.01))*.92);a*=i;}
  else{float r=length(u),t=atan(u.y,u.x),l=.55+.40*n2(vec2(t*2.2+q.w*5.,q.w*11.));a*=1.-smoothstep(l-.06,l,r);}
  if(a<.004)discard;gl_FragColor=vec4(o,a);
@@ -49,14 +55,21 @@ const stretch=(a0,b0,a1,b1,t0,t1,c,al0,al1,k,s)=>{if(n>=QUADS)return;const i=n++
 /* a line from a to b that faces the eye */
 const line=(a,b,wd,c,al)=>{if(n>=QUADS)return;e.copy(b).sub(a).cross(v.copy(cam.position).sub(a)).normalize().multiplyScalar(wd);const i=n++*4;corner(i,a.x-e.x,a.y-e.y,a.z-e.z,c,al,0,-1,3,0);corner(i+1,a.x+e.x,a.y+e.y,a.z+e.z,c,al,0,1,3,0);corner(i+2,b.x-e.x,b.y-e.y,b.z-e.z,c,al,1,-1,3,0);corner(i+3,b.x+e.x,b.y+e.y,b.z+e.z,c,al,1,1,3,0)};
 
+/* a band through the first num points of P that faces the eye, wd(u) wide. n: which way is across, for a band that lies on the ground */
+const s0=V(0,0,0),s1=V(0,0,0),s2=V(0,0,0),s3=V(0,0,0);
+const strand=(P,num,wd,c,al,k=9,s=0,across=null,u0=0,u1=1)=>{for(let i=0;i<num;i++){const a=P[max(0,i-1)],b=P[min(num-1,i+1)],u=mix(u0,u1,i/(num-1)),w=typeof wd==='function'?wd(i/(num-1)):wd;if(across)e.copy(across);else e.copy(b).sub(a).cross(v.copy(cam.position).sub(P[i])).normalize();s2.copy(P[i]).addScaledVector(e,-w);s3.copy(P[i]).addScaledVector(e,w);
+  if(i&&n<QUADS){const q=n++*4,U=mix(u0,u1,(i-1)/(num-1));corner(q,s0.x,s0.y,s0.z,c,al,U,-1,k,s);corner(q+1,s1.x,s1.y,s1.z,c,al,U,1,k,s);corner(q+2,s2.x,s2.y,s2.z,c,al,u,-1,k,s);corner(q+3,s3.x,s3.y,s3.z,c,al,u,1,k,s)}s0.copy(s2);s1.copy(s3)}};
+/* more to be laid out by whoever fights, every frame */
+export const MORE=[];export {piece,faceEye,stretch,line,strand};
+
 /* ---- the strokes behind his blades. on: how strongly this blade draws right now, life: how long the ink stays ---- */
-const TN=40;export const TRAIL=[0,1].map(i=>({on:0,life:.26,seed:i*3.7,l:Array.from({length:TN},()=>({a:V(0,0,0),b:V(0,0,0),t:9,s:0}))}));
+const TN=40;export const TRAIL=[0,1].map(i=>({on:0,life:.26,c:INK,k:0,seed:i*3.7,l:Array.from({length:TN},()=>({a:V(0,0,0),b:V(0,0,0),t:9,s:0}))}));
 /* a new place of blade i: root and tip in the world */
 export const draw=(i,a,b)=>{const t=TRAIL[i];if(!t.on&&t.l[0].s===0)return;const o=t.l.pop();o.a.copy(a);o.b.copy(b);o.t=0;o.s=t.on;t.l.unshift(o)};
 const cr=(p0,p1,p2,p3,k,o)=>{const k2=k*k,k3=k2*k,a=(-k3+2*k2-k)/2,b=(3*k3-5*k2+2)/2,c=(-3*k3+4*k2+k)/2,d=(k3-k2)/2;return o.set(p0.x*a+p1.x*b+p2.x*c+p3.x*d,p0.y*a+p1.y*b+p2.y*c+p3.y*d,p0.z*a+p1.z*b+p2.z*c+p3.z*d)};
 const A0=V(0,0,0),B0=V(0,0,0),A1=V(0,0,0),B1=V(0,0,0),SUB=5;
 const trails=dt=>{for(const t of TRAIL){for(const o of t.l)o.t+=dt;for(let i=0;i<TN-1;i++){const p=t.l[i],q=t.l[i+1];if(p.s<=0&&q.s<=0||p.t>t.life||q.t-p.t>.2)continue;const o=t.l[max(0,i-1)],r=t.l[min(TN-1,i+2)],P=o.s||!i?o:p,Q=r.s?r:q;
-  for(let j=0;j<=SUB;j++){const k=j/SUB,m=min(1,mix(p.t,q.t,k)/t.life);cr(P.a,p.a,q.a,Q.a,k,A1);cr(P.b,p.b,q.b,Q.b,k,B1);A1.lerp(B1,.15+.5*m);if(j)stretch(A0,B0,A1,B1,T0,m,INK,S0,mix(p.s,q.s,k)*.96,0,t.seed);A0.copy(A1);B0.copy(B1);T0=m;S0=mix(p.s,q.s,k)*.96}}}};let T0=0,S0=0;
+  for(let j=0;j<=SUB;j++){const k=j/SUB,m=min(1,mix(p.t,q.t,k)/t.life);cr(P.a,p.a,q.a,Q.a,k,A1);cr(P.b,p.b,q.b,Q.b,k,B1);A1.lerp(B1,.15+.5*m);if(j)stretch(A0,B0,A1,B1,T0,m,t.c,S0,mix(p.s,q.s,k)*.96,t.k,t.seed);A0.copy(A1);B0.copy(B1);T0=m;S0=mix(p.s,q.s,k)*.96}}}};let T0=0,S0=0;
 
 /* ---- great strokes in the air that need no blade: part of a circle round o, from angle a0 to a1 in the plane of u and w ---- */
 const ARCS=[];export const arc=o=>{ARCS.push({t:0,d:.4,wid:.5,c:INK,seed:Math.random()*9,k:0,...o});if(ARCS.length>26)ARCS.shift()};
@@ -106,7 +119,7 @@ const dark=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float
 
 export const inkParts=[mesh,dark];
 export const clearInk=()=>{for(const b of BIT)b.t=b.d;for(const t of TRAIL){t.on=0;for(const o of t.l)o.s=0}ARCS.length=0;GLOW.k=GLOW.mk=0;Object.assign(DARK,{k:0,f:0,cut:0,line:0,s:0});mesh.visible=dark.visible=false};
-export const moveInk=dt=>{n=0;cam.updateMatrixWorld();glow();trails(dt);arcs(dt);if(alive)bits(dt);mesh.visible=n>0;if(n){g.setDrawRange(0,n*6);for(const[a,s]of[[pa,12],[ca,16],[ua,16]]){a.clearUpdateRanges();a.addUpdateRange(0,n*s);a.needsUpdate=true}}
+export const moveInk=dt=>{n=0;cam.updateMatrixWorld();glow();trails(dt);arcs(dt);if(alive)bits(dt);for(const f of MORE)f(dt);mesh.visible=n>0;if(n){g.setDrawRange(0,n*6);for(const[a,s]of[[pa,12],[ca,16],[ua,16]]){a.clearUpdateRanges();a.addUpdateRange(0,n*s);a.needsUpdate=true}}
   dark.visible=DARK.k>.003||DARK.line>.003;if(dark.visible){const u=dm.uniforms;u.k.value=DARK.k;u.s.value=DARK.s;u.f.value=DARK.f;u.cut.value=DARK.cut;u.line.value=DARK.line;u.ang.value=DARK.ang;u.asp.value=cam.aspect;u.t.value+=dt}};
 /* the shaders are made ready beforehand, so that the first stroke does not make the picture stutter */
 export const warm=(...more)=>{const l=[mesh,dark,...more],was=l.map(m=>m.visible);for(const m of l)m.visible=true;const s=new T.Scene();s.fog=SCENE.fog;const back=l.map(m=>m.parent);s.add(...l);try{R.compile(s,cam)}catch(e){}l.forEach((m,i)=>{m.visible=was[i];back[i]?back[i].add(m):m.removeFromParent()})};

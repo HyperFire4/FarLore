@@ -1,6 +1,11 @@
 /* The buttons for what a hero can do in a fight. The game page and the phone use the same ones: a drawn sign, a name,
    a shade that runs out while a special is resting, and for the great one a glow that fills up */
 const SIGN={
+  cutter:'<path d="M3 20C4 11 11 4 21 3c-7 3-12 8-14 15l-4 2Z"/><path d="M12 21c1-5 4-9 9-11-4 4-6 7-7 11Z"/>',
+  cuts:'<path d="M2 8 21 3 4 10.500ZM3 21 14 2 6.500 21ZM22 19 4 13l18 3.500ZM20 22 12 4l10 16Z"/><path d="M1.500 17 22 9 4 19Z"/>',
+  splitter:'<path d="M12 1c4 4 5 9 3.500 15h-7C7 10 8 5 12 1Z"/><path d="M1 18h7l2 5H3ZM23 18h-7l-2 5h7ZM11.200 18h1.600L12 23Z"/>',
+  draw:'<path d="M2 20 14 8l2 2L4 22Z"/><path d="m13 5 6 6-1.500 1.500-6-6ZM17 7l4-4 1.500 1.500-4 4Z"/><path d="M2 5h7v1.600H2ZM4 9h4v1.600H4ZM14 18h8v1.600h-8Z"/>',
+  shrine:'<path d="M1 7c3 0 5-1 7-3l4-3 4 3c2 2 4 3 7 3l-1 3H2Z"/><path d="M5 11h3v8H5ZM16 11h3v8h-3ZM10.500 11h3v8h-3ZM2 20h20v3H2Z"/>',
   blades:'<path d="M4 3c7 2 13 8 16 17-9-2-15-8-16-17Z"/><path d="M20 3c-3 1-5 2-7 4l3 3c2-2 3-4 4-7ZM4 20c1-3 2-5 4-7l3 3c-2 2-4 3-7 4Z"/>',
   chain:'<path d="M12 10v5a4 4 0 1 1-8 0l-2 2v-5h5l-2 2a1.6 1.6 0 0 0 4 1v-5Z"/><path d="M9 7a3.5 3.5 0 0 1 6-2l5-3 2 3-5 3a3.5 3.5 0 0 1-8-1Zm3.6-1.2a1.2 1.2 0 1 0 .1 0Z"/>',
   step:'<path d="M15 2.5a3 3 0 1 1-.1 0ZM11 9h7l2 6h-2l-1 7h-2l-.5-6L13 22h-2l1-8Z"/><path opacity=".5" d="M7 4.5a2.6 2.6 0 1 1-.1 0ZM4 10h5l-1 5 1 7H7l-1-5-1 5H3l1-7H2Z"/>',

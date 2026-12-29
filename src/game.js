@@ -18,7 +18,7 @@ import {GROVE} from './world/wild.js';
 import {FLAME,GIANTS,WATER,NORTH,REGIONS} from './places.js';
 import {startShots,stopShots,daybreak} from './shots.js';
 import {pollGamepad} from './input.js';
-import {setHero,heroNow,HEROES} from './heroes/index.js';
+import {setHero,heroNow,HEROES,arm} from './heroes/index.js';export {arm};
 
 /* every place in the menu, in all regions */
 export const SPOT=[...TOWN,...FLAME,...GIANTS,...WATER,...NORTH];

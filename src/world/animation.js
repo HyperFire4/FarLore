@@ -87,6 +87,8 @@ const blend=dt=>{const S=AS,y=1.386/S.hl,h=max(dt,1e-3);hT.set(...hp);
  v1.copy(hO);hO.copy(hT).add(hOff);if(dt>1e-4)hVo.copy(hO).sub(v1).divideScalar(h);hP.copy(hT);LP[HI].copy(hO)};
 
 /* ---- what he is doing ---- */
+/* how the Sky Blade leans */
+const SQ=new T.Quaternion();
 const AS={st:'move',f:0,ph:0,it:0,v:0,pv:0,acc:0,gl:0,sm:0,sp:0,tp:0,m:0,jolt:0,hl:.1,gp:0,ap:0,bt:2,lean:0,la:0,look:0,ik:1,dip:0,dv:0,gz:0,dash:0,low:0,chg:0,sw:0,wall:0,wh:95,fy:[0,0],tilt:[0,0],tilt2:0,wing:0,loose:0,gather:0,pel:0,str:1,dir:0,hand:0,mw:0,rw:0,qw:0,mwv:0,rwv:0,qwv:0,act:null,dn:0,rest:0,next:8,last:'',lk:[{x:0,z:0,ox:0,oz:0},{x:0,z:0,ox:0,oz:0}],j0:9,z0:0,run0:0};
 const go=(st,f=0,hl=.1,o)=>{Object.assign(AS,{st,f,hl,jolt:1},o)};
 /* another character takes his place */
@@ -126,7 +128,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  else if(c.move>.05&&c.move<2.4&&sp<.5&&S.mvd<.12&&!c.back&&!c.side)go('start',0,.1,{z0:0,m:0});
  else if(S.rest>S.next){const h=HAB.filter(n=>CLIP[n]&&n!==S.last);S.rest=0;S.next=rr(9,17);if(h.length&&!calm){const n=h[floor(rr(0,h.length-.001))];S.last=n;go(n,0,.3)}}
  /* the target pose */
- acc.fill(0);hp[0]=hp[1]=hp[2]=0;f=S.f;let stride=1,leg=1;const st=S.st,C=CLIP[own(st)+(S.m?'M':'')]||CLIP[own(st)]||CLIP.fall;S.mvd=ss(.05,.8,v);{const T3=[['mw',S.mvd],['rw',ss(1.9,3.3,v)],['qw',ss(4.8,8.4,v)]];if(st!=='move'||S.jolt===1)for(const[k,t]of T3){S[k]=t;S[k+'v']=0}else for(const[k,t]of T3){const y=17,a=S[k]-t,b=S[k+'v']+a*y,x=Math.exp(-y*dt);S[k]=t+(a+b*dt)*x;S[k+'v']=(S[k+'v']-b*y*dt)*x}}const mv=max(0,min(1,S.mw)),rn=max(0,min(1,S.rw)),qn=max(0,min(1,S.qw));
+ acc.fill(0);hp[0]=hp[1]=hp[2]=0;f=S.f;let stride=1,leg=1;const st=S.st,C=st==='hang'&&!WHO.kit?.wings?CLIP.surf:CLIP[own(st)+(S.m?'M':'')]||CLIP[own(st)]||CLIP.fall;S.mvd=ss(.05,.8,v);{const T3=[['mw',S.mvd],['rw',ss(1.9,3.3,v)],['qw',ss(4.8,8.4,v)]];if(st!=='move'||S.jolt===1)for(const[k,t]of T3){S[k]=t;S[k+'v']=0}else for(const[k,t]of T3){const y=17,a=S[k]-t,b=S[k+'v']+a*y,x=Math.exp(-y*dt);S[k]=t+(a+b*dt)*x;S[k+'v']=(S[k+'v']-b*y*dt)*x}}const mv=max(0,min(1,S.mw)),rn=max(0,min(1,S.rw)),qn=max(0,min(1,S.qw));
  if(act){S.f=act.f;sample(C,S.f,1,act.loop);hp[0]-=act.x||0;hp[2]-=act.z||0;hp[1]-=act.y||0;leg=act.leg??1}
  else if(st==='move'){/* one step length for the mix of walk, run and sprint, then as many steps as the speed needs */
   const W=CLIP.walk,Q=CLIP.run,Z=CLIP[own('sprint')],I=CLIP[own('idle')],Y=KM?.sneak&&CLIP[KM.sneak],y=Y?S.low:0,L=mix(mix(WS*W.d,mix(RS*Q.d,Z.speed*HS*Z.d,qn),rn),Y?Y.speed*HS*Y.d:0,y),n=mix(mix(1/W.d,mix(1/Q.d,1/Z.d,qn),rn),Y?1/Y.d:0,y),x=max(.3,v/(L*n));stride=mix(1,max(.75,min(1.28,x**(.5+.2*qn))),mv);S.ph+=dt*max(v,.3*L*n)/(L*stride)*(c.back?-1:1);S.it+=dt;const g=1-y;sample(I,S.it*I.fps,(1-mv)*g,1);sample(W,S.ph*W.n,mv*(1-rn)*g,1);sample(Q,S.ph*Q.n,mv*rn*(1-qn)*g,1);if(y>.001){const O=CLIP[KM.crouch];sample(O,S.it*O.fps,(1-mv)*y,1);sample(Y,S.ph*Y.n,mv*y,1)}
@@ -141,7 +143,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  else if(st==='swing'){e('wall',WHO.kit?.wall?.on&&P.swing?1:0,13);/* down the arc he hangs long, up the arc he kicks his legs forward */const k=S.kick=P.swing?P.swing.kick:S.kick||0;S.f+=dt;sample(CLIP.nrope,mix(8,38,ST.FPV?0:k)+sin(S.f*2.6)*1.4,1-S.wall);hp[0]=hp[2]=0;hp[1]=0;if(S.wall>.01){/* on a wall he runs */const Z=CLIP[own('sprint')];S.ph+=dt*max(1.3,min(2.2,P.swing?Math.hypot(P.v,P.vy)/(Z.speed*HS*Z.d):1.6));sample(Z,S.ph*Z.n,S.wall,1);hp[0]=hp[2]=0}hp[1]+=98*(1-S.wall);S.wh=hp[1];leg=0}
  else if(st==='flip'){/* and be done before he lands */const left=FLIPS[S.fn][1]-S.f;S.f+=dt*30*max(1.15,min(2.2,left/30/max(.05,c.air-.12)));if(S.f>=FLIPS[S.fn][1])P.flip=0;sample(CLIP[S.fn],S.f,1);hp[0]=hp[2]=0;hp[1]=96;leg=0}
  else if(st==='soar'){S.f+=dt*CLIP.hang.fps;sample(CLIP.hang,S.f,1,1);hp[0]=hp[2]=0;hp[1]=100;leg=0}
- else if(st==='hang'){S.f+=dt*C.fps;sample(C,S.f,1,1);hp[1]=101;hp[2]=0;leg=0}
+ else if(st==='hang'){S.f+=dt*C.fps;sample(C,S.f,1,1);if(WHO.kit?.wings){hp[1]=101;hp[2]=0}leg=0}
  else if(st==='land'&&S.heavy&&KM?.land){S.f+=fr*(f>14?1.5:1.05);sample(C,S.f,1);hp[2]*=.3}
  else if(st==='land'){if(!S.heavy&&!S.skip&&f>14.6){S.f=29;S.skip=1;S.hl=.15;S.jolt=1}S.f+=fr*(S.heavy?1.15:1.05);sample(CLIP.land,S.f,1)}
  else if(st==='swim'){e('sm',ss(.3,1.4,sp),4);S.tp+=dt*CLIP.tread.fps*(1+.25*S.sm);S.sp+=dt*CLIP.swim.fps*max(.9,min(2.1,(v/SS)**.5));const h=hp;sample(CLIP.tread,S.tp,1-S.sm,1);sample(CLIP.swim,S.sp,S.sm,1);h[1]+=mix(-12,27,S.sm);h[2]=mix(-4,0,S.sm);leg=0}
@@ -153,7 +155,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  /* the whole body: lean into turns, with speeding up and with braking, and into the glide */
  const tr=wrap(P.a-S.la)/max(dt,.001);S.la=P.a;const gnd=P.gr&&!P.swim&&!act?1:0;e('lean',max(-.2-.1*qn,min(.2+.1*qn,-tr*(.04+.015*qn)))*rn*gnd,7);e('look',max(-.5,min(.5,tr*.09))*gnd,6);e('acc',max(-.17,min(.15+.09*ss(4,7,c.move),(v-S.pv)/max(dt,.001)*.0075))*gnd,9);
  S.dv+=(-S.dip*170-S.dv*22)*min(dt,.03);S.dip+=S.dv*min(dt,.03);
- e('gp',ss(9,21,v),3);const FL=WHO.kit?.wings;/* on wings he lies on the air, under a leaf he hangs from it */const pit=S.gl*(FL?FL.pitch():.22+.62*S.gp)+S.acc;q1.setFromEuler(eu.set(pit,0,S.lean+S.gl*ST.turnV*(FL?.62:.4),FL?'ZXY':'XYZ'));LQ[HI].premultiply(q1);LP[HI].y+=mix(0,101-LP[HI].y,S.gl);LP[HI].x+=(S.lean*-60);
+ e('gp',ss(9,21,v),3);const FL=WHO.kit?.wings;/* on wings he lies on the air, on the Sky Blade he stands: nose down when he is fast, up when he brakes */const pit=S.gl*(FL?FL.pitch():-.10+.24*S.gp+(calm?0:sin(ST.time*1.7)*.02))+S.acc*(FL?1:1-S.gl*.6);q1.setFromEuler(eu.set(pit,0,S.lean+S.gl*ST.turnV*(FL?.62:.52),FL?'ZXY':'XYZ'));if(!FL)SQ.copy(q1);LQ[HI].premultiply(q1);LP[HI].y+=mix(0,(FL?101:LP[HI].y+9+(calm?0:sin(ST.time*2.3)*1.5))-LP[HI].y,S.gl);LP[HI].x+=(S.lean*-60);
  /* the assassin: hangs along his ropes, holds his arms straight back in a sprint, and sneaks */
  const K=WHO.kit,low=K?K.low(c):0,dash=K&&KM.sprint&&st==='move'?qn*rn*gnd:0;e('dash',dash,8);e('low',low*gnd,7);e('sw',P.swing&&!act&&!P.edge?1:0,P.gr?22:9);if(K)S.wall=min(S.sw*1.6,S.wall);
  if(S.sw>.01&&K){const t=K.tilt(P);LQ[HI].premultiply(q1.identity().slerp(q2.setFromUnitVectors(v1.set(0,1,0),t),S.sw*(1-S.wall)))}
@@ -167,7 +169,7 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  e('ap',air&&!P.gl&&P.wind<=0?(P.vy>0?-.13*min(1,P.vy/7):.17*min(1,-P.vy/8)):0,9);const curl=S.ap-max(-.2,min(.05,S.dip))*1.5+(st==='move'?.12*qn*rn*gnd:0);if(Math.abs(curl)>.004)for(const n of['Spine','Spine1'])twist(n,q1.setFromAxisAngle(v1.set(1,0,0),curl*.5));
  /* eyes on the road: the head stays level and steady while the shoulders work */
  e('gz',(st==='move'?mv*mix(.35,.8,rn):JUMP[st]?.6:0)*(1-S.gl),8);if(S.gz>.02&&!(KM&&S.low>.5)){v6.set(0,0,1).applyQuaternion(q2.copy(MQ[HEADI]).multiply(q3.copy(BQ[HEADI]).invert()));const a=Math.asin(max(-1,min(1,v6.y)))-(JUMP[st]&&P.vy<0?-.16:-.04),b=atan2(v6.x,v6.z);for(const[n,k]of[['Neck',.4],['Head',.6]]){twist(n,q1.setFromAxisAngle(v1.set(1,0,0),a*k*S.gz));twist(n,q1.setFromAxisAngle(v1.set(0,1,0),-b*k*S.gz))}}
- if(S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-(FL?FL.neck(S.gl):pit*.36),0,0)));
+ if(FL&&S.gl>.02)for(const n of['Neck','Head'])twist(n,q1.setFromEuler(eu.set(-FL.neck(S.gl),0,0)));
  /* gathering the wind: arms low and wide. After the top of a leap they are spread like wings */
  e('chg',P.charge>.12&&P.gr&&!P.swim?1:0,P.charge>0?8:15);if(S.chg>.01)ARM.forEach((A,s)=>{v6.copy(MP[A[0]]);v6.x+=(s?-1:1)*30;v6.y-=36;v6.z-=26;v6.lerp(MP[A[2]],1-S.chg*.8);reach(...A,v6)});
  e('wing',lp?1-ss(3,13,P.vy):0,lp?7:11);e('loose',lp?1:0,lp?9:11);if(S.loose>.01){const w=S.wing,b=sin(ST.time*3.1)*.035;if(w>.02){q3.copy(MQ[SP2]).multiply(q2.copy(BQ[SP2]).invert());ARM.forEach((A,s)=>{const o=s?-1:1;q1.copy(MQ[PAR[A[0]]]).invert().multiply(q2.copy(q3).multiply(q4.setFromEuler(eu.set(-.25,o*.26,o*(.2+b),'YZX'))).multiply(BQ[A[0]]));LQ[A[0]].slerp(q1,w);for(const i of under[A[0]])if(i!==A[0])LQ[i].slerp(FLAT[i],w*.86);refresh(A[0])});
@@ -193,20 +195,21 @@ const animate=(dt,sp,c)=>{const S=AS,KM=(HAB=WHO.kit?.moves?.habits||HABITS,ST.F
  /* a pose laid over the finished one */K?.pose?.(dt);
  cloth(dt,tr);
  for(let i=0;i<BONES.length;i++){BONES[i].quaternion.copy(LQ[i])}BONES[HI].position.copy(LP[HI]);
- if(S.gl>.05){const l=MP[bi('LeftHandMiddle1')],r=MP[bi('RightHandMiddle1')];GL.position.set((l.x+r.x)/2*HS,(l.y+r.y)/2*HS+.02,(l.z+r.z)/2*HS)}
+ /* the Sky Blade lies under his soles, and leans with him */
+ if(!WHO.kit?.wings){if(S.gl>.02){const l=MP[LEG[0][2]],r=MP[LEG[1][2]];GL.quaternion.copy(SQ);v6.set(0,-9,-4).applyQuaternion(SQ);GL.position.set(((l.x+r.x)/2+v6.x)*HS,(min(l.y,r.y)*.5+(l.y+r.y)*.25+v6.y)*HS,((l.z+r.z)/2+v6.z)*HS)}}
  S.bt-=dt;if(S.bt<0)S.bt=calm?3:rr(2,5.5);const sh=S.bt<.13?1:0;if(WHO.faceM.map!==WHO.FT[sh])WHO.faceM.map=WHO.FT[sh]};
 /* =============== CLOTH: coat tails ===============
    Each tail hangs from the hips and knows where it wants to be: down when he stands, swept back when he runs, lifted when he falls.
    It follows that place on a spring that never swings past it, so the coat flows but does not flap. */
 const pushOut=(p,a,b,r)=>{v2.copy(b).sub(a);const t=min(1,max(0,v3.copy(p).sub(a).dot(v2)/v2.lengthSq()));v2.multiplyScalar(t).add(a);v3.copy(p).sub(v2);const d=v3.length();if(d<r&&d>.01)p.addScaledVector(v3,(r-d)/d)};
-const LEGS=['Left','Right'].map(s=>[bi(s+'UpLeg'),bi(s+'Leg'),bi(s+'Foot')]),CS={k:1,tr:0,vy:0},cd=V(0,0,0),Rc=new T.Quaternion(),Rs=new T.Quaternion();
+let surfs=0;const LEGS=['Left','Right'].map(s=>[bi(s+'UpLeg'),bi(s+'Leg'),bi(s+'Foot')]),CS={k:1,tr:0,vy:0},cd=V(0,0,0),Rc=new T.Quaternion(),Rs=new T.Quaternion();
 const clear=(p,r)=>{for(const L of LEGS){pushOut(p,MP[L[0]],MP[L[1]],r);pushOut(p,MP[L[1]],MP[L[2]],r-1.5)}};
-const cloth=(dt,tr)=>{const S=AS,A=CH[0].anchor,ez=(k,t,r)=>CS[k]+=(t-CS[k])*(1-Math.exp(-dt*r)),v=S.v*(P.gr||P.airT<2?1:0),run=ss(.6,4.6,v)*(1-S.gl),fast=ss(4.8,9,v)*(1-S.gl);
+const cloth=(dt,tr)=>{const S=AS,A=CH[0].anchor;surfs=WHO.kit?.wings?0:S.gl;const ez=(k,t,r)=>CS[k]+=(t-CS[k])*(1-Math.exp(-dt*r)),v=S.v*(P.gr||P.airT<2?1:0),run=ss(.6,4.6,v)*(1-S.gl),fast=ss(4.8,9,v)*(1-S.gl);
  ez('k',S.act||P.edge||P.swim||P.gl?1:.3,8);ez('tr',max(-.45,min(.45,-tr*.05))*(1-S.gl),5);ez('vy',P.gr||P.gl||P.act?0:P.vy,7);
  Rs.copy(MQ[A]).multiply(q2.copy(BQ[A]).invert());Rc.identity().slerp(Rs,CS.k);const lift=ss(1,12,-CS.vy)*.55,w=S.st==='hang'||P.swim?8:mix(11,8.5,run),E=Math.exp(-w*dt),t=calm?0:ST.time;
  CH.forEach((c,ci)=>{const side=c.pts[0].x>0?1:-1,front=ci===0||ci===2;c.x??=c.pts.map(()=>V(0,0,0));c.v??=c.pts.map(()=>V(0,0,0));const root=v1.copy(c.pts[0]).sub(BP[A]).applyQuaternion(Rs).add(MP[A]);c.x[0].copy(root);let px=c.x[0].x,py=c.x[0].y,pz=c.x[0].z;
   for(let k=1;k<c.pts.length;k++){const L=c.len[k-1],x=c.x[k],u=c.v[k],back=(run*.40+fast*.24+S.acc*1.2)*(k===1?.85:1.2)+(run*.018+fast*.022)*sin(t*6.5-k*1.3+ci*1.7);
-   cd.copy(c.pts[k]).sub(c.pts[k-1]).divideScalar(L);if(front)cd.applyAxisAngle(v3.set(0,1,0),side*run*.5);cd.applyAxisAngle(v3.set(1,0,0),back);cd.applyAxisAngle(v3.set(0,1,0),CS.tr*k*.8);cd.x+=side*lift*.7;cd.z-=lift*.45;cd.y+=lift*.5;cd.normalize().applyQuaternion(Rc);
+   cd.copy(c.pts[k]).sub(c.pts[k-1]).divideScalar(L);if(front)cd.applyAxisAngle(v3.set(0,1,0),side*run*.5);cd.applyAxisAngle(v3.set(1,0,0),back);cd.applyAxisAngle(v3.set(0,1,0),CS.tr*k*.8);cd.x+=side*lift*.7;cd.z-=lift*.45;cd.y+=lift*.5;cd.normalize().applyQuaternion(Rc);if(surfs>.01){/* the wind of his flight */cd.z-=surfs*(.75+.6*S.gp);cd.y+=surfs*(.12*sin(t*7-k*1.4+ci*1.9)+.1);cd.normalize()}
    v4.set(px,py,pz).addScaledVector(cd,L);clear(v4,13.5);
    if(!c.on)x.copy(v4);else{/* critically damped: it can never swing past its place */v5.copy(x).sub(v4);v6.copy(u).addScaledVector(v5,w);x.copy(v5).addScaledVector(v6,dt).multiplyScalar(E).add(v4);u.addScaledVector(v6,-w*dt).multiplyScalar(E)}
    clear(x,10.5);v6.copy(x).sub(c.x[k-1]);x.copy(c.x[k-1]).addScaledVector(v6,L/max(1e-3,v6.length()));px=v4.x;py=v4.y;pz=v4.z}

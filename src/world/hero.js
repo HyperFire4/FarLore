@@ -1,4 +1,4 @@
-/* The main character: body, clothes and glider */
+/* The main character: body and clothes */
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ST} from './state.js';
@@ -7,13 +7,14 @@ import {TAU} from './land.js';
 import {S,ramp,U,mat,inkM,wear,kindsOf} from './ink.js';
 import {inkShell,C,M4,put,flat,tube} from './kit.js';
 import {WD} from './blocks.js';
+import {makeBlade,ribbons} from './skyblade.js';
 
 /* =============== HERO =============== */
 const hero=new T.Group();S.add(hero);const part=(p,f)=>{const o=ST.bin,b=ST.base;ST.bin=[];ST.base=new T.Matrix4();f();const g=mergeGeometries(ST.bin),h=inkShell(ST.bin);ST.bin=o;ST.base=b;const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;m.add(new T.Mesh(h,inkM));p.add(m);return m};
 const joint=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 
-/* leaf glider */
-ST.turnV=0;const GL=joint(hero,0,2.12,.35);part(GL,()=>{for(const s of[-1,1]){const g=new T.PlaneGeometry(2.6,2.6,8,8).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=(p.getX(i)/1.3+1)/2,v=p.getZ(i)/1.3,w=u*2.7,c=(1-u*u*.82)*1.15;p.setXYZ(i,s*w,.55-u*u*.75+.16*cos(v*1.5)*(1-u),v*c-u*.35)}g.computeVertexNormals();put(g,'#46b03a',0);tube('#1f7a3a',0,[V(0,.62,0),V(s*1.4,.5,-.12),V(s*2.65,-.1,-.36)],.05,.025,8,5);for(const q of[.25,.5,.75])for(const e of[-1,1])tube('#1f7a3a',0,[V(s*q*2.7,.6-q*q*.7,-q*.3),V(s*(q*2.7+.35),.52-q*q*.8,-q*.35+e*.8*(1-q*q*.7))],.025,.015,2,4);tube(WD,0,[V(s*.3,.55,0),V(s*.24,0,0)],.03,.03,2,5)}tube(WD,0,[V(-.42,0,0),V(.42,0,0)],.04,.04,2,6);tube('#1f7a3a',0,[V(0,.6,1.1),V(0,.66,0),V(0,.5,-1.5)],.06,.04,6,5)});GL.visible=false;
+/* what he glides on */
+ST.turnV=0;const GL=makeBlade();hero.add(GL);S.add(ribbons);
 
 /* =============== MAIN CHARACTER ===============
    Built in code on the Mixamo skeleton (centimetres, T-pose), so any Mixamo clip can drive him. */
@@ -106,9 +107,12 @@ for(const S of['Left','Right']){const s=S==='Left'?1:-1,W=wL(S),X=8.2*s,LR=(R,c,
  const F=(R,c)=>add([[tubeR('z',R.map(r=>[...r,X]),14,3),c]],wF(S));F([[-10.4,3.3,3,4],[-8.5,4.5,4.6,5],[-3,5,6.2,6.6],[2,5.1,5.6,6.2],[7,5.4,4.4,4.9],[12,5.3,3.5,3.9],[16,4.2,2.7,3.1],[18.4,2,1.4,2.2]],LEA);F([[-11,3.8,1,1],[-8,5,1.2,1.1],[0,4.9,1.2,1.1],[8,5.9,1.2,1.1],[14,5.4,1.2,1.1],[19,2.4,1,1]],LEA2);
  sheet([-2.4,0,2.4].map(z=>Array.from({length:9},(_,j)=>{const a=mix(-1.7,1.7,j/8);return[X+sin(a)*5.9,6.4+cos(a)*6-z*.22,z+2.4]})),.8,SIL,SIL,rig(S+'Foot'))}
 /* ---- sword, sheathed at the left hip ---- */
-{const w=rig('Hips'),Q=new T.Quaternion().setFromUnitVectors(V(0,1,0),V(-.1,.66,.74).normalize()),O=V(21.5,95,1),S=(g,c,k)=>[g.applyQuaternion(Q).translate(O.x,O.y,O.z),c,k],bx=(a,b,c,x,y,z,r=0)=>new T.BoxGeometry(a,b,c).rotateX(r).translate(x,y,z);
+const SWORD=BN.length;
+{const w=rig('Hips'),Q=new T.Quaternion().setFromUnitVectors(V(0,1,0),V(-.1,.66,.74).normalize()),O=V(21.5,95,1),g=()=>[[SWORD,1]],S=(g,c,k)=>[g.applyQuaternion(Q).translate(O.x,O.y,O.z),c,k],/* grip and blade have a bone of their own, so that he can draw it. As long as nobody moves that bone it stays in the scabbard */bx=(a,b,c,x,y,z,r=0)=>new T.BoxGeometry(a,b,c).rotateX(r).translate(x,y,z);
  const sh=new T.CylinderGeometry(3.4,2.3,70,4,1).rotateY(PI/4).scale(.55,1,1.15).translate(0,-28,0);add([S(sh,LEA2)],w);for(const y of[4.5,-14,-40])add([S(new T.CylinderGeometry(3.7,3.6,2.6,4).rotateY(PI/4).scale(.6,1,1.15).translate(0,y,0),y===4.5?GLD:SIL)],w);add([S(new T.ConeGeometry(2.8,9,4).rotateX(PI).rotateY(PI/4).scale(.6,1,1.15).translate(0,-66,0),SIL)],w);
- add([S(bx(2.2,3,12,0,9.5,0),GLD),S(bx(1.8,2.6,8,0,12,6.6,-.75),GLD),S(bx(1.8,2.6,8,0,12,-6.6,.75),GLD),S(bx(1.6,2.2,5,0,7,5.6,.7),GLD),S(bx(1.6,2.2,5,0,7,-5.6,-.7),GLD),S(new T.OctahedronGeometry(1).scale(2,3.2,2.6).translate(0,9.8,0),CYA,5)],w);add([S(new T.CylinderGeometry(1.35,1.5,15,8).translate(0,19,0),'#8a2f26')],w);for(const y of[14,17,20,23])add([S(new T.TorusGeometry(1.5,.3,5,10).rotateX(PI/2).translate(0,y,0),LEA2)],w);add([S(new T.OctahedronGeometry(1).scale(2.1,3,2.1).translate(0,28.4,0),GLD)],w);
+ BN.push('Sword');BP.push(O);BQ.push(Q);PAR.push(bi('Hips'));
+ {const R=[[8,2.5],[-20,2.3],[-46,1.95],[-54,1.5],[-61,.05]],P=R.map(([y,r])=>[[.55*min(1,r),0],[0,1],[-.55*min(1,r),0],[0,-1]].map(([x,z])=>[x,y,z*r]));const h=out(gridG(P,1)).toNonIndexed();h.computeVertexNormals();add([S(h,'#e4f1fb')],g)}
+ add([S(bx(2.2,3,12,0,9.5,0),GLD),S(bx(1.8,2.6,8,0,12,6.6,-.75),GLD),S(bx(1.8,2.6,8,0,12,-6.6,.75),GLD),S(bx(1.6,2.2,5,0,7,5.6,.7),GLD),S(bx(1.6,2.2,5,0,7,-5.6,-.7),GLD),S(new T.OctahedronGeometry(1).scale(2,3.2,2.6).translate(0,9.8,0),CYA,5)],g);add([S(new T.CylinderGeometry(1.35,1.5,15,8).translate(0,19,0),'#8a2f26')],g);for(const y of[14,17,20,23])add([S(new T.TorusGeometry(1.5,.3,5,10).rotateX(PI/2).translate(0,y,0),LEA2)],g);add([S(new T.OctahedronGeometry(1).scale(2.1,3,2.1).translate(0,28.4,0),GLD)],g);
  ribbon(Array.from({length:8},(_,i)=>{const t=i/7;return[mix(15,22.4,t),mix(97,92,t),mix(6,-3,t)]}),Array.from({length:8},()=>[1,.1,.1]),1.2,.8,LEA,w)}
 TO=HEAD;
 /* ---- collar ---- */
@@ -151,7 +155,7 @@ for(const m of[bodyM[0],headM[0],headM[2]])m.castShadow=m.receiveShadow=true;hea
 rigG.scale.setScalar(HS);
 
 /* who is being played. kit: what this character can do beyond walking, climbing and gliding (see src/heroes). body, head: what is drawn */
-export const WHO={id:'rider',kit:null,body:bodyM,head:headM,faceM,FT};
+export const WHO={id:'rider',kit:null,body:bodyM,head:headM,faceM,FT,/* the first hero's own body, whoever is played */own:{body:bodyM,head:headM,faceM,FT}};
 /* the tailor's tools, for the clothes of the other characters. into: which collection the next pieces go to */
 export const TOOLS={add,into:B=>{TO=B},xf,gridG,out,cr,tubeR,sheet,cord,ribbon,hoop,on,nr2,TA,lin,rig,wT,wA,wL,wF,wC,wH,HR,lock,pol,faceG,ramp};
-export {rigG,skin,buf,mkBuf,inkH,hero,GL,AN,HS,BN,bi,BP,BQ,PAR,NM,CH,BONES,headM};
+export {SWORD,rigG,skin,buf,mkBuf,inkH,hero,GL,AN,HS,BN,bi,BP,BQ,PAR,NM,CH,BONES,headM};

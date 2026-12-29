@@ -1,37 +1,6 @@
 /* The assassin's fighting moves that are keyed by hand, into public/assassin-fight.json. Run from the repository: node tools/animation/poses.mjs
-   A key says where hips, chest, hands and feet are; arms and legs are then bent to reach. x to his left, y up, z forwards, centimetres and degrees.
-   Hands are given as seen from the chest: [out to his own side, up, how far stretched 0 to 1, how far the elbow points out], 0 out is straight ahead */
-import fs from 'fs';
-import * as T from 'three';
-const V=(x,y,z)=>new T.Vector3(x,y,z),D=Math.PI/180,{sin,cos,min,max}=Math;
-const J=f=>JSON.parse(fs.readFileSync(f)),A=J('public/hero-anim.json'),N=A.bones.map(b=>b.n),bi=n=>N.indexOf(n),PAR=A.bones.map(b=>b.p),BP=[],BQ=[];
-A.bones.forEach(b=>{const q=new T.Quaternion(...b.q),t=V(...b.t);if(b.p>=0){t.applyQuaternion(BQ[b.p]).add(BP[b.p]);q.premultiply(BQ[b.p])}BP.push(t);BQ.push(q)});
-/* fists from one frame of the rope clip */
-const rope=J('public/assassin-anim.json').clips.nrope,RQ=new Int16Array(Uint8Array.from(Buffer.from(rope.q,'base64')).buffer),FIST=new Map(A.moving.map((b,m)=>{const a=(20*A.moving.length+m)*4;return[b,new T.Quaternion(RQ[a],RQ[a+1],RQ[a+2],RQ[a+3]).normalize()]}));
-const euler=(p,y,r)=>new T.Quaternion().setFromEuler(new T.Euler(p*D,y*D,r*D,'YXZ')),basis=(d,n)=>{const c=d.clone().cross(n).normalize(),m=n.clone();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(d,m,c))};
-/* the two bones of a limb from a to t, bent towards k. Gives both directions and the axis they bend round */
-const limb=(a,t,l1,l2,k)=>{const d=t.clone().sub(a);const L=min(l1+l2-.6,max(Math.abs(l1-l2)+1,d.length()));d.normalize();const p=k.clone().addScaledVector(d,-k.dot(d)).normalize(),c=(l1*l1+L*L-l2*l2)/(2*l1*L),s=Math.sqrt(max(0,1-c*c)),u=d.clone().multiplyScalar(c).addScaledVector(p,s),e=a.clone().addScaledVector(u,l1),f=a.clone().addScaledVector(d,L).sub(e).normalize();return{u,f,n:d.clone().cross(p).negate().normalize()}};
-const pose=k=>{const G=N.map(()=>null),base=euler(0,k.by,0),hip=base.clone().multiply(euler(...k.hr)),L=[];const set=(n,q)=>{G[bi(n)]=q};
- const hp=V(...k.h).applyQuaternion(euler(0,k.by,0));set('Hips',hip.clone().multiply(BQ[0]));let c=hip.clone();const part=new T.Quaternion().slerp(euler(...k.s),1/3);
- for(const n of['Spine','Spine1','Spine2']){c.multiply(part);set(n,c.clone().multiply(BQ[bi(n)]))}
- const look=base.clone().multiply(euler(k.n[0],k.n[1],0)),half=c.clone().slerp(look,.45);set('Neck',half.clone().multiply(BQ[bi('Neck')]));set('Head',look.clone().multiply(BQ[bi('Head')]));
- for(const S of['Left','Right']){const s=S==='Left'?1:-1,w=S==='Left'?k.L:k.R,az=w[0]*D,el=w[1]*D,d=V(s*sin(az)*cos(el),sin(el),cos(az)*cos(el));
-  /* the shoulder follows a raised arm a little */
-  const lift=euler(0,0,s*max(0,w[1])*.16).multiply(euler(0,-s*max(-14,min(14,(50-w[0])*.12)),0)),sq=c.clone().multiply(lift);set(S+'Shoulder',sq.clone().multiply(BQ[bi(S+'Shoulder')]));
-  const at=n=>pos[bi(n)];const pos=[];N.forEach((n,i)=>{const p=PAR[i],t=i?V(...A.bones[i].t).applyQuaternion(G[p]??(G[p]=BQ[p])).add(pos[p]):hp.clone();pos[i]=t;if(!G[i]&&i)G[i]=null});
-  const a=at(S+'Arm'),l1=27.8,l2=28.3,t=a.clone().addScaledVector(d.applyQuaternion(c),(l1+l2)*w[2]),o=(w[3]??25)*D,pole=V(s*sin(o),-cos(o),-.35).applyQuaternion(c),m=limb(a,t,l1,l2,pole),d0=V(s,0,0),n0=V(0,-s,0),b0=basis(d0,n0).invert();
-  const uq=basis(m.u,m.n).multiply(b0),fq=basis(m.f,m.n).multiply(b0);set(S+'Arm',uq.multiply(BQ[bi(S+'Arm')]));set(S+'ForeArm',fq.clone().multiply(BQ[bi(S+'ForeArm')]));set(S+'Hand',fq.clone().multiply(BQ[bi(S+'Hand')]))}
- for(const S of['Left','Right']){const w=S==='Left'?k.l:k.r,s=S==='Left'?1:-1,a=V(...A.bones[bi(S+'UpLeg')].t).applyQuaternion(G[0]).add(hp),yaw=euler(0,w[3]??0,0),t=V(w[0],8.6+w[1],w[2]).applyQuaternion(base),pole=V(s*(.18+(w[5]??0)),0,1).applyQuaternion(base.clone().multiply(yaw)).normalize(),m=limb(a,t,44.4,44.5,pole),b0=basis(V(0,-1,0),V(1,0,0)).invert();
-  set(S+'UpLeg',basis(m.u,m.n).multiply(b0).multiply(BQ[bi(S+'UpLeg')]));set(S+'Leg',basis(m.f,m.n).multiply(b0).multiply(BQ[bi(S+'Leg')]));
-  const f=base.clone().multiply(yaw).multiply(euler(w[4]??0,0,0));set(S+'Foot',f.clone().multiply(BQ[bi(S+'Foot')]));set(S+'ToeBase',f.clone().multiply(euler(-min(45,max(0,w[4]??0)),0,0)).multiply(BQ[bi(S+'ToeBase')]))}
- const loc=[];for(let i=0;i<N.length;i++){if(!G[i]||FIST.has(i)&&/Thumb|Index|Middle|Ring|Pinky/.test(N[i])){const l=k.open&&/Thumb|Index|Middle|Ring|Pinky/.test(N[i])?new T.Quaternion(...A.bones[i].q).slerp(FIST.get(i)??new T.Quaternion(...A.bones[i].q),1-k.open):FIST.get(i)??new T.Quaternion(...A.bones[i].q);loc[i]=l;G[i]=G[PAR[i]].clone().multiply(l)}else loc[i]=PAR[i]<0?G[i]:G[PAR[i]].clone().invert().multiply(G[i])}
- return{h:hp.toArray(),q:A.moving.map(i=>loc[i])}};
-/* smooth curves through the keys. Keys may leave out what stays as it was. e: 1 stops there for a moment */
-const flat=k=>['h','hr','s','n','L','R','l','r'].flatMap(p=>k[p].concat(Array(6).fill(p==='L'||p==='R'?NaN:0)).slice(0,6).map((v,i)=>v!==v?(i===3?25:0):v)).concat(k.by,k.open,k.hold??0),back=a=>{const o={};['h','hr','s','n','L','R','l','r'].forEach((p,i)=>o[p]=a.slice(i*6,i*6+6));o.hr.length=o.s.length=o.h.length=3;[o.by,o.open]=a.slice(48);return o};
-const make=(keys,n)=>{let last={by:0,open:0};const K=keys.map(k=>{last={...last,...k,e:k.e};return{f:last.f,e:k.e,v:flat(last)}}),out=[];
- const tan=(i,j)=>{if(K[i].e||!K[i-1]||!K[i+1])return 0;const a=(K[i].v[j]-K[i-1].v[j])/(K[i].f-K[i-1].f),b=(K[i+1].v[j]-K[i].v[j])/(K[i+1].f-K[i].f);return a*b<=0?0:2*a*b/(a+b)};
- for(let f=0;f<n;f++){let i=0;while(i<K.length-2&&f>=K[i+1].f)i++;const a=K[i],b=K[i+1],L=b.f-a.f,t=max(0,min(1,(f-a.f)/L)),t2=t*t,t3=t2*t;out.push(pose(back(a.v.map((v,j)=>v*(2*t3-3*t2+1)+tan(i,j)*L*(t3-2*t2+t)+b.v[j]*(3*t2-2*t3)+tan(i+1,j)*L*(t3-t2)))))}return out};
-
+   What a key says is explained in keyed.mjs */
+import {write} from './keyed.mjs';
 const GUARD={h:[0,86,0],hr:[6,-18,0],s:[10,-6,0],n:[4,0],L:[4,-8,.62,55],R:[28,-22,.55,60],l:[13,0,20,8,0],r:[-15,0,-22,-38,12]};
 const C={
  /* four hits. Each one starts where the one before it ends */
@@ -55,5 +24,4 @@ const C={
  /* the last cut: low and still, one stroke, and still again */
  ffinal:[76,[{f:0,h:[0,64,-6],hr:[14,30,0],s:[18,38,0],n:[6,0],R:[-60,-14,.72,50],L:[60,-40,.6],l:[14,0,30,6,0],r:[-16,0,-36,-34,24],e:1},{f:18,h:[0,60,-10],hr:[15,34,0],s:[19,42,0],R:[-64,-16,.74,50],e:1},{f:21,h:[0,66,14],hr:[10,-6,0],s:[10,-8,0],R:[20,4,1,50],L:[84,-30,.8],l:[15,0,46,6,0]},{f:23,h:[0,66,20],hr:[8,-30,0],s:[2,-40,-4],R:[92,22,1,50],L:[96,-30,.9]},{f:29,h:[0,65,21],hr:[8,-34,0],s:[0,-46,-4],R:[102,28,.99,50],L:[100,-34,.9],e:1},{f:52,h:[0,65,21],R:[103,27,.98,50],e:1},{f:75,...GUARD}]],
 };
-const M=A.moving.length,out={};for(const[k,[n,keys]]of Object.entries(C)){const F=make(keys,n),q=new Int16Array(n*M*4);F.forEach((f,i)=>f.q.forEach((v,m)=>{v.normalize();[v.x,v.y,v.z,v.w].forEach((c,j)=>q[(i*M+m)*4+j]=Math.round(c*32767))}));out[k]={n,fps:30,h:F.flatMap(f=>f.h.map(v=>+v.toFixed(2))),q:Buffer.from(q.buffer).toString('base64')}}
-fs.writeFileSync('public/assassin-fight.json',JSON.stringify({clips:out}));console.log(fs.statSync('public/assassin-fight.json').size,Object.keys(out).join(' '));
+write('public/assassin-fight.json',C);

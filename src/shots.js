@@ -1,4 +1,4 @@
-/* The scene behind the home screen: the hero hangs on the leaf before the giant letters, and the camera sways slowly.
+/* The scene behind the home screen: the hero stands on the Sky Blade before the giant letters, and the camera sways slowly.
    Every region can have its own spot for it (letters, in finish). The first time it opens at night and the sun comes up. */
 import {Vector3} from 'three';
 import {ST,P} from './world/state.js';
@@ -22,7 +22,7 @@ const place=()=>{const T0=A.letters??TOWN;tall=upright();k=tall?{...T0,...T0.tal
 /* light and colours of a time of day, at once */
 const light=n=>{ST.tod=n;const w=TIMES[n];for(const c of COL)now[c].set(w[c]);for(const q of NUM)now[q]=w[q]};
 /* the hero rides a slow breeze (swim: or drifts through the sea) and stays before the letters. Runs before the hero is drawn */
-const hover=dt=>{if(!calm)t+=dt;const[x,z,a,y]=k.at,u=Math.sin(t*.42)*1.1,s=-Math.sin(a),c=-Math.cos(a);P.x=x-c*u;P.z=z+s*u;P.y=y+Math.sin(t*.8)*.38;P.a=a+Math.PI-Math.cos(t*.42)*.10;P.v=k.swim?5:9;P.vy=0;P.gr=!!k.swim;P.gl=!k.swim};
+const hover=dt=>{if(!calm)t+=dt;const[x,z,a,y]=k.at,u=Math.sin(t*.42)*1.1,s=-Math.sin(a),c=-Math.cos(a);P.x=x-c*u;P.z=z+s*u;P.y=y+1.3+Math.sin(t*.8)*.38;P.a=a+Math.PI-Math.cos(t*.42)*.10;P.v=k.swim?5:9;P.vy=0;P.gr=!!k.swim;P.gl=!k.swim};
 const cine=(cam,dt)=>{if(upright()!==tall)place();
   if(!calm&&(clock+=dt)>STAY[ST.tod]){clock=0;ST.tod=(ST.tod+1)%3}
   const a=innerWidth/innerHeight,e=Math.sin(t*.11);

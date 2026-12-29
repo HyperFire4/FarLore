@@ -77,7 +77,7 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   ST.onDeed=t=>{const e=$('deed');e.classList.remove('on');e.textContent=t;void e.offsetWidth;e.classList.add('on')};
   ST.onHero=hero;ST.onNoHook=()=>toast('Nothing for your hooks to grab here. Try near houses, trees or cliffs.');
   ST.onOffer=t=>{const b=$('offer');b.classList.toggle('on',!!t);b.tabIndex=t?0:-1;if(t){$('offerT').textContent=t;$('offerK').textContent=ST.pad?'B':'E'}};
-  ST.onInk=on=>B.toggle('inked',on);ST.onFilm=on=>B.toggle('film',on);ST.onAim=on=>$('aim').classList.toggle('on',on);ST.onTime=ST.onView=sync;ST.onSay=toast;ST.onPlace=n=>{$('name').textContent=n;sitText()};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
+  ST.onInk=on=>B.toggle('inked',on);ST.onDrain=on=>B.toggle('drained',on);ST.onFilm=on=>B.toggle('film',on);ST.onAim=on=>$('aim').classList.toggle('on',on);ST.onTime=ST.onView=sync;ST.onSay=toast;ST.onPlace=n=>{$('name').textContent=n;sitText()};ST.onLand=v=>{if(v>13)buzz(Math.min(120,v*4))};
   /* the loading screen between regions */
   ST.onTravel=o=>{const e=$('travel');if(o.on){e.style.setProperty('--tint',o.tint);$('tName').textContent=o.title;B.remove('open');e.hidden=false;void e.offsetWidth;e.classList.add('on');announce()}if(o.text)$('tText').textContent=o.text;if(o.p!==undefined)$('tBar').style.transform=`scaleX(${Math.max(.03,o.p)})`;if(o.on===false){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.hidden=true},500);if(o.failed)toast('That place did not load. Check your connection and try again.');announce();sync()}};
   /* the first dive of a visit, the first ride */let dived=false,rode=false,stopped=false;ST.onSea=()=>{if(dived)return;dived=true;toast(coarse?'You breathe here. Swim where you look. Hold Jump to rise, Dive to sink.':'You breathe here. W swims where you look, Space rises, E sinks, Shift is fast, F dashes.',5200)};
@@ -91,7 +91,7 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   apply();const L=left();/* the graphics stopped twice in a row: lighter drawing for this visit */if(L?.why==='graphics'&&L.often>1)set.quality='low';
   ST.onLost=ok=>{const l=$('load');l.firstElementChild.textContent=ok?'The graphics took a break. Coming right back':'The graphics keep stopping. Close other tabs and refresh the page, or choose Low drawing quality in Settings.';l.classList.toggle('bad',!ok);B.remove('play','open');B.add('loading');$('travel').hidden=true};
   if(set.quality!=='auto')G.setQuality(set.quality);await G.run();labels();sync();announce();
-  B.remove('loading');$('bPlay').focus({preventScroll:true});window.READY=true;
+  B.remove('loading');G.arm();$('bPlay').focus({preventScroll:true});window.READY=true;
   /* the night picture fades, and then the day breaks */
   if(L){const s=G.saved();play(s?.r===L.to?undefined:G.SPOT.find(s=>s[5]===L.to));if(L.why==='graphics')toast(set.quality==='low'?'Back again, with lighter drawing. You can change it in Settings.':'Back again.',4200)}
   else setTimeout(G.daybreak,700);

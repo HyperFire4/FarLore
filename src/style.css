@@ -188,3 +188,5 @@ body.film.play:not(.open) #bars{border-width:7.5vh 0}
  #deeds .deed[data-i="4"]{width:74px;height:74px;right:max(31px,calc(env(safe-area-inset-right) + 7px));bottom:max(228px,calc(env(safe-area-inset-bottom) + 218px))}}
 /* one instant in black ink on white paper, when the two arrows leave */
 .inked #c{filter:grayscale(1) contrast(5) invert(1)}
+/* the Storm Shrine drinks the colours */
+#c{transition:filter .45s}.drained #c{filter:grayscale(.96) contrast(1.07);transition:filter 1.1s}.inked #c{transition:none}
