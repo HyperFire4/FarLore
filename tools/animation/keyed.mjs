@@ -10,7 +10,7 @@ const V=(x,y,z)=>new T.Vector3(x,y,z),D=Math.PI/180,{sin,cos,min,max}=Math;
 const J=f=>JSON.parse(fs.readFileSync(f)),A=J('public/hero-anim.json'),N=A.bones.map(b=>b.n),bi=n=>N.indexOf(n),PAR=A.bones.map(b=>b.p),BP=[],BQ=[];
 A.bones.forEach(b=>{const q=new T.Quaternion(...b.q),t=V(...b.t);if(b.p>=0){t.applyQuaternion(BQ[b.p]).add(BP[b.p]);q.premultiply(BQ[b.p])}BP.push(t);BQ.push(q)});
 /* the sword at his hip, as in src/world/hero.js: where the scabbard begins, which way the grip points, and how slanted the grip lies in his palm */
-export const HIP_O=V(21.5,95,1),HIP_D=V(-.1,.66,.74).normalize(),SLANT=.6;
+export const HIP_O=V(21.5,95,1),HIP_D=V(-.1,.66,.74).normalize(),SLANT=.42;
 /* fists from one frame of the rope clip */
 const rope=J('public/assassin-anim.json').clips.nrope,RQ=new Int16Array(Uint8Array.from(Buffer.from(rope.q,'base64')).buffer),FIST=new Map(A.moving.map((b,m)=>{const a=(20*A.moving.length+m)*4;return[b,new T.Quaternion(RQ[a],RQ[a+1],RQ[a+2],RQ[a+3]).normalize()]}));
 const euler=(p,y,r)=>new T.Quaternion().setFromEuler(new T.Euler(p*D,y*D,r*D,'YXZ')),basis=(d,n)=>{const c=d.clone().cross(n).normalize(),m=n.clone();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(d,m,c))};

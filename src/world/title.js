@@ -2,7 +2,7 @@
    nothing bumps into them, and they are put away as soon as the game starts. */
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {S,mat,inkM} from './ink.js';
+import {S,mat,inkM,wear} from './ink.js';
 import {ST} from './state.js';
 import {put,box,M4,inkShell} from './kit.js';
 
@@ -34,10 +34,12 @@ const build=(kind,s)=>{const D=s*3,big=p=>p.map(([a,b])=>[a*s,b*s]);let n=0;
   cut(big(grown(o,-.32)),h.map(q=>big(grown(q,.32))),D,SIDE,BLOCK,m(0));cut(big(o),h.map(big),s*.6,FACE,CARVE,m(D/2));x+=w+GAP;n++}}
  const tot=wide(ROWS[kind][0][0]);for(let i=0;i<26;i++){const a=Math.sin(i*91.7)*.5+.5,b=Math.sin(i*37.1)*.5+.5,q=s*(.15+.5*b*b);box(RUBBLE,BLOCK,(a-.5)*tot*1.05*s,q*.25,s*(2.2+3*b),q*1.5,q,q*1.2,a*3,b,.2)}};
 
+/* carved stone belongs to the City of the Giants, no other place paints it (places.js). So the letters bring a paint of their own */
+let stone=null;const paint=()=>{if(!stone){stone=mat.clone();stone.onBeforeCompile=mat.onBeforeCompile;wear(stone,[BLOCK,CARVE])}return stone};
 let mesh=null,made='';
 export const hideTitle=()=>{mesh?.removeFromParent()};
 /* kind: wide or tall. s: a tenth of the height of a letter, in metres */
 export const showTitle=(kind,s,x,y,z,yaw)=>{const id=kind+s;
  if(made!==id){if(mesh){mesh.removeFromParent();for(const m of[mesh,mesh.children[0]])m.geometry.dispose()}
-  const o=ST.bin,b=ST.base;ST.bin=[];ST.base=new T.Matrix4();build(kind,s);mesh=new T.Mesh(mergeGeometries(ST.bin),mat);mesh.add(new T.Mesh(inkShell(ST.bin),inkM));mesh.receiveShadow=true;ST.bin=o;ST.base=b;made=id}
+  const o=ST.bin,b=ST.base;ST.bin=[];ST.base=new T.Matrix4();build(kind,s);mesh=new T.Mesh(mergeGeometries(ST.bin),paint());mesh.add(new T.Mesh(inkShell(ST.bin),inkM));mesh.receiveShadow=true;ST.bin=o;ST.base=b;made=id}
  mesh.position.set(x,y,z);mesh.rotation.y=yaw;S.add(mesh)};
