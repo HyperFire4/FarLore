@@ -31,14 +31,14 @@ Use the main address (`farlore.vercel.app`) for the phone controller. Vercel's l
 | Look | Drag the mouse | Right thumb or tilt | Right stick |
 | Sprint | Hold Shift | Push past the ring | Press left stick |
 | Jump, then glide | Space, Space again | Jump, then Glide | A, A again |
-| Flame bow (Flame Prince) | Click or Q to call it, hold Q or the right mouse button to draw, let go to shoot | Bow | RT |
-| Put the bow away (Flame Prince) | E | Put away, on the Sit button | B |
+| Flame bow (Ignis) | Click or Q to call it, hold Q or the right mouse button to draw, let go to shoot | Bow | RT |
+| Put the bow away (Ignis) | E | Put away, on the Sit button | B |
 | First person | V | View | Y |
 | Swim in the open sea | Look where you want to go, Space up, E down | Jump up, Dive down | A up, B down |
 | Time of day | T | Time | X |
-| Strike (Assassin) | Q or a click, hold Q to go on | Blades | RT |
-| Specials (Assassin) | 1, 2, 3 | Chain, Shadow, Feathers | Hold LB, press X, Y, B |
-| Night of a Thousand Ravens (Assassin) | R when it glows, Space skips the scene | Ravens | Hold LB, press A |
+| Strike (Corvin) | Q or a click, hold Q to go on | Blades | RT |
+| Specials (Corvin) | 1, 2, 3 | Chain, Shadow, Feathers | Hold LB, press X, Y, B |
+| Night of a Thousand Ravens (Corvin) | R when it glows, Space skips the scene | Ravens | Hold LB, press A |
 | Walk slowly | C | Push gently | Push gently |
 | Menu | Esc | Menu | Start |
 

@@ -105,7 +105,7 @@ button{font:700 16px/1.1 "Baloo 2",system-ui,sans-serif;color:inherit;background
 #heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,200px),1fr));gap:18px}
 #heroes button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0 0 14px;text-align:left;border:4px solid var(--ink);background:var(--paper);white-space:normal;position:relative}
 #heroes img{display:block;width:100%;height:auto;aspect-ratio:10/11;object-fit:cover;background:var(--slate);border-bottom:4px solid var(--ink)}
-#heroes b{display:block;margin:12px 14px 4px;font:400 23px/1.1 "Lilita One"}#heroes span{display:block;margin:0 14px;font-size:16px;line-height:1.35;font-weight:600}
+#heroes b{display:block;margin:12px 14px 4px;font:400 23px/1.1 "Lilita One"}#heroes b small{display:block;margin-top:3px;font:700 14px/1.2 "Baloo 2",system-ui,sans-serif;opacity:.72}#heroes span{display:block;margin:0 14px;font-size:16px;line-height:1.35;font-weight:600}
 #heroes button:hover,#heroes button:focus-visible{background:#ffeaa6}#heroes [aria-pressed=true]{background:var(--gold)!important;outline:4px solid var(--gold)}
 #heroes [aria-pressed=true]::after{content:'Playing';position:absolute;left:0;top:14px;padding:5px 12px;background:var(--gold);border:3px solid var(--ink);border-left:0;font-weight:800}
 #heroes .wait img{opacity:.55}

@@ -4,9 +4,9 @@ import {ST,P} from '../world/state.js';
 import {restart} from '../world/animation.js';
 import {setSize} from '../world/hero.js';
 export const HEROES=[
-  {id:'rider',name:'Wind Rider',text:'Gathers the wind and leaps high over the roofs, then travels far on the great leaf.',load:null},
-  {id:'assassin',name:'Assassin',text:'Swings between towers on two grapple guns. Fights with raven blades, hooks, shadows and a night full of ravens.',ability:'Swing',load:()=>import('./assassin.js')},
-  {id:'prince',name:'Flame Prince',text:'Calls a bow of living fire into his hand, and his cape unfolds into burning wings. Fights with rain and rings of fire, and with a giant king of flame.',aim:true,
+  {id:'rider',name:'Vayren',title:'The Wind Rider',text:'Gathers the wind and leaps high over the roofs, then travels far on the great leaf.',load:null},
+  {id:'assassin',name:'Corvin',title:'The Assassin',text:'Swings between towers on two grapple guns. Fights with raven blades, hooks, shadows and a night full of ravens.',ability:'Swing',load:()=>import('./assassin.js')},
+  {id:'prince',name:'Ignis',title:'The Flame Prince',text:'Calls a bow of living fire into his hand, and his cape unfolds into burning wings. Fights with rain and rings of fire, and with a giant king of flame.',aim:true,
     hint:['Click or press Q to call the bow. Hold Q or the right mouse button to draw, let go to shoot at the dot. E puts the bow away. Keys 1, 2 and 3 are his special attacks, R calls the First King. Jump twice to fly, hold Shift to dive.','Press Bow to call it. Hold to draw, let go to shoot at the dot. Put away does just that. The other buttons are his special attacks. Jump twice to fly, then hold Dive.'],load:()=>import('./prince.js')},
 ];
 /* the picture of each on the choice of characters is public/heroes/<id>.webp */
