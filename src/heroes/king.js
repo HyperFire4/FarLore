@@ -12,7 +12,7 @@ import * as F from './flame.js';
 export const TALL=17.5;
 /* k: how much of him is there, from below upwards, 0 to 1.25. burn: how far he has burnt away again. hand: only his right hand and arm, laid at a place of its own.
    bow: head bowed. at: where he stands, a: which way he faces, hot: how bright he glows */
-export const K={on:false,k:0,burn:0,only:false,nod:0,at:V(0,0,0),a:0,hot:0,late:.16};
+export const K={on:false,k:0,burn:0,only:false,nod:0,at:V(0,0,0),a:0,hot:0,late:.16,aim:null};
 
 /* ---- his bones ---- */
 const SIDES=['Right','Left'],FING=['Thumb','Index','Middle','Ring','Pinky'],NAMES=['Hips','Spine','Spine1','Spine2','Neck','Head',...SIDES.flatMap(s=>[s+'Shoulder',s+'Arm',s+'ForeArm',s+'Hand',...FING.flatMap(f=>[1,2,3].map(i=>s+'Hand'+f+i))])];
@@ -104,16 +104,24 @@ export const make=()=>{const[a,b]=build();bones=new T.Mesh(a,paint(0));/* first 
  const[B,A]=shapes();bow=new T.Mesh(B,F.flameM({uUp:{value:80},uForm:{value:0}}));arrow=new T.Mesh(A,F.flameM());ALL.push(bones,veil,skin,bow,arrow);for(const m of ALL){m.frustumCulled=false;m.matrixAutoUpdate=false;m.visible=false}return[a.index.count/3,b.index.count/3]};
 
 /* ---- what the prince did a heartbeat ago ---- */
-const N=40,PAST=Array.from({length:N},()=>({t:-9,m:new Float32Array(NB*12),bow:new T.Matrix4(),s:V(0,0,0),d:V(0,0,1),draw:0,heat:0,form:0,nock:0,str:0,kick:0,shown:false}));let head=0;
+const N=40,PAST=Array.from({length:N},()=>({t:-9,m:new Float32Array(NB*12),bow:new T.Matrix4(),s:V(0,0,0),d:V(0,0,1),draw:0,aim:0,heat:0,form:0,nock:0,str:0,kick:0,shown:false}));let head=0;
 const q=new T.Quaternion(),v=V(0,0,0),w=V(0,0,0),m=new T.Matrix4(),inv=new T.Matrix4(),one=V(1,1,1),q2=new T.Quaternion(),HE=no('Head'),NE=no('Neck');
 const place=(o,at,a,s)=>o.makeRotationY(a).setPosition(at).scale(v.setScalar(s));
 export const begin=()=>{for(const p of PAST)p.t=-9;K.on=true;K.k=K.burn=K.nod=0;K.only=false};
 export const end=()=>{K.on=false;for(const o of ALL)o.visible=false};
 const record=()=>{const p=PAST[head=(head+1)%N];p.t=ST.time;for(let i=0;i<NB;i++){const j=IDS[i];q.copy(MQ[j]).multiply(INV[i]);m.compose(MP[j],q,one);v.copy(BP[j]).negate().applyMatrix4(m);const e=m.elements,o=i*12;for(let r=0;r<3;r++){p.m[o+r*4]=e[r];p.m[o+r*4+1]=e[4+r];p.m[o+r*4+2]=e[8+r];p.m[o+r*4+3]=v.getComponent(r)}}
- const h=held();p.s.copy(h.string);p.d.copy(h.dir);p.draw=BOW.draw+.1*(BOW.over||0);p.heat=BOW.heat;p.form=BOW.form;p.nock=BOW.on==='brecoil'?0:BOW.nock;p.str=BOW.str;p.kick=BOW.kick;p.shown=BOW.shown;place(m,v.set(P.x,P.y,P.z).clone(),P.a,HS);p.bow.copy(inv.copy(m).invert()).multiply(bowNow().matrix)};
+ const h=held();p.s.copy(h.string);p.d.copy(h.dir);p.draw=BOW.draw+.1*(BOW.over||0);p.heat=BOW.heat;p.aim=BOW.aim*BOW.hold;p.form=BOW.form;p.nock=BOW.on==='brecoil'?0:BOW.nock;p.str=BOW.str;p.kick=BOW.kick;p.shown=BOW.shown;place(m,v.set(P.x,P.y,P.z).clone(),P.a,HS);p.bow.copy(inv.copy(m).invert()).multiply(bowNow().matrix)};
 /* bend his head forwards round the neck. a: how far */
 const nod=(i,a)=>{const j=IDS[i],o=i*3;m.set(rows[o].x,rows[o].y,rows[o].z,rows[o].w,rows[o+1].x,rows[o+1].y,rows[o+1].z,rows[o+1].w,rows[o+2].x,rows[o+2].y,rows[o+2].z,rows[o+2].w,0,0,0,1);const c=BP[IDS[NE]];inv.makeTranslation(c.x,c.y,c.z).multiply(new T.Matrix4().makeRotationX(a)).multiply(new T.Matrix4().makeTranslation(-c.x,-c.y,-c.z));m.multiply(inv);const e=m.elements;for(let r=0;r<3;r++)rows[o+r].set(e[r],e[4+r],e[8+r],e[12+r])};
-export const NOW={string:V(0,0,0),dir:V(0,0,1),draw:0,nock:0,hand:V(0,0,0)};
+/* he does not only copy the prince: from up there the target lies far below. So he bends at the waist, joint by joint, until his arrow points exactly at it. BEND: all three bends together */
+const BEND=new T.Matrix4(),J1=new T.Matrix4(),J2=new T.Matrix4(),JM=[0,1,2].map(()=>new T.Matrix4()),WAIST=['Spine','Spine1','Spine2'].map(no),goal=V(0,0,0),ax=V(0,0,0),js=V(0,0,0),jd=V(0,0,0);
+const hinge=(down,side)=>{BEND.identity();for(let j=0;j<3;j++){const o=WAIST[j]*3,c=BP[IDS[WAIST[j]]];js.set(rows[o].x*c.x+rows[o].y*c.y+rows[o].z*c.z+rows[o].w,rows[o+1].x*c.x+rows[o+1].y*c.y+rows[o+1].z*c.z+rows[o+1].w,rows[o+2].x*c.x+rows[o+2].y*c.y+rows[o+2].z*c.z+rows[o+2].w);
+ J1.makeTranslation(js.x,js.y,js.z).multiply(J2.makeRotationY(side/3)).multiply(J2.makeRotationAxis(ax,down/3)).multiply(J2.makeTranslation(-js.x,-js.y,-js.z));BEND.multiply(J1);JM[j].copy(BEND)}};
+const aimDown=(k,s0,d0)=>{BEND.identity();if(!K.aim||k<.002)return;goal.copy(K.aim).applyMatrix4(inv.copy(GM).invert());let down=0,side=0;ax.set(d0.z,0,-d0.x).normalize();const wrap=x=>Math.atan2(sin(x),cos(x));
+ for(let i=0;i<6;i++){hinge(down,side);js.copy(s0).applyMatrix4(BEND);jd.copy(d0).transformDirection(BEND);v.copy(goal).sub(js).normalize();down+=Math.asin(jd.y)-Math.asin(v.y);side+=wrap(Math.atan2(v.x,v.z)-Math.atan2(jd.x,jd.z));down=max(-.9,min(1.25,down));side=max(-.8,min(.8,side))}
+ hinge(down*k,side*k);
+ for(let i=1;i<NB;i++){const o=i*3,e=JM[min(2,i-1)].elements;for(let c=0;c<4;c++){const g=['x','y','z','w'][c],x=rows[o][g],y=rows[o+1][g],z=rows[o+2][g];for(let r=0;r<3;r++)rows[o+r][g]=e[r]*x+e[4+r]*y+e[8+r]*z+(c===3?e[12+r]:0)}}};
+export const NOW={head:V(0,0,0),string:V(0,0,0),dir:V(0,0,1),draw:0,nock:0,hand:V(0,0,0)};
 const zz=V(0,0,1),tip=[V(0,0,0),V(0,0,0)],mid=V(0,0,0);
 /* only his arm: g is the matrix that lays it where it shall be */
 export const HAND={m:new T.Matrix4(),flat:.9};
@@ -125,10 +133,12 @@ export const after=()=>{if(!K.on)return;record();U.t.value=calm?1:ST.time;U.grow
  /* between the two moments that lie round the one we want */
  const t=ST.time-K.late;let a=PAST[head],b=a;for(let i=1;i<N;i++){const p=PAST[(head-i+N)%N];if(p.t<0){break}b=p;if(p.t<=t)break;a=p}const f=a===b||b.t>t?(b.t>t?0:1):(t-b.t)/max(1e-4,a.t-b.t),L=(x,y)=>mix(x,y,f);
  for(let i=0;i<ROW;i++){const o=i*4;rows[i].set(L(b.m[o],a.m[o]),L(b.m[o+1],a.m[o+1]),L(b.m[o+2],a.m[o+2]),L(b.m[o+3],a.m[o+3]))}
+ place(GM,K.at,K.a,S);aimDown(ss(0,1,L(b.aim,a.aim)),NOW.string.lerpVectors(b.s,a.s,f),NOW.dir.lerpVectors(b.d,a.d,f).normalize());
+ {const o=HE*3,c=BP[bi('Head')];NOW.head.set(rows[o].x*c.x+rows[o].y*(c.y+9)+rows[o].z*c.z+rows[o].w,rows[o+1].x*c.x+rows[o+1].y*(c.y+9)+rows[o+1].z*c.z+rows[o+1].w,rows[o+2].x*c.x+rows[o+2].y*(c.y+9)+rows[o+2].z*c.z+rows[o+2].w).applyMatrix4(GM)}
  if(K.nod>.001){nod(NE,K.nod*.35);nod(HE,K.nod)}
- const vis=K.k>.01&&K.burn<.99;place(GM,K.at,K.a,S);for(const o of[bones,veil,skin]){o.matrix.copy(GM);o.matrixWorldNeedsUpdate=true;o.visible=vis}
- const form=L(b.form,a.form),shown=vis&&a.shown&&form>.14&&K.burn<.5;bow.visible=shown;arrow.visible=false;NOW.draw=L(b.draw,a.draw);NOW.nock=L(b.nock,a.nock);NOW.string.lerpVectors(b.s,a.s,f).applyMatrix4(GM);NOW.dir.lerpVectors(b.d,a.d,f).normalize().applyAxisAngle(w.set(0,1,0),K.a);if(!shown)return;
- const X=bow.material.uniforms;X.uForm.value=ss(.18,1,form)*(1-ss(.1,.5,K.burn));X.uBend.value=NOW.draw;X.uHeat.value=.35*NOW.draw+.8*a.heat;bow.matrix.copy(GM).multiply(a.bow);bow.matrixWorldNeedsUpdate=true;
+ const vis=K.k>.01&&K.burn<.99;for(const o of[bones,veil,skin]){o.matrix.copy(GM);o.matrixWorldNeedsUpdate=true;o.visible=vis}
+ const form=L(b.form,a.form),shown=vis&&a.shown&&form>.14&&K.burn<.5;bow.visible=shown;arrow.visible=false;NOW.draw=L(b.draw,a.draw);NOW.nock=L(b.nock,a.nock);NOW.string.applyMatrix4(BEND).applyMatrix4(GM);NOW.dir.transformDirection(BEND).applyAxisAngle(w.set(0,1,0),K.a);if(!shown)return;
+ const X=bow.material.uniforms;X.uForm.value=ss(.18,1,form)*(1-ss(.1,.5,K.burn));X.uBend.value=NOW.draw;X.uHeat.value=.35*NOW.draw+.8*a.heat;bow.matrix.copy(GM).multiply(BEND).multiply(a.bow);bow.matrixWorldNeedsUpdate=true;
  if(form>.8){for(const i of[0,1]){const p=limb(i?-1:1,.9),y=abs(p.y)/80;p.z-=NOW.draw*17*y*y;p.y*=1-NOW.draw*.075*y*y;tip[i].copy(p).applyMatrix4(bow.matrix)}if(a.str>.5)mid.copy(NOW.string);else mid.copy(tip[0]).lerp(tip[1],.5);F.line(tip[0],mid,.10,1);F.line(mid,tip[1],.10,1)}
  if(NOW.nock>.05){arrow.visible=true;const g=ss(0,1,NOW.nock),th=S*mix(.4,1.5,g);arrow.matrix.compose(NOW.string,q2.setFromUnitVectors(zz,NOW.dir),v.set(th,th,S*mix(.15,1,g)));arrow.matrixWorldNeedsUpdate=true;v.copy(NOW.string).addScaledVector(NOW.dir,ALEN*S);F.spot(v,3.2+1.6*a.heat,F.HOT,0,.55*g);F.spot(v,7,F.WARM,0,.22*g*(.4+a.heat));
   w.copy(NOW.dir).negate();for(let i=0;i<6;i++){const u=.35+i*.12;v.copy(NOW.string).addScaledVector(NOW.dir,ALEN*S*u);F.tuft(v.addScaledVector(w,.6),.55*g,2.0*g,1,i,w)}}};

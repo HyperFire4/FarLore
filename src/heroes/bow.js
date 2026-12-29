@@ -40,7 +40,7 @@ export const spell=s=>{B.spell=s;B.want=false;B.call=true;s.aim(aimP);seeBow();l
 export const stop=at=>{B.down=B.want=B.call=false;B.spell=null;if(at)Object.assign(B,{on:null,form:0,draw:0,nock:0,hold:0,aim:0,arch:0,str:0,still:0,kick:0,heat:0,cam:0})};
 export const armed=()=>B.call&&ST.mode==='play'&&!P.gl;
 export const stow=()=>{if(!armed())return false;stop();return true};
-export const reset=()=>{stop(true);seeAgain();for(const o of FLY)o.t=9;F.clearFire();C4.clear();for(const m of parts())m.visible=false;dot(false)};
+export const reset=()=>{stop(true);seeAgain();warm=false;for(const o of FLY)o.t=9;F.clearFire();C4.clear();for(const m of parts())m.visible=false;dot(false)};
 const aiming=()=>B.call&&(B.down||B.want||B.spell||B.gift||B.on==='brecoil'&&B.f<9)&&able();
 export const isAiming=()=>B.cam>.02||aiming();
 
@@ -78,14 +78,22 @@ const dot=g=>{if(g!==told)ST.onAim?.(told=g)};
 const look=()=>{seen=.7;lookRound(P.x,P.y,P.z,RANGE)};
 /* the first thing on a line: how far, and what it is */
 const trace=(o,d,len,fat=0)=>{let best=castFar(o.x,o.y,o.z,d.x,d.y,d.z,len),foe=null,kind=best<Infinity?'wall':null;best=min(best,len);
- /* the slope of a valley is not a body, so feel along the ground */
- const st=max(.5,min(3,len/24));for(let k=st;k<best+st;k+=st){const q=min(k,best);if(H(o.x+d.x*q,o.z+d.z*q)>o.y+d.y*q){let a=q-st,b=q;for(let i=0;i<7;i++){const m=(a+b)/2;H(o.x+d.x*m,o.z+d.z*m)>o.y+d.y*m?b=m:a=m}if(b<best||!kind){best=max(0,b);kind='ground'}break}if(q>=best)break}
+ /* the slope of a valley is not a body, so feel along the ground, with short steps near him and longer ones far away. Bridges, terraces and floors under a roof count too */
+ {const low=(k,y0)=>{const x=o.x+d.x*k,z=o.z+d.z*k,y=o.y+d.y*k;return max(H(x,z),A.ground(x,z,max(y,y0)))>y};let p=0;for(let k=.4;;k+=max(.4,min(3,k*.06))){const q=min(k,best),y0=o.y+d.y*p;if(low(q,y0)){let a=p,b=q;for(let i=0;i<8;i++){const m=(a+b)/2;low(m,y0)?b=m:a=m}if(b<best||!kind){best=max(0,b);kind='ground'}break}if(q>=best)break;p=q}}
  if(d.y<0){const W=WATER(o.x,o.z),k=(W-o.y)/d.y;if(k>=0&&k<best){const x=o.x+d.x*k,z=o.z+d.z*k,W2=WATER(x,z);if(W2>H(x,z)+.05&&abs(W2-W)<.5){best=k;kind='water'}}}
  const body=(b,r,h)=>{const x=o.x-b.x,z=o.z-b.z,a=d.x*d.x+d.z*d.z,B2=x*d.x+z*d.z,c=x*x+z*z-r*r,q=B2*B2-a*c;if(q<0||a<1e-6)return;const k=max(0,(-B2-Math.sqrt(q))/a);if(c>0&&-B2<0||k>best)return;const y=o.y+d.y*k-b.y;return y>-.2&&y<h?k:undefined};
  if(A.id==='town'){for(const f of FOES){if(f.down)continue;const k=body(f,f.r+fat,f.h+fat);if(k!==undefined&&k<best){best=k;kind='foe';foe=f}}
   for(const f of FOLK){if(abs(f.x-o.x)>len+1||abs(f.z-o.z)>len+1)continue;const k=body(f,.42,1.9);if(k!==undefined&&k<best){best=k;kind='folk';foe=f}}}
  return kind?{d:best,kind,foe}:null};
+export const aimed=()=>({p:aimP,on,eye,dir,find:()=>{findAim();sharp()},look});
 const findAim=()=>{cam.getWorldDirection(dir);cam.getWorldPosition(eye);chest.set(P.x,P.y+1.45,P.z);/* from the eye, but only what lies beyond him */const t0=max(0,u.copy(chest).sub(eye).dot(dir)+.6);u.copy(eye).addScaledVector(dir,t0);const h=trace(u,dir,RANGE,.12);on=h;aimP.copy(u).addScaledVector(dir,h?max(h.d,2.5):RANGE*.8)};
+/* what is really to be seen under the dot, leaf by leaf: only the one point in the middle is drawn again, beyond him, and its depth read back. That costs a little, so only the
+   attacks that strike a whole field ask for it, once. Returns the distance, or null for the sky */
+let probe=null,warm=false;const peek=from=>{if(!probe){const t=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)}),o=new T.WebGLRenderTarget(1,1),s=new T.Scene();/* so that everything is drawn with the very shaders of the picture, and none has to be made anew */t.isXRRenderTarget=true;t.texture.colorSpace=T.SRGBColorSpace;s.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{d:{value:t.depthTexture}},vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform highp sampler2D d;void main(){float z=texture2D(d,vec2(.5)).r;vec3 k=fract(z*vec3(1.,255.,65025.));k.xy-=k.yz/255.;gl_FragColor=vec4(k,z<1.?1.:0.);}'})));s.children[0].frustumCulled=false;probe={t,o,s,c:new T.PerspectiveCamera(.12,1,1,500),q:new T.Camera(),px:new Uint8Array(4)}}
+ const{t,o,s,c,q,px}=probe,was=R.getRenderTarget(),sh=R.shadowMap.autoUpdate;c.near=max(.2,from);c.updateProjectionMatrix();c.position.copy(eye);c.quaternion.copy(cam.quaternion);c.updateMatrixWorld();R.shadowMap.autoUpdate=false;
+ try{R.setRenderTarget(t);R.clear();R.render(SCENE,c);R.setRenderTarget(o);R.render(s,q);R.readRenderTargetPixels(o,0,0,1,1,px)}catch(e){px[3]=9}R.setRenderTarget(was);R.shadowMap.autoUpdate=sh;if(px[3]===9)return undefined;if(!px[3])return null;
+ const z=px[0]/255+px[1]/65025+px[2]/16581375,n=c.near,f=c.far;return n*f/(f-z*(f-n))};
+const sharp=()=>{const from=u.distanceTo(eye),d=peek(from);if(d===undefined)return;const h=on,k=h?h.d+from:1e9;if(d===null){if(h?.kind!=='water')on=null;return}if(h?.kind==='water'&&k<d)return;const D=max(d-from,.5);on={d:D,kind:h&&abs(k-d)<1.2?h.kind:'wall',foe:h&&abs(k-d)<1.2?h.foe:null};aimP.copy(eye).addScaledVector(dir,max(d,from+.5))};
 /* called with the finished camera. While he aims it looks over his right shoulder, so that he does not stand in front of his own target */
 export const view=(c,dt)=>{const a=aiming();if(!ST.FPV&&B.cam>.002&&!ST.cine){const s=ss(0,1,B.cam),sx=cos(ST.yaw),sz=-sin(ST.yaw);let d=.62*s;const o=c.position,k=cast(o.x,o.y,o.z,sx,0,sz,d+.25);if(k<Infinity)d=max(0,k-.25);o.x+=sx*d;o.z+=sz*d;o.y+=.10*s;c.updateMatrixWorld()}
  if(!calm&&!ST.cine){const s=.0045*B.heat*B.heat+.05*B.punch**3*B.pow;if(s>.0004){const t=ST.time,o=c.position;o.x+=sin(t*47)*s;o.y+=sin(t*53+1)*s;o.z+=sin(t*41+2)*s;c.updateMatrixWorld()}}
@@ -94,7 +102,7 @@ export const zoom=()=>mix(1,.66,ss(0,1,B.cam))-.07*B.heat+.10*B.punch*B.pow;
 
 /* ---- how he moves while he aims: slower, to all sides, and he always faces the target ---- */
 const turn=(a,b,k)=>a+atan2(sin(b-a),cos(b-a))*k;
-export const steer=(dt,mx,mz,m)=>{if(!aiming()||busy()||P.gl)return false;const top=m>.05?min(1,m)*(P.gr?3.05:max(3,P.v)):0;if(P.gr||m>.05)P.v+=(top-P.v)*min(1,dt*(P.gr?9:1.5));if(m>.05){const to=atan2(mx,mz);ST.mdir=P.v<.6?to:turn(ST.mdir,to,min(1,dt*11))}P.a=turn(P.a,ST.yaw+PI,min(1,dt*13));return true};
+export const steer=(dt,mx,mz,m)=>{if(!aiming()||busy()||P.gl)return false;const top=m>.05?min(1,m)*(P.gr?3.05:max(3,P.v)):0;if(P.gr||m>.05)P.v+=(top-P.v)*min(1,dt*(P.gr?9:1.5));if(m>.05){const to=atan2(mx,mz);ST.mdir=P.v<.6?to:turn(ST.mdir,to,min(1,dt*11))}/* to the dot itself, not only the way the camera looks. For a special shot he whips round */const x=aimP.x-P.x,z=aimP.z-P.z;P.a=turn(P.a,hypot(x,z)>1.5?atan2(x,z):ST.yaw+PI,min(1,dt*(B.spell?20:13)));return true};
 export const strafe=()=>aiming()&&!busy();
 
 /* ---- the pose ---- */
@@ -119,6 +127,8 @@ const blank=()=>({q:MV.map(()=>new T.Quaternion()),h:V(0,94,0)}),CUR=blank(),FRO
 const UPPER=MV.map(i=>/Spine|Shoulder|Arm|Hand|Neck|Head/.test(BN[i])),SPINE=['Spine','Spine1','Spine2'],MSP=SPINE.map(n=>MV.indexOf(bi(n))),MHI=MV.indexOf(HI),SP=bi('Spine2');
 const HQ=new T.Quaternion(),lag=V(0,0,0),lagV=V(0,0,0);let wasA=0,wasVy=0,sway=0;
 
+/* a shot only leaves the string when he has turned to where it goes (in the air he cannot turn, there it does not wait) */
+const faces=()=>P.gl||busy()||ay_()<.35,ay_=()=>abs(atan2(sin(atan2(aimP.x-P.x,aimP.z-P.z)-P.a),cos(atan2(aimP.x-P.x,aimP.z-P.z)-P.a)));
 /* the course of things: which move he is in. Every move ends where the next begins */
 const course=dt=>{const here=able(),b=busy(),fr=dt*30,wants=B.down||B.want||!!B.spell,quick=B.spell&&!B.spell.slow||B.gift,off=B.spell?!B.spell.keep?.():B.want;B.kick=max(0,B.kick-dt/.42);
  if(!here&&B.call)stop();
@@ -128,7 +138,7 @@ const course=dt=>{const here=able(),b=busy(),fr=dt*30,wants=B.down||B.want||!!B.
  let shoot=false;switch(B.on){
   case'bequip':if(!b){B.f+=fr*(quick?2.2:1);B.form=max(B.form,min(1,B.f/23))}if(B.f>=23&&wants)go('bdraw',13,0);else if(B.f>=26)go('bidle',0,0);break;
   case'bidle':B.f+=dt*10;B.form=min(1,B.form+dt*3);if(wants&&!b&&B.form>=1)go('bdraw',13,0);break;
-  case'bdraw':ease('rate',off||B.gift?(B.f<19?1.5:2.7):B.f<19?1.1:1.6,14,dt);B.f+=fr*B.rate;if(off&&B.f>=28.5)shoot=true;else if(!wants&&B.f<16)go('bidle',0,.2);else if(B.f>=31)go('baim',B.gift?24:0,.1);break;
+  case'bdraw':ease('rate',off||B.gift?(B.f<19?1.5:2.7):B.f<19?1.1:1.6,14,dt);B.f+=fr*B.rate;if(off&&B.f>=28.5&&faces())shoot=true;else if(!wants&&B.f<16)go('bidle',0,.2);else if(B.f>=31)go('baim',B.gift?24:0,.1);break;
   case'baim':B.f=min(28,B.f+dt*7.5*1.6);if(off)shoot=true;break;
   case'brecoil':B.f+=fr*(B.f<7?.95:1.2);if(wants&&B.f>=9)go('bdraw',13,.14);else if(B.f>=21)go('bidle',0,.2);break;
   case'bdisarm':B.f+=fr;B.form=min(B.form,max(0,1-B.f/10));if(B.call)go('bequip',B.form*23,0);else if(B.f>=12)B.on=null;break}
@@ -175,7 +185,7 @@ export const pose=dt=>{const now_=course(dt);idle(dt);if(!ST.FPV||P.gl)for(const
  v.copy(C).sub(sl);const b=v.dot(D),r=v.lengthSq()-L*L,far=-b+Math.sqrt(max(0,b*b-r));HL.copy(C).addScaledVector(D,far-(3.5+5*B.pow*B.heat)*B.kick*B.kick);/* the grip is in his palm, and the arrow lies left of it on his first finger */HL.addScaledVector(SIDE,3.4).addScaledVector(TOP,-3.9);
  /* and as long as he does not aim, his arm hangs loosely and swings with his steps, only less than the other one, for the bow has weight */
  const cl=(1-ss(.55,1,B.form))*(B.on==='bequip'?1:0),op=ss(.75,.35,B.form)*(B.call?1:0),hd=MP[ARM[0][2]];
- if(!fp){v.set(sl.x+mix(12,15,run),sl.y-mix(50,45,run),sl.z+mix(5,9,run)).lerp(hd,mix(.35,.55,run)).lerp(hd,fl);/* while he calls it he holds out his open hand */v.lerp(w.set(sl.x+15,sl.y-22,sl.z+38),cl);v.lerp(HL,ss(0,1,k));arm(0,v,w.set(mix(.55,.75,k),mix(-.35,-.62,k),mix(-.9,-.25,k)),h)}
+ if(!fp){{/* straight down at his side */const l=(MP[ARM[0][1]].distanceTo(sl)+hd.distanceTo(MP[ARM[0][1]]))*mix(.992,.95,run);v.set(mix(.17,.24,run),-1,mix(.03,.12,run)).normalize().multiplyScalar(l).add(sl).lerp(hd,mix(.06,.5,run)).lerp(hd,fl)}/* while he calls it he holds out his open hand */v.lerp(w.set(sl.x+15,sl.y-22,sl.z+38),cl);v.lerp(HL,ss(0,1,k));arm(0,v,w.set(mix(.25,.75,k),mix(-.2,-.62,k),mix(-1,-.25,k)),h)}
  else if(k>.004)arm(0,HL,w.set(.6,-1,-.1),k);
  /* through his own eyes he carries it lower and further out, or it would hide the world */
  if(fp&&k<.996){const c=(1-k)*h,bob=sin(AS.ph*PI*4)*1.6*ss(.4,3,P.v);v.copy(MP[HEAD]).add(w.set(20.5,-12.5+bob,57)).addScaledVector(lag,1);if(B.on==='bequip')v.lerp(w.set(13,-5,60).add(MP[HEAD]),sin(ss(5,24,B.f)*PI));arm(0,v,w.set(.5,-1,-.2),c)}
@@ -211,10 +221,9 @@ const split=(d,to)=>{const a=atan2(d.x,d.z),far=to.distanceTo(toWorld(pb,STR));f
 const loose=()=>{const pow=min(1,.62+.38*(B.on==='baim'?ss(0,6,B.f):0)),s=B.spell,tri=third()&&B.heat<.25;B.pow=B.heat;B.kick=1;B.punch=B.heat>.25?1:0;B.nock=0;B.shots++;
  if(s){B.spell=null;toWorld(gw,GR);dw.copy(aimP).sub(toWorld(pa,STR)).normalize();C4.release(gw,dw,max(.6,B.heat),false);s.fire(pa,dw);ST.onShot?.(1);return}
  /* the pose can be a little behind the eye, the arrow is not */findAim();const o=send(aimP,pow,B.heat);toWorld(gw,GR);if(B.heat>.25){B.quick=0;C4.release(gw,o.d,B.heat,ST.FPV)}else{if(ST.time-B.last>3.5)B.quick=0;B.quick++;B.last=ST.time;F.burst(gw,14,1.8,o.d,5);F.spark(gw.x,gw.y,gw.z,0,0,0,{k:0,s:.75,d:.16,c:F.HOT,g:0,wob:0});if(tri)split(o.d,aimP)}ST.onShot?.(pow)};
-/* a place on the ground that he looks at, no further than R, for the attacks that strike a whole field. It is drawn to opponents near the line of his eyes */
-export const place=(R,o)=>{look();findAim();const y=ST.yaw+PI;o.copy(aimP);let d=hypot(o.x-P.x,o.z-P.z);if(!on||d>R){o.set(P.x+sin(y)*R*.5,P.y,P.z+cos(y)*R*.5)}else if(d<5)o.set(P.x+sin(y)*5,P.y,P.z+cos(y)*5);
- if(A.id==='town'){const near=(r)=>FOES.filter(f=>!f.down&&hypot(f.x-o.x,f.z-o.z)<r);let l=near(3.5);if(!l.length){const f=aimAt(P.x,P.y,P.z,R,y,.5);if(f){o.set(f.x,f.y,f.z);l=near(3.5)}}if(l.length){o.set(0,0,0);for(const f of l){o.x+=f.x/l.length;o.z+=f.z/l.length;o.y+=f.y/l.length}}}
- let g=floorY(o.x,o.z,o.y+.6,1);/* over an edge there is nothing for it to stand on: then it comes back towards him, onto firm ground */if(max(g,WATER(o.x,o.z))<o.y-14){const x=o.x-P.x,z=o.z-P.z,l=hypot(x,z)||1;for(let r=min(l,R*.5);r>1;r-=1){o.set(P.x+x/l*r,P.y,P.z+z/l*r);g=floorY(o.x,o.z,o.y+.6,1);if(g>o.y-6)break}}if(g>o.y-60)o.y=g;o.y=max(o.y,WATER(o.x,o.z));return o};
+/* what the dot lies on, for the attacks that strike a whole field: o is the ground there, hit the very spot. With only sky under the dot it is the ground that way, 60 m off */
+export const place=(o,hit)=>{look();findAim();sharp();/* what is further away than an arrow flies it strikes on the way there */const none=!on,far=none||on.d>RANGE;if(far)aimP.copy(u).addScaledVector(dir,none?60:RANGE);hit?.copy(aimP);if(!far&&on.kind==='foe')o.set(on.foe.x,on.foe.y,on.foe.z);else{o.copy(aimP);/* at a wall: at its foot, on this side */if(!far&&on.kind==='wall')o.addScaledVector(dir,-min(.7,on.d*.5))}
+ let g=floorY(o.x,o.z,o.y+.6,1);/* over an edge there is nothing for it to stand on: then it comes back towards him, onto firm ground */if(far&&max(g,WATER(o.x,o.z))<P.y-30){const x=o.x-P.x,z=o.z-P.z,l=hypot(x,z)||1;for(let r=min(l,40);r>1;r-=1){o.set(P.x+x/l*r,P.y,P.z+z/l*r);g=floorY(o.x,o.z,o.y+.6,1);if(g>o.y-6)break}}if(g>-1e4)o.y=g;o.y=max(o.y,WATER(o.x,o.z));if(far)hit?.copy(o);return o};
 /* the bow as he holds it, for the giant who moves with him: where the string is held (centimetres, as seen from him) and which way it points */
 export const held=()=>({string:STR,dir:D});
 const G=5.5,CH=['#ff9a2e','#e8c052'];
@@ -232,7 +241,7 @@ const fly=dt=>{for(const o of FLY){if(o.t>4.5)continue;o.t+=dt;if(o.st){if(o.foe
 
 const FX={tail:V(0,0,0),tip:V(0,0,0),dir:V(0,0,1),side:V(1,0,0),top:V(0,1,0),arms:[0,1,2,3].map(()=>V(0,0,0)),eye2:[0,1].map(()=>({p:V(0,0,0),d:V(0,0,0)})),feet:[V(0,0,0),V(0,0,0)],palm:V(0,0,0),ready(){B.ready=1}};
 /* ---- after the pose, when everybody stands where he is drawn ---- */
-export const after=dt=>{if(eyes&&!B.call&&!B.on)seeAgain();F.first();fly(dt);const f=B.form,vis=B.shown&&f>.01&&!P.hide;bow.visible=vis&&f>.14;let any=false;
+export const after=dt=>{if(eyes&&!B.call&&!B.on)seeAgain();F.first();/* the first look of this kind takes longest, so it is done while he arrives, not when he shoots */if(!warm&&ST.mode==='play'){warm=true;cam.getWorldPosition(eye);peek(1)}fly(dt);const f=B.form,vis=B.shown&&f>.01&&!P.hide;bow.visible=vis&&f>.14;let any=false;
  if(vis){const U=bow.material.uniforms,pull=B.draw+.10*(B.over||0),K=B.kick>0?sin((1-B.kick)*26)*B.kick*B.kick*.12:0;U.uForm.value=ss(.18,1,f);U.uBend.value=pull+K;U.uHeat.value=.35*pull+.8*B.heat+B.kick*.6;toWorld(gw,GR);dw.set(0,0,1).transformDirection(bow.matrix);
   /* the string, from tip to hand to tip */
   if(f>.8){const sk=ss(.8,1,f),b=pull+K;tip.forEach((o,i)=>{const s=i?-1:1,uu=.90,p=limb(s,uu);const y=abs(p.y)/(LIMB+4);p.z-=b*17*y*y;p.y*=1-b*.075*y*y;o.copy(p).applyMatrix4(bow.matrix)});if(B.str>.5)toWorld(mid,STR);else mid.copy(tip[0]).lerp(tip[1],.5).addScaledVector(dw,-K*.6);const th=(ST.FPV?.0035:.0062)*sk;F.line(tip[0],mid,th,sk);F.line(mid,tip[1],th,sk)}
