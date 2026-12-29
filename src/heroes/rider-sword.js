@@ -5,7 +5,7 @@
    L: 0 the sword goes where the hand goes, 1 it lies on that line. u: 1 only the tip is in the mouth, 0 all the way in. w: his hands are on it.
    All of this is laid over the finished pose, so it works while he stands, runs or falls. Centimetres in the T-pose */
 import * as T from 'three';
-import {min,max,mix,V,sin,cos,ss,PI} from '../world/palette.js';
+import {min,max,abs,mix,V,sin,cos,ss,PI} from '../world/palette.js';
 import {SWORD,SCAB,BONES,BN,BP,BQ,PAR,bi,HS} from '../world/hero.js';
 import {MP,MQ,LQ,AS,ARM,refresh,twist} from '../world/animation.js';
 import {SLANT,hold,memory} from './arm.js';
@@ -49,7 +49,7 @@ const step=dt=>{const S=SW;if(S.drive){Object.assign(S,{lw:null},S.drive);S.lw??
 export const poseSword=(dt,free)=>{const S=SW;DT=dt;step(dt);const L=S.L,home=L===1&&S.u===0,near=ss(0,1,L);
  /* his chest turns towards the scabbard, and he glances down at it */const b=S.drive?0:near*max(S.w,S.u);if(b>.01){twist('Spine1',qa.setFromAxisAngle(Y,.24*b));for(const n of['Neck','Head'])twist(n,qa.setFromEuler(new T.Euler(.10*b,.10*b,0)))}
  HB.compose(MP[HI],MQ[HI],ONE).multiply(IH);HQ.copy(MQ[HI]).multiply(IHQ);CQ.copy(MQ[SP]).multiply(ICQ);
- /* he carries it low at his side, and behind him when he runs */S.c+=((free&&S.goal&&!S.drive&&L===0?1:0)-S.c)*(1-Math.exp(-dt*9));if(S.c>.01){const r=ss(1.5,4.5,AS.v);va.set(mix(-32,-40,r),mix(84,94,r),mix(12,-16,r)).applyMatrix4(HB);if(S.c<.5)from('carry','stroke');vb.set(mix(-.22,-.42,r),mix(-.52,-.28,r),mix(.82,-.86,r)).normalize().applyQuaternion(HQ);take(1,va,vb,vc.copy(POLE[1]).setZ(-.7).applyQuaternion(CQ),S.c*(1-near),'carry')}else MEM.carry.on=false;
+ /* he carries it low at his side: the arm hangs down, thumb forwards, and the blade points ahead and to the ground. When he runs the arm swings a little with his stride */S.c+=((free&&S.goal&&!S.drive&&L===0?1:0)-S.c)*(1-Math.exp(-dt*9));if(S.c>.01){const r=ss(1.5,4.5,AS.v),a=MP[ARM[1][0]],sw=max(-1,min(1,(MP[E1].z-a.z-8)/32))*r;/* it hangs from the shoulder, not from the hips: they lean and turn when he runs, the arm stays straight */va.set(-17,-63+3*abs(sw),mix(9,4,r)+15*sw).add(a);if(S.c<.5)from('carry','stroke');vb.set(-.27,mix(-.42,-.26,r)+.22*sw,.9).normalize();take(1,va,vb,vc.set(-.3,-.1,-1),S.c*(1-near),'carry')}else MEM.carry.on=false;
  inHand(HAND);/* a stroke: grip and blade stay where the clip has them, and the arm behind them is bent as arms bend */if((L<1||S.drive&&S.w<1)&&S.c<.99){const k=elbow(vc.clone());va.copy(HAND.p);vb.set(0,-1,0).applyQuaternion(HAND.q);if(S.c>=.5)from('stroke','carry');else if(led>=1)from('stroke','line');take(1,va,vb,k,1-S.c,'stroke');inHand(HAND)}else MEM.stroke.on=false;line(S.u,IN);IN.p.applyMatrix4(HB);IN.q.premultiply(HQ);IN.d.applyQuaternion(HQ);
  if(L===0)Object.assign(NOW,{}),NOW.p.copy(HAND.p),NOW.q.copy(HAND.q),NOW.s.copy(HAND.s),led=0;
  else{const k=near;/* round before his chest, never through it */va.set(-14,128,40).applyMatrix4(HB);NOW.p.copy(HAND.p).multiplyScalar((1-k)**2).addScaledVector(va,2*k*(1-k)).addScaledVector(IN.p,k*k);
