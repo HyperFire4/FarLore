@@ -168,7 +168,7 @@ const CP=V(0,0,0),CL=V(0,0,0);let fov=0;
 const by=(o,f,r,h)=>{const s=sin(K.a),c=cos(K.a);return o.set(K.at.x+s*f-c*r,K.at.y+h,K.at.z+c*f+s*r)};
 /* of several places near the prince the first with a free view of him (or the freest), so that no wall stands in the picture */
 const roomy=l=>{let best=l[0],top=-1;for(const o of l){a.set(N.x,N.y+1.7,N.z);const q=sight(a,spot(CP2,...o));if(q>top+.04){top=q;best=o}if(q>.98)break}roomy.q=top;return best};
-const film=(cam,dt)=>{const t=F.t;if(t<.05)fov=cam.fov;if(t>T_.end-.7){if(abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}return}
+const film=(cam,dt)=>{const t=F.t;if(t<.05||!fov)fov=cam.fov;if(t>T_.end-.7){if(abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}return}
  const E=(p,q)=>ss(p,q,t),lin=(p,q)=>ss2((t-p)/(q-p)),s=N.s,h=MP[bi('Head')];let z=50,org=null,roll=0,gap=.35;
  mood((1-Math.exp(-dt*80))*ss(0,.7,t)*(1-ss(T_.out,T_.end-.3,t)));
  /* his face */
