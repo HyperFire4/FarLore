@@ -29,11 +29,13 @@ float seaF(vec3 o,vec3 d,float L){float w=L-inAir(o,d,L,uAirA)*uAirW.x-inAir(o,d
 float caus(vec2 p){p=mod(p*6.2832,6.2832)-250.;vec2 i=p;float c=1.;for(int n=0;n<3;n++){float t=uSeaT*.55*(1.-3.2/float(n+1));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));c+=1./length(vec2(p.x/(sin(i.x+t)/.005),p.y/(cos(i.y+t)/.005)));}c/=3.;return min(1.6,pow(abs(1.17-pow(c,1.4)),8.));}
 `;
 /* night mist: lies on the ground, is thicker further off, drifts slowly. mh: height over the ground */
-const MIST=`uniform float uMist,uMT;uniform vec4 uMK;uniform vec3 uMistC;varying float vMh;varying vec2 vMp;
-float mist(float d){float mz=uMK.z>1.5?.22:1.,b=.5+.5*sin(vMp.x*.045*mz+uMT*.16+1.7*sin(vMp.y*.052*mz-uMT*.11));return uMist*smoothstep(uMK.x,uMK.y,d)*(uMK.w+(.30+.26*b)*exp(-max(vMh,0.)/((5.+7.*b)*uMK.z)));}
+const MIST=`uniform float uMist,uMT,uMistY;uniform vec4 uMK;uniform vec3 uMistC;varying float vMh;varying vec2 vMp;
+/* uMK.z below 0: a sea of fog in the depths that thins out upwards, -uMK.z metres for each step. What hides a thing is all the fog between it and the eye */
+float deepFog(float d){float H=-uMK.z,a=clamp((cameraPosition.y-uMistY)/H,-5.,9.),b=clamp(vMh/H,-5.,9.),q=b-a,n=.80+.40*sin(vMp.x*.013+uMT*.05+1.6*sin(vMp.y*.011-uMT*.04))*sin(vMp.y*.017+uMT*.03);float I=abs(q)<.01?exp(-a):(exp(-a)-exp(-b))/q;return uMist*(1.-exp(-uMK.w*n*I*max(0.,d-uMK.x)));}
+float mist(float d){if(uMK.z<-1.5)return deepFog(d);float mz=uMK.z>1.5?.22:1.,b=.5+.5*sin(vMp.x*.045*mz+uMT*.16+1.7*sin(vMp.y*.052*mz-uMT*.11));return uMist*smoothstep(uMK.x,uMK.y,d)*(uMK.w+(.30+.26*b)*exp(-max(vMh,0.)/((5.+7.*b)*uMK.z)));}
 `,MISTV=`
 #ifdef USE_INSTANCING
- vec4 mW=instanceMatrix*vec4(transformed,1.);vMh=uMK.z>1.5?mW.y-uMistY:max(mW.y-instanceMatrix[3].y,mW.y-uMistY-28.);
+ vec4 mW=instanceMatrix*vec4(transformed,1.);vMh=abs(uMK.z)>1.5?mW.y-uMistY:max(mW.y-instanceMatrix[3].y,mW.y-uMistY-28.);
  #else
  vec4 mW=modelMatrix*vec4(transformed,1.);vMh=mW.y-uMistY;
  #endif
@@ -41,6 +43,9 @@ float mist(float d){float mz=uMK.z>1.5?.22:1.,b=.5+.5*sin(vMp.x*.045*mz+uMT*.16+
  `;
 const LEAFY=`/* by day the blue leaves of the Spirit Forest are plain green */
 vec3 leafy(vec3 c){float k=smoothstep(.40,.75,c.b/max(c.g,.001))*step(c.r,c.b)*(1.-uSpi),g=max(c.g,c.b*.62);return mix(c,vec3(g*.50,g*1.02,g*.20),k);}
+`;
+/* the light that lamps throw on streets and walls, drawn once into a picture seen from above (see night/light.js). at: a place, y: its height */
+const LAMP=`uniform sampler2D uLm;uniform vec4 uLmO;vec3 lampAt(vec2 at,float y){vec2 q=(at-uLmO.xy)*uLmO.z;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec3(0.);vec4 m=textureLod(uLm,q,0.);float h=y-(m.a*161.9-96.);return m.rgb*m.rgb*2.*exp(-max(h-2.5,0.)/6.5)*smoothstep(-7.,-2.,h);}
 `;
 const NOISE=`float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
@@ -53,7 +58,7 @@ float sn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
    15 dragon body (belly plates and scales) 16 small scales 17 living flame 18 burning feather 19 carved scales 20 rock with glowing cracks
    Spirit Forest: 21 glowing river 22 things that glow by themselves 23 lake 24 streams of light 25 old bark with moss 26 mossy rock 27 golden heart
    28 mushroom cap 29 mushroom stem and spots 30 leaves that glow 32 flowers that glow.
-   City of the Giants: 33 masonry of huge blocks 34 weathered carved stone 35 its ground 36 still dark water that mirrors 37 cliffs 38 carved columns 39 runes that glow at night 40 white falling water. Water Kingdom, from 41: glow, pearl stone, paving, canal, falls, windows, lines of energy, sea floor, coral, parasols, glass roofs, stems, strands, skin of animals, warm lamps. Snowhaven, from 60: snow with rock, shingles, snow on things, carved knotwork, boards, fjord, ice, runes, logs, river, hot pools. By day all of these are ordinary plants and stones. Detail is drawn as ink marks, not texture. */
+   City of the Giants: 33 masonry of huge blocks 34 weathered carved stone 35 its ground 36 still dark water that mirrors 37 cliffs 38 carved columns 39 runes that glow at night 40 white falling water. Water Kingdom, from 41: glow, pearl stone, paving, canal, falls, windows, lines of energy, sea floor, coral, parasols, glass roofs, stems, strands, skin of animals, warm lamps. Snowhaven, from 60: snow with rock, shingles, snow on things, carved knotwork, boards, fjord, ice, runes, logs, river, hot pools. City of Endless Night, from 80: its ground of wet cobbles, slates, gothic masonry, rose window, leaded glass, half-timbered walls seen from afar, plaster, dark river, statue stone, feathers. By day all of these are ordinary plants and stones. Detail is drawn as ink marks, not texture. */
 const mat=new T.MeshToonMaterial({gradientMap:ramp,vertexColors:true,side:T.DoubleSide});
 mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk:U.ink,uPx:U.px,uT:U.time,uGlow:U.glow,uGold:U.gold,uSpi:U.spi,uMist:U.mist,uMistC:U.mistC,uMistY:U.mistY,uMT:U.time,uMK:U.mistK,uHd:U.heads,uRip:U.rip,uRipO:U.ripO,uTop:U.top,uLow:U.low,uP1:U.pave1,uP2:U.pave2,uR1:U.rock1,uR2:U.rock2,uAsh:U.ash,uDeep:U.deep,uBl:U.bl,uLm:U.lm,uLmO:U.lmO,...SEAU});
  s.vertexShader='attribute float kind;uniform vec4 uMK;uniform float uT,uMistY;varying float vMh;varying vec2 vMp;varying float vK;varying vec3 wp,wn;varying vec2 vU;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -66,7 +71,7 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
  W=instanceMatrix*W;{mat3 im=mat3(instanceMatrix);wn=normalize(im*(normal/vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2]))));}
  #endif
  wp=(modelMatrix*W).xyz;if(kind>35.5&&kind<36.5&&abs(wp.y)<4.01){W.y+=.07*sin(wp.x*.11+wp.z*.07+uT*.9)+.05*sin(wp.z*.13-wp.x*.06+uT*1.3);transformed.y=W.y;}${MISTV}if(abs(kind-4.)<.1||kind>34.5&&kind<35.5&&uMK.z<1.5)vMh=0.;`);
- s.fragmentShader='uniform float uSun,uHatch,uPx,uT,uGlow,uGold,uSpi,uDeep,uBl;uniform vec3 uInk,uP1,uP2,uR1,uR2,uAsh,uTop,uLow;uniform vec4 uHd[8],uRipO;uniform sampler2D uRip,uLm;uniform vec4 uLmO;varying float vK;varying vec3 wp,wn;varying vec2 vU;\n'+NOISE+LEAFY+MIST+SEA+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ s.fragmentShader='uniform float uSun,uHatch,uPx,uT,uGlow,uGold,uSpi,uDeep,uBl;uniform vec3 uInk,uP1,uP2,uR1,uR2,uAsh,uTop,uLow;uniform vec4 uHd[8],uRipO;uniform sampler2D uRip;varying float vK;varying vec3 wp,wn;varying vec2 vU;\n'+LAMP+NOISE+LEAFY+MIST+SEA+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 flatN=cross(dFdx(wp),dFdy(wp));float K=floor(vK+.5),dist=length(vViewPosition),near=1.-smoothstep(38.,85.,dist),mark=0.,em=0.,ge=1.,hot=0.;vec3 c=diffuseColor.rgb;vec3 an=abs(wn);vec2 q=an.x>an.z?wp.zy:wp.xy;
 #if defined(HAS_1)
  if(K==1.){float ry=vU.y*10.,rw=floor(ry),cx=vU.x*56.+mod(rw,2.)*.5,r=h3(vec3(floor(cx),rw,3.));c*=r>.8?1.12:r<.14?.86:1.;mark=max(step(.88,fract(ry))*step(.22,h3(vec3(floor(cx*.5),rw,8.))),step(.9,fract(cx))*step(.55,r));}
@@ -308,6 +313,78 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
 #endif
   }
 #endif
+#ifdef GOTHIC
+  else if(K>79.5){/* the City of Endless Night: wet stone, slate, leaded glass */
+   vec3 nn=normalize(wn),ev=normalize(wp-cameraPosition);float px=dist*.0011+.004;vec2 tg=normalize(vec2(-nn.z,nn.x)+1e-5);float al=dot(wp.xz,tg);
+   if(false){}
+#if defined(HAS_80)
+   else if(K==80.){/* the ground. vU.x: metres to the paving, vU.y: 1 inside the city, where steep ground is a built wall */
+    float up=nn.y,n=sn(wp*.13),n2=sn(wp*.55);
+    if(up<.80&&vU.x>-.8){if(vU.y+.25*(n-.5)>.5){/* walls that hold the terraces */
+      float r=floor(wp.y/.62),x=al/1.25+mod(r,2.)*.5,q3=h3(vec3(floor(x),r,3.));vec2 f=vec2(fract(x),fract(wp.y/.62));c=mix(uR1,uR2,.25+.5*q3);near=1.-smoothstep(30.,85.,dist);mark=max(step(f.x,.035),step(f.y,.07))*.8;c*=1.-.35*smoothstep(.52,.8,sn(vec3(al*.5,wp.y*.05,2.)));if(n2>.72)c=mix(c,vec3(.035,.055,.035),.6);}
+     else{/* cliffs: broken into tall slabs */float st=sn(vec3(al*.10,wp.y*.018,1.)),b=fract(wp.y*.045+1.4*st+.35*n);c=mix(uR1,uR2,step(.5,b));vec3 v=vor(vec2(al*.085,wp.y*.03)+n*.6);c*=v.y>.65?.80:v.y<.2?1.12:1.;near=1.-smoothstep(60.,240.,dist);mark=(1.-smoothstep(.02,.02+px*.3,v.x))*.7;if(up>.34&&n2>.42)c=mix(c,vec3(.040,.058,.036),.75);}}
+    else{float w=vU.x+.5*(n2-.5);
+     if(w<0.){/* wet setts in rows, a little crooked, and pools of water that mirror the sky and the lamps */
+      vec2 p=wp.xz+.06*vec2(sin(wp.z*1.9),sin(wp.x*1.7));float r=floor(p.y*2.7),x=p.x*1.75+mod(r,2.)*.5+.3*h3(vec3(r,2.,5.)),id=h3(vec3(floor(x),r,1.));vec2 f=vec2(fract(x),fract(p.y*2.7)),g=abs(f-.5);
+      float lod=1.-smoothstep(16.,62.,dist),ed=max(g.x*.92,g.y),jn=smoothstep(.385,.47,ed)*lod;c=mix(uP1,uP2,id*.9);c*=mix(1.,.42,jn);
+      vec3 b=normalize(vec3((id-.5)*.34+(f.x-.5)*.28*lod,1.,(fract(id*7.)-.5)*.34+(f.y-.5)*.28*lod));
+      float pud=smoothstep(.615,.645,sn(vec3(wp.xz*.19,4.))+.05*(n2-.5))*step(.93,up);b=normalize(mix(b,vec3(.012*sin(wp.x*3.+uT),1.,.012*sin(wp.z*2.7-uT*1.1)),pud));
+      vec3 rf=reflect(ev,b);float fr=pow(1.-max(0.,dot(-ev,b)),4.);fr=mix(.05+.42*fr*(1.-jn),.16+.84*fr,pud);
+      vec3 sk=mix(uLow*1.05,uTop,smoothstep(.0,.55,rf.y));sk+=vec3(.55,.68,.95)*pow(max(0.,dot(rf,normalize(vec3(0.,.42,-1.)))),mix(24.,220.,pud))*.9;
+      vec2 go=normalize(rf.xz+1e-5);vec3 lr=max(lampAt(wp.xz+go*2.5,wp.y),max(lampAt(wp.xz+go*6.,wp.y)*.95,lampAt(wp.xz+go*11.,wp.y)*.85));lr*=smoothstep(.10,.75,max(lr.r,max(lr.g,lr.b)));
+      c=mix(c*mix(1.,.45,pud),sk,fr)+lr*fr*mix(.62,.26+.30*smoothstep(.2,.9,sn(vec3(dot(wp.xz,vec2(-go.y,go.x))*.9,dot(wp.xz,go)*.22,uT*.2))),pud);near=lod;mark=jn*.55*(1.-pud);if(w>-.32){c=mix(uR1,uR2,.5)*.9;mark=.35*step(.88,fract(al*.0+(abs(wp.x)+abs(wp.z))*.55));}}
+     else{/* bare earth, dead grass and moss */c=mix(vec3(.030,.034,.034),vec3(.044,.050,.040),step(.5,n));c=mix(c,vec3(.034,.052,.034),step(.62,n2));vec2 g=wp.xz*1.4,i=floor(g),o=fract(g)-h2(i)*.7-.15;near=1.-smoothstep(24.,60.,dist);mark=step(abs(o.x-o.y*.3),.05)*step(abs(o.y),.2)*step(.55,h2(i+7.).x);}}}
+#endif
+#if defined(HAS_81)
+   else if(K==81.){/* slates. vU: metres along the ridge, metres down the slope */
+    float lod=1.-smoothstep(28.,120.,dist);vec2 p=vec2(vU.x*2.3,-vU.y*2.5);vec2 e=vec2(fract(p.x+mod(floor(p.y),2.)*.5),fract(p.y));float r=h3(vec3(floor(p.x+mod(floor(p.y),2.)*.5),floor(p.y),2.));
+    c*=mix(1.,mix(.74,1.14,e.y)*(r>.82?1.35:r<.22?.72:1.),lod);near=lod;mark=max(step(e.y,.10),step(e.x,.055))*.8;c*=1.-.28*smoothstep(.5,.75,sn(wp*.35));
+    vec3 rf=reflect(ev,nn);c+=mix(uLow,vec3(.5,.62,.9),.3)*pow(1.-abs(dot(ev,nn)),3.)*(.35+.3*r)+vec3(.30,.40,.62)*pow(max(0.,dot(rf,normalize(vec3(0.,.42,-1.)))),9.)*.35;}
+#endif
+#if defined(HAS_82)
+   else if(K==82.){/* gothic masonry: large square stones, dark with rain, with pale worn edges */
+    float r=floor(wp.y/.58),wd=1.05+.35*h3(vec3(r,4.,4.)),x=al/wd+h3(vec3(r,1.,2.)),id=h3(vec3(floor(x),r,7.)),lod=1.-smoothstep(35.,120.,dist);vec2 f=vec2(fract(x),fract(wp.y/.58));
+    if(abs(nn.y)<.72){c*=mix(1.,.80+.42*id,lod);float j=max(step(f.x,.032),step(f.y,.065));mark=j*.85;c*=1.+.22*lod*step(.80,f.y)*(1.-j);c*=1.-.38*smoothstep(.50,.80,sn(vec3(al*.45,wp.y*.045,3.)));if(sn(wp*.7)>.80)c=mix(c,vec3(.035,.052,.036),.55*lod);}
+    else{vec3 v=vor(wp.xz*.6);c*=v.y>.6?.86:1.;mark=(1.-step(.05,v.x))*.6;}near=lod;}
+#endif
+#if defined(HAS_83)
+   else if(K==83.){/* the great rose window. vU: from its middle, 1 at the rim */
+    float r=length(vU),a=atan(vU.y,vU.x),w=px*.09+.012;float n=r<.34?12.:r<.70?24.:24.;float s=a/6.28318*n,fs=abs(fract(s)-.5);
+    float ln=9.;for(int i=0;i<4;i++){float R=i==0?.12:i==1?.36:i==2?.70:.97;ln=min(ln,abs(r-R));}ln=min(ln,r>.12&&r<.70?(.5-fs)*6.283*r/n:9.);
+    /* round panes in the outer ring, petals inside */float sa=(floor(a/6.28318*12.)+.5)/12.*6.28318;float d2=length(vU-.835*vec2(cos(sa),sin(sa)));if(r>.70)ln=min(ln,abs(d2-.115));float sb=(floor(a/6.28318*12.)+.5)/12.*6.28318,d3=length((vU-.53*vec2(cos(sb),sin(sb))));ln=min(ln,abs(d3-.13));
+    float id=h3(vec3(floor(s),floor(r*7.),2.));vec3 vi=mix(vec3(.30,.13,.85),vec3(.66,.46,1.),id);if(id>.80)vi=vec3(.80,.86,1.);if(r<.12)vi=vec3(.95,.97,1.);if(r>.70&&d2>.115)vi=vec3(.16,.08,.42);
+    c=vi*(.72+.30*sin(uT*.35+id*9.+r*3.)*.4+.25*(1.-r));c=mix(vec3(.012,.012,.022),c,smoothstep(w,w+px*.05+.006,ln));em=1.;ge=0.;}
+#endif
+#if defined(HAS_84)
+   else if(K==84.){/* leaded glass. vU in metres. Dark panes only mirror the night */
+    float lod=1.-smoothstep(14.,55.,dist);vec2 d=vec2(vU.x+vU.y*.62,vU.x-vU.y*.62)*4.6,f=abs(fract(d)-.5);float id=h3(vec3(floor(d),3.)),ln=smoothstep(.40,.45,max(f.x,f.y))*lod;float hs=h3(vec3(floor(wp.x*.4),floor(wp.y*.3),floor(wp.z*.4)));
+    if(max(c.r,c.b)<.12){vec3 rf=reflect(ev,normalize(nn+vec3(id-.5,fract(id*5.)-.5,fract(id*9.)-.5)*.10));c=mix(c,mix(uLow,uTop,.35),.18+.5*pow(1.-abs(dot(ev,nn)),2.));c=mix(c,vec3(.004,.005,.010),ln*.8);}
+    else{if(c.b>c.r){/* church glass: violet, silver and rose */float k=h3(vec3(floor(d*.5),9.));c=mix(c,k>.72?vec3(.74,.80,1.):k>.45?vec3(.36,.16,.88):k>.25?vec3(.58,.20,.72):c,.85*lod+.0);}
+     c*=(.86+.24*id*lod)*(.90+.10*sin(uT*(1.1+hs*2.)+hs*40.)*sin(uT*.63+hs*17.));c=mix(c,vec3(.020,.012,.008),ln*.85);em=1.;ge=0.;}}
+#endif
+#if defined(HAS_85)
+   else if(K==85.){/* half-timbered walls from further away. vU: metres along, metres up from the floor beam */
+    float lod=1.-smoothstep(90.,260.,dist),fy=mod(vU.y,2.9),i=floor(vU.x/1.5),fx=vU.x-i*1.5,w=.11;float b=min(min(fx,1.5-fx),min(fy,2.9-fy));float k=h3(vec3(i,floor(vU.y/2.9),6.));if(k>.55)b=min(b,abs((k>.78?fx:1.5-fx)*1.9-fy)*.46);float o=1.-smoothstep(w,w+px*.6,b);c=mix(c,vec3(.045,.028,.022),o*mix(.45,1.,lod));c*=1.-.25*smoothstep(.5,.75,sn(wp*.6));}
+#endif
+#if defined(HAS_86)
+   else if(K==86.){/* old plaster: stained, with cracks and places where it has come off */
+    near=1.-smoothstep(16.,50.,dist);float n=sn(wp*.8),m=sn(wp*2.6);vec3 v=vor(vec2(al,wp.y)*.75+n*.5);c*=mix(1.,.70,smoothstep(.45,.78,n));mark=(1.-smoothstep(.012,.03,v.x))*step(.60,v.y)*.8;if(n+.35*m>.98){c*=.50;}c*=mix(.80,1.,smoothstep(.0,.5,fract(wp.y*.02+n)));}
+#endif
+#if defined(HAS_87)
+   else if(K==87.){/* black water: slow, and full of the moon and the lamps */
+    float a=min(1.,26./dist),r1=sn(vec3(wp.xz*.16+vec2(uT*.10,uT*.05),uT*.12))-.5,r2=sn(vec3(wp.zx*.47-uT*.13,uT*.2))-.5;vec3 b=normalize(vec3((r1*.12+r2*.07)*(a+.10),1.,(r1*.08-r2*.09)*(a+.10))),rf=reflect(ev,b);rf.y=max(rf.y,.003);
+    float fr=mix(.08,.80,pow(1.-min(1.,abs(ev.y)),2.6));vec3 sk=mix(uLow*.9,uTop,smoothstep(0.,.6,rf.y));sk+=vec3(.7,.8,1.)*smoothstep(.955,.99,dot(rf,normalize(vec3(0.,.42,-1.))));vec2 go=normalize(rf.xz+1e-5);vec3 lr=max(lampAt(wp.xz+go*3.,wp.y),lampAt(wp.xz+go*8.,wp.y));c=mix(c,sk,fr)+lr*(.25+.6*fr);float w=r1+.6*r2;c*=w>.22?1.18:w<-.22?.82:1.;if(vU.x<.10+.04*sin(uT+wp.x*.5)&&vU.x>=0.)c=mix(c,vec3(.32,.42,.55),.5);em=1.;ge=0.;}
+#endif
+#if defined(HAS_88)
+   else if(K==88.){/* statues: weathered stone. Rain has run down them, and moss holds on where it is flat */
+    near=1.-smoothstep(30.,110.,dist);float n=sn(wp*.9),s=sn(vec3(wp.x*2.2,wp.y*.22,wp.z*2.2));c*=mix(1.,.66,smoothstep(.50,.74,s)*(1.-max(0.,nn.y)));c*=.90+.20*n;c=mix(c,vec3(.050,.066,.050),smoothstep(.55,.95,nn.y)*step(.52,n)*.65);vec3 v=vor(vec2(al,wp.y)*.42+n*.4);mark=(1.-smoothstep(.010,.024,v.x))*step(.80,v.y)*.6;}
+#endif
+#if defined(HAS_89)
+   else if(K==89.){/* feathers: black, with a gleam of blue and violet that wanders with the eye */
+    float f=1.-abs(dot(nn,ev));c=mix(c,vec3(.10,.10,.34),.55*pow(f,1.5));c+=vec3(.05,.10,.26)*step(.55,fract(f*2.3+wp.y*.8))*.35;near=1.-smoothstep(12.,60.,dist);}
+#endif
+  }
+#endif
   else if(K>40.5){/* the Water Kingdom. em: shines by itself, hot: how strongly it glows */
    vec3 nn=normalize(wn);
    if(false){}
@@ -398,6 +475,12 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
 #endif
  outgoingLight*=mix(.72,1.,step(.3,f));}
  if(K==6.)outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.55+.45*min(1.,uSun)),.6);
+#ifdef GOTHIC
+ if(em<.5&&K!=5.){/* moonlight is blue in the shade. Lamps throw warm light on what stands round them, and wet stone shows a rim of moon */
+  vec3 gd=normalize(cameraPosition-wp),gn=normalize(wn);if(dot(gn,gd)<0.)gn=-gn;vec3 ll=lampAt(wp.xz+gn.xz*.8,wp.y);
+  outgoingLight+=(diffuseColor.rgb*1.15+.012)*ll*mix(1.,.62,abs(gn.y));
+  float rm=pow(1.-max(0.,dot(gn,gd)),3.);outgoingLight+=vec3(.20,.30,.52)*rm*(.16+.5*max(0.,-gn.z))*(K==88.||K==89.?1.6:.75)*(1.-smoothstep(120.,420.,dist))*step(.02,uMist);}
+#endif
 #ifdef UNDERSEA
  if(uSea>.5){/* light dances over everything that looks up, and water lies between the eye and the thing */
   vec3 sd=normalize(wp-cameraPosition);float L=length(wp-cameraPosition),uy=normalize(wn).y;if(em<.5&&K!=57.&&uy>-.1&&L<240.)outgoingLight*=1.+(caus(wp.xz*.021+wp.y*.012)*1.2-.08)*smoothstep(-.1,.5,uy)*smoothstep(.12,.3,lit)*(1.-smoothstep(110.,240.,L))*min(1.,uSun*1.2);
@@ -410,7 +493,7 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
   if(K==5.)hot=.5;outgoingLight*=1.+hot*(uBl-1.);outgoingLight=mix(outgoingLight*(1.-.5*smoothstep(-80.,-210.,wp.y)),seaC(sd),seaF(cameraPosition,sd,L)*(1.-.45*min(1.,hot)));}
 #endif
  float dpt=uDeep*smoothstep(-50.,-820.,wp.y)*(1.-.62*smoothstep(700.,2300.,dist));if(dpt>.001&&(em<.5||K==36.||K==40.))outgoingLight*=mix(vec3(1.),vec3(.30,.50,.62),dpt);vec3 dpc=vec3(.012,.055,.085)*(.55+.45*uSun);
- if(uMist>.004)outgoingLight=mix(outgoingLight,mix(uMistC,dpc,min(1.,dpt*1.5)),mist(dist)*(1.-.62*max(K==36.?-.25:em,step(K,22.5)*step(21.5,K))));
+ if(uMist>.004)outgoingLight=mix(outgoingLight,mix(uMistC,dpc,min(1.,dpt*1.5)),mist(dist)*(1.-.62*max(K==36.?-.25:em,max(step(K,22.5)*step(21.5,K),uMK.z<-1.5?step(K,5.5)*step(4.5,K):0.))));
  outgoingLight=max(outgoingLight,vec3(0.));
  #include <opaque_fragment>`).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>\n if(K==35.&&abs(flatN.y)<.5*length(flatN))normal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));`).replace('#include <fog_fragment>',T.ShaderChunk.fog_fragment.replace('fogColor,','mix(fogColor,pow(dpc,vec3(.4545)),min(1.,dpt*1.5)),'))};
 const inkM=new T.MeshBasicMaterial({side:T.BackSide});inkM.color=now.ink;inkM.onBeforeCompile=s=>{Object.assign(s.uniforms,{uW:U.w,uRes:U.res,uMist:U.mist,uMistC:U.mistC,uMistY:U.mistY,uMT:U.time,uMK:U.mistK,...SEAU});s.fragmentShader='varying float vMz;varying vec3 vWs;\n'+MIST+SEA+s.fragmentShader.replace('#include <opaque_fragment>','\n#ifdef UNDERSEA\nif(uSea>.5){vec3 sd=normalize(vWs-cameraPosition);float L=length(vWs-cameraPosition);outgoingLight=mix(outgoingLight,seaC(sd),min(1.,seaF(cameraPosition,sd,L)*1.15));}\n#endif\nif(uMist>.004)outgoingLight=mix(outgoingLight,uMistC,mist(vMz));\n#include <opaque_fragment>');s.vertexShader='uniform float uMistY;uniform vec4 uMK;varying float vMh,vMz;varying vec2 vMp;varying vec3 vWs;uniform float uW;uniform vec2 uRes;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
@@ -427,7 +510,7 @@ const inkM=new T.MeshBasicMaterial({side:T.BackSide});inkM.color=now.ink;inkM.on
 /* ---- only what a place shows ---- The paint above knows more than fifty kinds of surface. A graphics card needs long to prepare all of them, so every place
    leaves out the kinds it does not have (places.js lists them), and things with a paint of their own keep just theirs */
 const WORN=[];let here={kinds:[],sea:false};
-const cut=w=>{const m=w.m,d=m.isMeshToonMaterial?{TOON:''}:{};if(here.sea)d.UNDERSEA=1;if(m.isMeshToonMaterial)for(const k of w.kinds??here.kinds){d['HAS_'+k]=1;if(k>32&&k<40)d.STONES=1;if(k>59&&k<80)d.NORTH=1}m.defines=d;m.needsUpdate=true};
+const cut=w=>{const m=w.m,d=m.isMeshToonMaterial?{TOON:''}:{};if(here.sea)d.UNDERSEA=1;if(m.isMeshToonMaterial)for(const k of w.kinds??here.kinds){d['HAS_'+k]=1;if(k>32&&k<40)d.STONES=1;if(k>59&&k<80)d.NORTH=1;if(k>79)d.GOTHIC=1}m.defines=d;m.needsUpdate=true};
 /* m: a paint or outline made from mat or inkM. kinds: a list, or nothing for all of the place */
 const wear=(m,kinds)=>{const w={m,kinds};WORN.push(w);cut(w);return m};
 const place=p=>{if(p.kinds===here.kinds)return;here=p;WORN.forEach(cut)};

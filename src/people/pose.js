@@ -38,6 +38,7 @@ const basket=p=>{const e=at(p,'LeftForeArm'),h=at(p,'LeftHand');return hold(p,e.
 const bent=p=>arm(p,1,v(p,17,-13,22),V(.7,-1,-.5),V(-.55,.15,1),V(-1,-.3,-.3));
 const crate=p=>{const c=v(p,0,-22,27);for(const s of[1,-1])arm(p,s,V(c.x+s*17.5,c.y-6,c.z-2),elbowOut(s),V(-s*.25,.1,1),V(-s,.55,0));return hold(p,c)};
 const lean=(p,a,n='Spine')=>twist(p,n,ax(X,a));
+const lamp=(p,w)=>{const t=v(p,-21,-20,24);arm(p,-1,t,elbowIn(-1),V(.15,.05,1),V(.9,0,.1));return hold(p,at(p,'RightHand').clone().add(V(1,-3,7)),ax(X,.08*sin(w*TAU)))};
 export const MOVES={
  walk:{n:42,fps:30,f:f=>from('walk',f*42),stride:clip('walk').speed*HS},
  run:{n:26,fps:30,f:f=>from('run',f*26),stride:clip('run').speed*HS},
@@ -82,6 +83,14 @@ export const MOVES={
  pray:{n:96,fps:12,f:f=>{const p=lean(idle(f*.6),.06+.03*wv(f,1));twist(p,'Neck',ax(X,.26));const c=v(p,0,-8,22);for(const s of[1,-1])arm(p,s,V(c.x+s*2.4,c.y,c.z),elbowOut(s),V(0,1,.25),V(-s,0,0));return p}},
  walkU:{n:42,fps:30,f:f=>{/* a stroll under a parasol */const p=from('walk',f*42),t=v(p,-17,-9,21);arm(p,-1,t,elbowIn(-1),V(.35,.7,.5),V(1,0,0));return hold(p,t.clone().add(V(2,3,3)),Q().setFromUnitVectors(Y,V(-.10,1,-.24).normalize()))},stride:clip('walk').speed*HS},
  idleU:{n:96,fps:12,f:f=>{const p=idle(f*.7),t=v(p,-17,-9,21);arm(p,-1,t,elbowIn(-1),V(.35,.7,.5),V(1,0,0));return hold(p,t.clone().add(V(2,3,3)),Q().setFromUnitVectors(Y,V(-.10,1,-.24).normalize()))}},
+ /* two who dance: her right hand in his left one, his other hand at her back */
+ waltzM:{n:42,fps:26,f:f=>{const p=lean(from('walk',f*42),-.05);arm(p,1,v(p,31,-1+2*wv(f,1),24),elbowOut(1),V(.35,.5,1),V(-.3,.2,1));arm(p,-1,v(p,-9,-15,34),elbowOut(-1),V(.55,.15,1),V(1,0,-.5));return p}},
+ waltzW:{n:42,fps:26,f:f=>{const p=lean(from('walk',f*42+21),-.08);arm(p,-1,v(p,-31,-1+2*wv(f,1),24),elbowOut(-1),V(-.35,.5,1),V(.3,.2,1));arm(p,1,v(p,14,3,31),elbowOut(1),V(-.3,.2,1),V(0,-1,.1));return twist(p,'Head',ax(Y,.25*wv(f,1)))}},
+ /* a lantern hangs from the right hand */
+ walkL:{n:42,fps:30,f:f=>lamp(from('walk',f*42),f*2),stride:clip('walk').speed*HS},
+ idleL:{n:113,fps:15,f:f=>lamp(idle(f),0)},
+ /* training with short blades: guard, strike left, strike right, step back */
+ spar:{n:72,fps:30,f:f=>{const a=ss(.10,.20,f)*(1-ss(.26,.36,f)),b=ss(.42,.52,f)*(1-ss(.58,.68,f)),p=lean(idle(f*.5),.16+.10*(a+b));twist(p,'Spine1',ax(Y,.45*a-.45*b));arm(p,1,v(p,13-9*a,-6+6*a,24+24*a),elbowIn(1),V(-.2,.5-.5*a,1),V(-1,0,0));arm(p,-1,v(p,-13+9*b,-6+4*b,24+24*b),elbowIn(-1),V(.2,.5-.5*b,1),V(1,0,0));return p}},
  sitT:{n:96,fps:15,f:f=>{/* sitting and telling something */const p=from('sitting',f*clip('sitting').n);tell(p,-1,f,3,0);return twist(p,'Head',ax(X,.07*wv(f,5)))}},
 };
 

@@ -14,13 +14,15 @@ const id=n=>n==='#p'?PROP:n[0]==='#'?SKIRT+ +n.slice(1):BONE[n],add=(l,w)=>TOOLS
 /* slots: 0 own colour, 1 skin, 2 hair, 3 to 5 cloth, 6 trousers, 7 the painted face */
 export const SKIN=1,HAIR=2,CA=3,CB=4,CC=5,CD=6,FACE=7;
 /* pieces, the same numbers for both where it makes sense */
-export const PART={hairA:1,hairB:2,hairC:3,hairD:4,beard:5,tash:6,straw:7,cap:8,scarfHead:9,vest:10,robe:11,apron:12,cape:13,scarf:14,sleeve:15,bare:16,satchel:17,skirt:18,broom:19,basket:20,crate:21,hammer:22,lute:23,hem:24,legs:25,case:26,bag:27,pack:28,captain:29,helm:30,spear:31,rod:32,book:33,can:34,mug:35,sun:36,chef:37};
+export const PART={hairA:1,hairB:2,hairC:3,hairD:4,beard:5,tash:6,straw:7,cap:8,scarfHead:9,vest:10,robe:11,apron:12,cape:13,scarf:14,sleeve:15,bare:16,satchel:17,skirt:18,broom:19,basket:20,crate:21,hammer:22,lute:23,hem:24,legs:25,case:26,bag:27,pack:28,captain:29,helm:30,spear:31,rod:32,book:33,can:34,mug:35,sun:36,chef:37,raven:38,blades:39};
+/* in the city where it is always night these pieces are cut differently, and have a second name */
+export const NIGHT={hood:7,hat:8,mask:29,beak:30,cloak:13,lamp:36,spade:34};const RECUT=new Set(Object.values(NIGHT)),/* and these nobody there carries */UNWORN=new Set([PART.hammer,PART.pack,PART.rod]);Object.assign(PART,NIGHT);
 const LEA='#8a4a24',LEA2='#5e3217',WOOD='#a5672f',STRAW='#e9bf62',GLD='#f2bd45',IRON='#7f8796';
 
 let D=2,X=null;/* D: how fine. 2 near, 1 further off, 0 far away */
 const q3=(a,b,c)=>D===2?a:D===1?b:c;
 /* everything added inside of f belongs to this slot and piece */
-const as=(slot,part,f)=>{const n=X.B.p.length/3;f();for(let i=X.B.p.length/3-n;i--;){X.slot.push(slot);X.part.push(part)}};
+const as=(slot,part,f)=>{if(X.night&&(!X.own&&RECUT.has(part)||UNWORN.has(part)))return;const n=X.B.p.length/3;f();for(let i=X.B.p.length/3-n;i--;){X.slot.push(slot);X.part.push(part)}};
 const tb=(ax,R,c,w,N=12,s=1)=>add([[tubeR(ax,D===0&&R.length>4?R.filter((_,i)=>i%2===0||i===R.length-1):R,q3(N,6,4),q3(s,1,1)),c]],w);
 /* a sheet of cloth with an outer and an inner side */
 /* fit: lies close to the body, so nobody ever sees the inside */
@@ -149,12 +151,35 @@ const body=sex=>{const F=sex==='w',TR=cr(TRUNK[sex],4),ta=y=>{let i=0;while(i<TR
  as(0,PART.sun,()=>add([[cy(.9,1.1,92,0,38,0,6),WOOD]],wP));as(CA,PART.sun,()=>{const n=q3(16,10,8),g=[[0,90],[22,84],[40,73],[50,61]].map(([r,y])=>Array.from({length:n+1},(_,j)=>[sin(j/n*TAU)*r,y+(r>45&&j%2?3:0),cos(j/n*TAU)*r]));cloth(g,g1,g2,wP,.9)});
  /* the baker's tall hat */
  hat([[12.3,-1],[12.6,5.5],[15.6,10],[16,14.6],[11,18],[0,18.6]],PART.chef,0,'#fffaf0',-.12);
+
+ /* ---- what they wear in the city where it is always night. These pieces take the numbers of others, see NIGHT ---- */
+ if(X.night){X.own=true;
+ /* a hood that falls on the shoulders, open in front. The clasp is a small raven */
+ as(CC,PART.straw,()=>{const n=q3(21,12,8),R=[[137,22,15.6,-3.8,.34],[143.5,19.4,14,-3.6,.20],[149,13.8,12,-3.4,.30],[154,11.9,12.6,-3.3,.52],[160,12.4,14.6,-3.2,.70],[168,13.2,16,-3.0,.80],[176,13,15.8,-3.0,.76],[183,11.2,14.6,-3.0,.62],[188.5,8,11.6,-3.2,.44],[192,3.6,6.6,-4.6,.2]].filter((_,i)=>D||i%2===0||i===9),P=R.map(([y,rx,rz,cz,o],i)=>Array.from({length:n},(_,j)=>{const u=j/(n-1),a=mix(o,TAU-o,u),e=max(0,cos(a));return[sin(a)*rx*(1+(y<150?.04*cos(a*9):0)),y+(y>186?-4.4*(1-e)*0+(cos(a)<0?cos(a)*3.2:1.6):y<145?-3*(1-abs(sin(a))):0),cos(a)*rz+cz+(y>152?2.0*e*e:0)]}));cloth(P,g1,'#4a4a52',(x,y,z)=>y>158?[['Head',1]]:lin(y,[['Spine2',148],['Head',157]]),1)});
+ if(D===2)as(0,PART.straw,()=>add([[xf(new T.OctahedronGeometry(2,0),0,146,9.6,[1.4,1,.5]),'#b8bccb']],W2));
+ /* a tall hat */
+ as(0,PART.cap,()=>{const L=(pts,c)=>add([[out(xf(new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),q3(18,9,6)),0,180,-2.6,[.95,1,1.06],[-.10,0,0])),c]],wH);L([[12.0,-1.4],[19,-.6],[20.4,1.2],[19.6,1.6],[18.4,.6],[12.6,.4],[12.2,9],[12.6,19],[13,21.4],[12.4,22],[0,22]],'#1b1a26');L([[12.7,.6],[13,.8],[12.9,4.6],[12.3,4.8]],'#5a2f7a')});
+ /* a mask over the eyes. Its colour is the trimming of the clothes */
+ as(CC,PART.captain,()=>{const n=q3(13,8,5),m=q3(6,4,3);cloth(Array.from({length:m},(_,i)=>Array.from({length:n},(_,j)=>{const u=j/(n-1)*2-1,v=i/(m-1),a=u*82,e=mix(-15+5*(1-abs(u))*0+7*abs(u)-6*max(0,1-abs(u)*4),13+9*abs(u)-3*max(0,1-abs(u)*3),v),p=pol(a,e,1.075);return[p.x,p.y,p.z]})),g1,g2,wH,.5,1)});
+ as(0,PART.captain,()=>{for(const s of[-1,1]){const p=pol(s*25,1.5,1.10);add([[xf(new T.SphereGeometry(1,q3(8,6,4),q3(6,4,3)),p.x,p.y,p.z,[2.5,1.5,.7],[0,s*.42,s*.22]),'#0c0b14']],wH);if(D===2){const q=pol(s*27,13,1.12);add([[cap3(.5,1,pol(s*8,8,1.12),q),GLD],[cap3(.5,1,q,pol(s*62,17,1.10)),GLD]],wH)}}});
+ /* the beak and the wide hat of those who know about herbs */
+ as(0,PART.helm,()=>{add([[xf(new T.ConeGeometry(5.4,25,q3(10,6,4)),0,164.6,17,[.8,1,1],[PI/2+.30,0,0]),'#cbbd98'],[xf(new T.SphereGeometry(1,q3(12,7,5),q3(8,5,3)),0,167,2.2,[8.8,9.4,8.6]),'#b8a880']],wH);for(const s of[-1,1])add([[xf(new T.CylinderGeometry(2.6,2.9,1.8,q3(10,6,5)),s*4.2,170.4,9.8,[1,1,1],[PI/2-.12,0,s*-.30]),IRON],[xf(new T.CylinderGeometry(1.9,1.9,2.2,q3(10,6,5)),s*4.3,170.4,10,[1,1,1],[PI/2-.12,0,s*-.30]),'#1a2a3a']],wH);const L=(pts,c)=>add([[out(xf(new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),q3(18,9,6)),0,179.4,-2.6,[.95,1,1.06],[-.14,0,0])),c]],wH);L([[12.4,-1.6],[25,-3.2],[25.4,-2.2],[13,.2],[12.2,7],[9.6,9.4],[0,9.8]],'#17161f');L([[12.8,.2],[13.3,.2],[13,3],[12.4,3]],'#4a3a2a')});
+ /* a long cloak that reaches the ground */
+ as(CC,PART.cape,()=>{const ys=(D===2?[147,142,134,124,112,100,86,70,54,38,23,11]:D?[147,138,124,102,78,50,28,11]:[147,130,100,56,11]),P=ys.map(y=>{const t=(147-y)/136,n=q3(23,11,7);return Array.from({length:n},(_,j)=>{const b=mix(-1,1,j/(n-1)),a=PI+b*mix(2.45,2.10,ss(0,.6,t)),f=1+.075*t*cos(a*9+1),r=y>144?10.2:mix(21.4,F?39:35,t**.9)*f,d=y>144?9:mix(14.6,F?35:30,t**.9)*f;return[sin(a)*r,y+(y<20?2.4*sin(j*2.3):0),cos(a)*d-3.4]})});cloth(P,g1,'#3c3a48',(x,y,z)=>lin(-y,[['Spine2',-120],['Spine',-104],['Hips',-92]]).flatMap(([b,k])=>b==='Hips'&&y<WAIST?wS(x,y,z).map(([n,v])=>[n,v*k]):[[b,k]]).sort((a,b)=>b[1]-a[1]).slice(0,4),1)});
+ /* a lantern in the hand. It hangs from its ring at zero */
+ as(0,PART.sun,()=>{const n=q3(6,6,4);add([[cy(5.2,4.2,14,0,-19,0,n),'#ffb347',5],[xf(new T.ConeGeometry(8,7,n),0,-8.6,0),'#15151c'],[cy(4.6,3.4,2.6,0,-27.4,0,n),'#15151c']],wP);if(D){add([[xf(new T.TorusGeometry(3,.7,4,q3(10,6)),0,-2.4,0),'#15151c']],wP);for(let i=0;i<6;i++){const a=(i+.5)/6*TAU;add([[cap3(.6,1,V(sin(a)*5.6,-12,cos(a)*5.6),V(sin(a)*4.6,-26.4,cos(a)*4.6)),'#15151c']],wP)}}});
+ /* a raven that has chosen a shoulder */
+ as(0,PART.spade,()=>add([[cy(1.5,1.5,96,0,72,0,7),WOOD],[cy(1.4,1.4,13,0,121,0,6,[0,0,PI/2]),WOOD],[xf(new T.BoxGeometry(17,24,1.6),0,14,0,[1,1,1]),IRON],[xf(new T.ConeGeometry(8.5,7,4,1),0,-.6,0,[1,-1,.12],[0,0,0]),IRON],[cy(2.4,2.4,8,0,27,0,6),IRON]],wP));
+ as(0,PART.raven,()=>{const w=rig(['LeftShoulder',.6],['Spine2',.4]),k='#14131f',q=(x,y,z,s,r=[0,0,0],c=k,g=new T.SphereGeometry(1,q3(9,6,4),q3(7,4,3)))=>add([[xf(g,17+x,151+y,-5+z,s,r),c]],w);q(0,7,0,[4.2,5,7.4],[-.5,0,0]);q(0,13.6,5.6,[3.2,3.1,3.6]);q(0,13,10.4,[1,1,1],[PI/2+.15,0,0],'#3a3a44',new T.ConeGeometry(1.3,5.6,q3(6,4,4)));q(0,3.4,-9.6,[2.4,.8,6.4],[-.55,0,0]);for(const s of[-1,1]){q(s*3.6,7.6,-1.6,[1.3,3.6,7.6],[-.55,0,0],'#23213a');if(D===2)q(s*2.2,14.2,7.2,[.6,.6,.6],[0,0,0],'#e8c060');if(D)q(s*1.4,1.2,1,[.5,2.2,.5],[0,0,0],'#3a3a44')}});
+ /* crossed blades on the back, throwing knives over the chest, wraps on the arms */
+ as(0,PART.blades,()=>{const w=rig(['Spine2',.6],['Spine1',.4]);for(const s of[-1,1]){add([[cap3(1.5,1,V(s*13,146,-15.6),V(s*8,137.5,-15.6)),LEA2],[xf(new T.BoxGeometry(6.4,1.4,2.4),s*7.6,137,-15.6,[1,1,1],[0,0,s*.52]),IRON],[cap3(1.7,1,V(s*7.4,136.4,-15.4),V(-s*11,105,-15.4)),'#1d1a24']],w)}const n=q3(18,9,6);cloth(Array.from({length:n+1},(_,i)=>{const t=i/n*TAU;return[-1.7,1.7].map(h=>on(-.75-t,122+20*cos(t)+h,3.4))}),'#3a2620','#3a2620',wT,.5,1);if(D===2)for(let i=0;i<4;i++){const t=.5+i*.42,p=on(-.75+t,122+20*cos(t),4.6);add([[xf(new T.ConeGeometry(1.1,8,4),...p,[1,1,.5],[PI,0,.4]),'#aab6cc']],wT)}});
+ X.own=false}
 };
 /* a plait lies on the chest further down */
 const y0=y=>TOOLS.rig(['Head',ss(150,164,y)],['Spine2',1-ss(150,164,y)]);
 
 /* shape for the graphics card: paint, and outline */
-export const make=(sex,detail)=>{D=detail;X={B:mkBuf(),slot:[],part:[]};into(X.B);const o=X;body(sex);into(mkBuf());
+export const make=(sex,detail,night=false)=>{D=detail;X={B:mkBuf(),slot:[],part:[],night};into(X.B);const o=X;body(sex);into(mkBuf());
  const n=o.B.p.length/3,g=new T.BufferGeometry(),h=new T.BufferGeometry(),f=(k,a,s)=>new T.Float32BufferAttribute(a,s),pos=f(0,o.B.p,3);
  const bone=new Uint8Array(n*4),wt=new Uint8Array(n*4),info=new Uint8Array(n*4),uv=new Float32Array(n*2);
  for(let i=0;i<n;i++){let l=0;for(let j=0;j<4;j++){bone[i*4+j]=o.B.si[i*4+j];wt[i*4+j]=Math.round(o.B.sw[i*4+j]*255);if(bone[i*4+j]===BONE.Head)l=max(l,wt[i*4+j])}

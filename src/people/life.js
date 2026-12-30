@@ -3,15 +3,16 @@ import {PI,sin,cos,min,max,hypot,atan2} from '../world/palette.js';
 import {P,ST} from '../world/state.js';
 import {cam} from '../world/ink.js';
 import {fwd} from '../world/kit.js';
+import {WHO} from '../world/hero.js';
 import {push} from '../world/collide.js';
-import {FOLK,play,person,don} from './crowd.js';
+import {FOLK,play,person,don,take,give} from './crowd.js';
 import {HELLO,BOTHER,CHAT} from './lines.js';
 
 const off=(a,b)=>atan2(sin(b-a),cos(b-a)),turn=(a,b,k)=>a+off(a,b)*k,pick=l=>l[Math.random()*l.length|0];
 /* the same words are not heard twice in a row */
 const heard=[];const fresh1=l=>{let t=pick(l);for(let i=0;i<6&&heard.includes(t);i++)t=pick(l);heard.push(t);if(heard.length>40)heard.shift();return t};
 /* which movements somebody uses depends on what they carry. free: both hands can answer */
-const SET={basket:{go:'walkB',stay:'idleB',hail:'waveB'},crate:{go:'walkC',stay:'idleC'},broom:{go:'rest',stay:'rest'},case:{go:'walk',stay:'idle',hail:'waveL'},bag:{go:'walk',stay:'idle',hail:'waveL'},mug:{go:'walk',stay:'drink'},spear:{go:'walkS',stay:'guard'},sun:{go:'walkU',stay:'idleU'},book:{go:'read',stay:'read'},rod:{go:'fish',stay:'fish'},can:{go:'water',stay:'water'},lute:{go:'lute',stay:'lute'},hammer:{go:'hammer',stay:'hammer'},plain:{go:'walk',stay:'idle',hail:'wave',free:true}};
+const SET={basket:{go:'walkB',stay:'idleB',hail:'waveB'},crate:{go:'walkC',stay:'idleC'},broom:{go:'rest',stay:'rest'},spade:{go:'rest',stay:'rest'},case:{go:'walk',stay:'idle',hail:'waveL'},bag:{go:'walk',stay:'idle',hail:'waveL'},mug:{go:'walk',stay:'drink'},spear:{go:'walkS',stay:'guard'},lamp:{go:'walkL',stay:'idleL'},sun:{go:'walkU',stay:'idleU'},book:{go:'read',stay:'read'},rod:{go:'fish',stay:'fish'},can:{go:'water',stay:'water'},lute:{go:'lute',stay:'lute'},hammer:{go:'hammer',stay:'hammer'},plain:{go:'walk',stay:'idle',hail:'wave',free:true}};
 const load=(p,w)=>{p.laden=w;p.set=SET[w??'plain']};
 /* job: 'walk' along way (points: x, z, height or nothing, a stop or nothing), 'beside' somebody (lead), 'work' with one movement, 'talk' in turns with the others
    of its group, 'chase' children round and round. brain: takes over, see voyage.js.
@@ -23,7 +24,7 @@ const leg=p=>{const w=p.way[p.k];p.y0=p.y;p.q0=max(.1,hypot(w[0]-p.x,w[1]-p.z))}
 let floor=()=>0;export const onGround=f=>{floor=f;for(const p of FOLK)if(p.exact==null&&!p.hold&&!(p.way&&p.way[p.from??0][2]!=null))p.y=f(p.x,p.z,p.lvl??null)+p.lift;else if(p.exact!=null)p.y=p.exact};
 export const tell={say:null};/* somebody says something: told to whoever draws the words */
 export const speak=(p,text,t)=>{t??=1.5+text.length*.045;p.say=t*.75;tell.say?.(p,text,t)};
-const line=p=>{if(p.hello&&!p.said){p.said=true;return p.hello}const own=HELLO[p.words];return fresh1(ST.tod===2&&(p.words==='any'||p.words==='stroll')?HELLO.late:own&&(p.words!=='any'&&Math.random()<.85||p.words==='any')?own:HELLO.any)};
+const line=p=>{if(p.hello&&!p.said){p.said=true;return p.hello}/* some know the hero by his face */const him=HELLO[WHO.id];if(him&&p.temper!=='kid'&&Math.random()<(HELLO.known??.2))return fresh1(him);const own=HELLO[p.words];return fresh1(ST.tod===2&&(p.words==='any'||p.words==='stroll')?HELLO.late:own&&(p.words!=='any'&&Math.random()<.85||p.words==='any')?own:HELLO.any)};
 const near=[];
 /* people come out and go home unseen: far away, or behind his back. At once when the place has just been entered */
 let fresh=true;export const refresh=()=>{fresh=true};
@@ -47,6 +48,10 @@ const react=(p,mv,over=.16)=>play(p,mv,{once:p.set.free&&p.job==='work'&&p.does|
 
 /* ---- talk that one overhears: the group closest to him tells its story, then falls quiet for a while ---- */
 const GROUPS=new Map;let on=null,quietT=3;
+/* change over to the crowd of another place, with its own circles of friends and its own words. It is kept under its name */
+const CREWS={};let crew='town';export const crewNow=()=>crew;
+const WORDS={HELLO,BOTHER,CHAT},put=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n)};
+export const change=(to,words)=>{if(to===crew)return false;CREWS[crew]={f:floor,c:take(),g:[...GROUPS],w:{HELLO:{...HELLO},BOTHER:{...BOTHER},CHAT:{...CHAT}}};const n=CREWS[to];give(n?.c);if(n)floor=n.f;GROUPS.clear();for(const[k,g]of n?.g??[])GROUPS.set(k,g);const w=n?.w??words;for(const k in WORDS)put(WORDS[k],w[k]);on=null;near.length=0;crew=to;fresh=true;return true};
 const chats=(dt,playing)=>{for(const g of GROUPS.values()){g.t-=dt;if(g.t<=0&&g!==on){g.t=3.2+Math.random()*2;g.who=(g.who+1)%g.l.length}}
  if(!on){quietT-=dt;if(!playing||quietT>0||ST.tod===undefined)return;let b=null,d=8.5;for(const g of GROUPS.values()){if(g.done>ST.time&&g.done-ST.time<60||g.l.some(p=>p.hid||p.hail>0||p.shy>0||p.back))continue;const p=g.l[0],q=hypot(p.x-P.x,p.z-P.z)+Math.abs(p.y-P.y)*2;if(q<d){d=q;b=g}}
   if(b){on=b;const L=CHAT[b.topic]??CHAT.friends;b.n=((b.n??Math.random()*L.length|0)+1)%L.length;b.text=L[b.n];b.i=0;b.t=.3;b.gone=0}else quietT=.4;return}
