@@ -51,7 +51,7 @@ const FLOOR=.05;export const floor=(x,z,y)=>{if(y!=null&&y<12&&x>GUILD.x-34&&x<G
  if(Math.abs(x-CRYPT.x)<6.4&&z<-97.6&&z>-121)return CRYPT.y+.05;return top(x,z)};
 
 /* ---- helpers ---- */
-let ring=0;const put=(x,z,a,o)=>folk({x,z,a,hours:7,...o,wear:o.sat?o.wear.filter(w=>w!=='robe'&&w!=='cloak'||o.sex==='w'&&w!=='robe'):o.wear});
+let ring=0;const put=(x,z,a,o)=>folk({x,z,a,hours:7,...o,wear:o.sat?o.wear.filter(w=>w!=='blades'&&w!=='robe'&&w!=='cloak'||o.sex==='w'&&w!=='robe'):o.wear});
 const group=(x,z,l,topic,more={})=>{const g='n'+ ++ring,r=l.length>3?1.05:l.length>2?.85:.62,t=rnd()*TAU;l.forEach((o,i)=>{const a=t+i*TAU/l.length;put(x+sin(a)*r,z+cos(a)*r,a+PI,{...o,job:'talk',group:g,topic,does:undefined,...more})})};
 const people=(n,o)=>Array.from({length:n},()=>one(rnd()<.25?{load:pick(['bag','basket','lamp'])}:o??{}));
 const ladies=(x,z,n,m)=>group(x,z,Array.from({length:n},(_,i)=>({...one({sex:'w',load:i===1?'basket':undefined}),tells:i===1?undefined:'gossip',quiet:i===1?undefined:'hips'})),'ladies',m);
@@ -99,7 +99,7 @@ const settle=()=>{
  /* the graveyard and the crypt */
  const{x:gx,z:gz}=GRAVE;put(gx+9.5,gz+7,-1.2,ROLE.digger());put(gx-12.2,gz-3.7,PI-.3,ROLE.mourner('w'));put(gx+15,gz+10,.8,ROLE.mourner('m'));group(gx-19,gz+4,[ROLE.mourner('w'),ROLE.mourner('m')],'mourn');put(gx+2.8,gz-20.5,.2,{...ROLE.digger(),say:'dig',does:'rest'});put(gx-2,gz+12,PI,{...ROLE.crow('w')});walker(ROLE.watch(),[[gx-3,gz+18],[gx+3,gz+12],[gx+2.4,gz-14],[gx-2.4,gz-14]]);
  /* ---- the guild ---- */
- {const{x,z}=GUILD,in_={exact:FLOOR,lvl:0},chair=(i,o)=>{const a=i/12*TAU;put(x+sin(a)*4.22,z+cos(a)*4.22,a+PI,{...ROLE.killer(),...in_,exact:FLOOR+.08,sat:true,fixed:true,greet:null,does:'sit',...o})};
+ {const{x,z}=GUILD,in_={exact:FLOOR,lvl:0},chair=(i,o)=>{const a=i/12*TAU;put(x+sin(a)*4.1,z+cos(a)*4.1,a+PI,{...ROLE.killer(),...in_,exact:FLOOR+.08,sat:true,fixed:true,greet:null,does:'sit',...o})};
   const g='n'+ ++ring;for(const i of[2,3,5])chair(i,{job:'talk',group:g,topic:'guild',does:undefined});const h='n'+ ++ring;for(const i of[8,10])chair(i,{job:'talk',group:h,topic:'guild',does:undefined});chair(7,{});
   const on={hold:true,y:FLOOR};for(const[a,b]of[[-13,3],[-9,-5]]){put(x+a,z+b,PI/2,{...ROLE.killer('m'),wear:['hairD','hood','sleeve','vest','blades'],...in_,does:'spar',say:'train',fixed:true,t:0});put(x+a+1.75,z+b,-PI/2,{...ROLE.killer('w'),wear:['hairA','mask','sleeve','vest','blades','skirt'],...in_,does:'spar',say:'train',fixed:true,t:1.2})}
   put(x-13.2,z+7.6,.1,{...ROLE.killer('m'),wear:['hairA','bare','vest','blades'],...in_,does:'spar',say:'train',fixed:true});put(x-8.0,z+7.4,.2,{...ROLE.killer('w'),wear:['hairC','bare','vest','blades','skirt'],...in_,does:'spar',say:'train',fixed:true,t:.8});
