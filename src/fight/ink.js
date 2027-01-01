@@ -13,7 +13,8 @@ const QUADS=3200,pos=new Float32Array(QUADS*12),col=new Float32Array(QUADS*16),u
 const at=(n,a,s)=>{const b=new T.BufferAttribute(a,s).setUsage(T.DynamicDrawUsage);g.setAttribute(n,b);return b},pa=at('position',pos,3),ca=at('color',col,4),ua=at('uvk',uvk,4);
 /* uvk: place on the piece, which kind it is, and a number that differs from piece to piece.
    kinds: 0 stroke of a wet brush, 1 feather, 2 soft glow, 3 plain line with thin ends, 4 moon, 5 spark of a hit, 6 blot, 7 burning eye,
-   8 sheet of cutting wind, 9 razor-thin cut: white, then its colour, then ink, 10 gash in the ground, 11 beam of light */
+   8 sheet of cutting wind, 9 razor-thin cut: white, then its colour, then ink, 10 gash in the ground, 11 beam of light,
+   12 band of running water, 13 drop of water, 14 ring of foam */
 const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:`attribute vec4 color;attribute vec4 uvk;varying vec4 c;varying vec4 q;void main(){c=color;q=uvk;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
 fragmentShader:`varying vec4 c;varying vec4 q;${NOISE}
 void main(){vec2 u=q.xy;float a=c.a,k=q.z;vec3 o=c.rgb;
@@ -29,6 +30,10 @@ void main(){vec2 u=q.xy;float a=c.a,k=q.z;vec3 o=c.rgb;
  else if(k<3.5){a*=(1.-smoothstep(.55,1.,abs(u.y)))*smoothstep(0.,.12,u.x)*smoothstep(1.,.75,u.x);}
  else if(k<4.5){float r=length(u),d=1.-smoothstep(.555,.565,r),m=n2(u*5.+3.)*.6+n2(u*13.)*.4;o=mix(vec3(.30,.42,.85),mix(vec3(.96,.97,.90),vec3(.70,.76,.86),smoothstep(.46,.64,m)),d);a*=max(d,pow(max(0.,1.-r),2.)*.75);}
  else if(k<5.5){float r=length(u),t=atan(u.y,u.x),s=abs(fract(t*1.4324+q.w)-.5)*2.,l=mix(.30,.98,pow(s,2.2)*(.6+.4*h1(vec2(floor(t*1.4324+q.w),q.w))));float i=1.-smoothstep(l-.05,l,r),w=1.-smoothstep(l*.70-.04,l*.70,r);o=mix(vec3(.03,.03,.06),o,w);a*=i;}
+ else if(k>11.5){
+  if(k<12.5){/* u.x: along it, runs on with the water. u.y: across, -1 to 1 */float d=abs(u.y),e=n2(vec2(u.x*4.+q.w,u.y*1.3+q.w))*.20,st=n2(vec2(u.x*1.7-q.w*3.,u.y*5.+q.w)),p=fwidth(u.y);o=mix(o*.52,o,smoothstep(.34,.40,st));o=mix(o,mix(o,vec3(1.),.72),smoothstep(.62,.66,st));o=mix(o,vec3(.95,1.,1.),smoothstep(.60-e,.64-e,d));o=mix(o,vec3(.02,.12,.22),smoothstep(.86-e-p,.88-e,d));a*=1.-smoothstep(.98-e-p,1.-e,d);}
+  else if(k<13.5){float r=length(u),p=fwidth(r);o=mix(o,o*.6,smoothstep(.0,.1,-u.y-.25-.3*u.x*u.x));o=mix(o,vec3(1.),1.-smoothstep(.20,.26,length(u-vec2(-.28,.32))));o=mix(o,vec3(.02,.12,.22),smoothstep(.76-p,.78,r));a*=1.-smoothstep(1.-p,1.,r);}
+  else{/* q.w: how far it has run out */float r=length(u),t=atan(u.y,u.x),f=fract(q.w),w=.16*(1.-f)+.012,n=(n2(vec2(t*3.+floor(q.w),f*3.))-.5)*.16*f,d=abs(r-.84+n);o=mix(o,vec3(.97,1.,1.),1.-smoothstep(w*.5,w*.6,d));a*=(1.-smoothstep(w*.9,w,d))*(1.-f*f);}}
  else if(k>7.5){
   if(k<8.5){/* u.x: 0 new, 1 gone. u.y: 1 at the edge that cuts */float st=n2(vec2(u.y*16.+q.w*7.,u.x*2.+q.w)),e=smoothstep(.80,.90,u.y),i=smoothstep(.955,.975,u.y),b=pow(u.y,2.4)*(.22+.78*smoothstep(.42,.62,st));o=mix(mix(o,vec3(1.),smoothstep(.55,.9,st)*.7),vec3(1.),e);o=mix(o,vec3(.03,.05,.10),i);a*=max(b*.85,e)*(1.-u.x)*(1.-smoothstep(.985,1.,u.y));}
   else if(k<9.5){/* u.x: along it, 0 to 1. u.y: across, -1 to 1 */float w=pow(max(0.,sin(3.1416*u.x)),.6),d=abs(u.y)/max(w,.001);o=mix(mix(vec3(1.),o,smoothstep(.36,.48,d)),vec3(.02,.03,.07),smoothstep(.62,.70,d));a*=1.-smoothstep(.90,1.,d);}
@@ -88,13 +93,13 @@ export const strikeAt=(x,y,z,dx,dz,k,chips)=>{bit(x,y,z,0,0,0,{k:5,s:.42+.30*k,l
 const X=V(0,0,0),Y=V(0,0,0);
 const bits=dt=>{alive=0;for(const b of BIT){if(b.t>=b.d)continue;alive=1;b.t+=dt;if(b.t<0)continue;let al=min(1,(b.d-b.t)*4)*b.a;
   if(!b.stuck){const E=Math.exp(-dt*b.r);b.v.multiplyScalar(E);b.v.y-=b.g*dt;b.p.addScaledVector(b.v,dt);if(b.p.y<b.floor&&b.v.y<0){b.p.y=b.floor;b.stuck=true;if(b.land)b.t=max(b.t,b.d-b.land)}else b.q+=b.w*dt}
-  if(b.k===5||b.k===2||b.k===6||b.k===4){const s=b.s*(b.grow?mix(.55,1.15,min(1,b.t/b.d*2)):b.fade?1-b.t/b.d:1);faceEye(b.p,s,b.c,b.k,al,b.k===5?b.q:0,b.q);continue}
+  if(b.k===5||b.k===2||b.k===6||b.k===4||b.k===13&&!b.dart){const s=b.s*(b.grow?mix(.55,1.15,min(1,b.t/b.d*2)):b.fade?1-b.t/b.d:1);faceEye(b.p,s,b.c,b.k,al,b.k===5?b.q:0,b.q);continue}
   /* thrown feathers point where they fly, loose ones tumble and rock */
   if(b.dart){Y.copy(b.stuck?b.old:b.v).normalize();(b.old??=V(0,0,0)).copy(Y);X.copy(cam.position).sub(b.p).cross(Y).normalize()}
   else{const c=cos(b.q),s=sin(b.q),r=sin(b.q*.7+b.s*90);Y.set(c*.8,s*.55+.25*r,s).normalize();X.set(-s,.5*r,c).addScaledVector(Y,-(-s*Y.x+.5*r*Y.y+c*Y.z)).normalize()}
   if(b.k===3){line(w.copy(b.p).addScaledVector(Y,-b.s*b.l),v0.copy(b.p).addScaledVector(Y,b.s*b.l),b.s,b.c,al);continue}
   if(b.tail&&!b.stuck){v0.copy(b.p).addScaledVector(Y,-b.tail);line(v0,b.p,b.s*.55,INK,al*.75)}
-  X.multiplyScalar(b.s);Y.multiplyScalar(b.s*b.l);piece(b.p,X,Y,b.c,1,al,b.q)}};const v0=V(0,0,0);
+  X.multiplyScalar(b.s);Y.multiplyScalar(b.s*b.l);piece(b.p,X,Y,b.c,b.k===13?13:1,al,b.q)}};const v0=V(0,0,0);
 export const BITS=BIT;
 
 /* ---- glowing eyes, and the moon behind him ---- */

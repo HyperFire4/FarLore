@@ -6,6 +6,7 @@ import {mat,ramp,wear,kindsOf} from '../world/ink.js';
 import {ST} from '../world/state.js';
 import {flat} from '../world/kit.js';
 import {TOOLS,skin,buf,mkBuf,inkH,bi,BP} from '../world/hero.js';
+import {hand} from './hand.js';
 
 const {add,into,xf,gridG,out,tubeR,sheet,cord,ribbon,nr2,cr,lin,rig,wT,wA,wL,wF,wH,lock}=TOOLS,TAU=PI*2;
 const RED='#ab2024',RED2='#8a1a20',RED3='#5e1118',GOLD='#e2a53a',GOLD2='#94601c',PALE='#f7d27a',SKN='#ffd3b6',NAIL='#ffe6d6',BRN='#6b4228',BRN2='#482a18',BRN3='#875636',TROU='#312e30',TROU2='#201e21',SOLE='#24160f',G=10;
@@ -30,24 +31,6 @@ const sun=(o,r,rays,w,tilt=0)=>{const P=(g,c,k)=>{add([[g.rotateX(tilt).translat
  for(let i=0;i<rays;i++){const a=i/rays*TAU,l=r*(i%2?.42:.7);P(new T.ConeGeometry(r*.17,l,4).translate(0,r+l*.42,0).rotateZ(a),GOLD,G)}};
 
 
-/* a hand: the palm with its knuckles and the ball of the thumb, and five fingers that are one skin over three bones each, thicker at the joints, with nails */
-const hand=S=>{const s=S==='Left'?1:-1,W=wA(S),N=16,F=[['Index',-4.8,.34],['Middle',-7.1,.42],['Ring',-9,.34],['Pinky',-10.9,.26]],pose=(a,y,z)=>[a*s,y,z];
- /* x, half thickness, half width, how high, how far back */
- const palm=cr([[67,3.1,3.3,144.1,-7.1],[70,2.55,3.35,144.1,-7.1],[72.6,2.35,4,144,-7.2],[75.6,2.25,4.55,143.9,-7.4],[78.6,2.05,4.6,143.8,-7.6],[80.4,1.6,4.4,143.7,-7.7],[81.4,.95,4.05,143.6,-7.8]],3);
- const ring=([x,ry,rz,yc,zc])=>Array.from({length:N},(_,j)=>{const a=j/N*TAU,c=cos(a),q=sin(a),p=v=>Math.sign(v)*abs(v)**.78,z=zc+p(q)*rz;let y=yc+p(c)*ry;
-  if(c>.2)for(const[,k,h]of F)y+=h*Math.exp(-(((x-80.3)/1.5)**2)-(((z-k)/.75)**2))*1.25;
-  if(c<-.2){y-=1.0*Math.exp(-(((x-74.4)/2.6)**2)-(((z+4.8)/1.9)**2))+.55*Math.exp(-(((x-74)/3)**2)-(((z+10.4)/1.6)**2))}return pose(x,y,z)});
- const cap=(r,x)=>{const m=[0,0,0];for(const p of r)for(let e=0;e<3;e++)m[e]+=p[e]/r.length;m[0]=x*s;return r.map(p=>p.map((v,e)=>mix(m[e],v,.02)))},P=palm.map(ring);add([[out(gridG([cap(P[0],67),...P,cap(P.at(-1),81.7)],1)),SKN]],W);
- for(const f of['Thumb','Index','Middle','Ring','Pinky']){const B=[1,2,3,4].map(k=>BP[bi(S+'Hand'+f+k)]),th=f==='Thumb',n=k=>S+'Hand'+(k?f+k:''),r0={Thumb:1.3,Index:1.2,Middle:1.25,Ring:1.18,Pinky:1.02}[f];
-  const d=B[3].clone().sub(B[0]).normalize(),L=B.map(b=>b.clone().sub(B[0]).dot(d)),side=th?V(-.35*s,.30,1).addScaledVector(d,-V(-.35*s,.30,1).dot(d)).normalize():V(0,0,1),top=side.clone().cross(d).multiplyScalar(s>0?1:-1).normalize();if(top.y<0)top.negate();
-  const at=l=>{let k=l<=L[1]?0:l<=L[2]?1:2;return B[k].clone().lerp(B[k+1],(l-L[k])/(L[k+1]-L[k]))},J=.55;
-  /* along it, how thick, how wide, how much the joint stands out above */
-  const R=th?[[-1.6,1.5,1.5,0],[0,1.95,1.75,0],[1.6,1.85,1.65,0],[L[1]-J,1.36,1.34,.12],[L[1],1.34,1.38,.28],[L[1]+J,1.26,1.3,.12],[(L[1]+L[2])/2,1.12,1.18,0],[L[2]-J,1.14,1.24,.06],[L[2],1.15,1.28,.16],[L[2]+J,1.08,1.26,.04],[L[3]-.9,.98,1.2,0],[L[3]-.1,.8,1,-.06],[L[3]+.45,.42,.58,-.16]]
-   :[[-1.8,1.0,1.02,0],[-J,1.12,1.04,.12],[0,1.12,1.04,.22],[J,1.06,1.02,.12],[1.9,1,1,0],[L[1]-J,.98,1,.06],[L[1],1,1.05,.24],[L[1]+J,.94,.99,.06],[(L[1]+L[2])/2,.88,.93,0],[L[2]-J,.86,.93,.03],[L[2],.88,.96,.15],[L[2]+J,.82,.91,.03],[L[3]-.75,.74,.84,0],[L[3]-.05,.58,.68,-.05],[L[3]+.38,.28,.36,-.13]].map(r=>[r[0],r[1]*r0,r[2]*r0,r[3]]);
-  const row=([l,a,b,h],k=1)=>Array.from({length:10},(_,j)=>{const q=j/10*TAU,c=cos(q),o=at(l);return o.addScaledVector(top,(c*a+max(0,c)*h)*k+min(0,h)).addScaledVector(side,sin(q)*b*k).toArray()});
-  const w=(x,y,z)=>{const l=(x-B[0].x)*d.x+(y-B[0].y)*d.y+(z-B[0].z)*d.z;return lin(l,[[n(0),-1.2],[n(1),th?1.2:.6],[n(1),L[1]-.7],[n(2),L[1]+.7],[n(2),L[2]-.7],[n(3),L[2]+.7]])};
-  add([[out(gridG([row(R[0],.03),...R.map(r=>row(r)),row(R.at(-1),.03)],1)),SKN]],w);
-  /* the nail */{const u=th?1.05:.74*r0/1.1,g=new T.SphereGeometry(1,8,5).scale(u*1.25,.22,u),m=new T.Matrix4().makeBasis(d,top,d.clone().cross(top)).setPosition(at(L[3]-u*.75).addScaledVector(top,(th?.92:.66*r0)));g.applyMatrix4(m);add([[g,NAIL]],rig(n(3)))}}};
 const body=()=>{
 /* ---- tunic: dark red, tight at the waist, with seams that follow the muscles ---- */
 add([[tubeR('y',TORSO,30,3),RED]],wT);const hips=rig('Hips'),at=(u,y)=>on(u/15,y,.55);
@@ -78,7 +61,7 @@ for(const S of['Left','Right']){const s=S==='Left'?1:-1,W=wA(S),X=R=>R.map(r=>[r
  else{const xs=[51.5,53,56,59.5,63,65.4,66.8],r=[6.2,5.85,5.35,4.85,4.4,4.2,4.4];AR([[50.6,5.3,5.3],[51.2,5.6,5.6],[57,4.7,4.75],[64,3.65,3.75],[67.2,3.55,3.75],[67.8,2.7,3.3]],BRN);for(const[x,q]of[[55,5.3],[61.4,4.32]])AR([[x-.8,q-.8,q-.8],[x-.6,q+.06,q+.1],[x+.6,q-.12,q-.08],[x+.8,q-.9,q-.9]],BRN2);
  const P=xs.map((x,i)=>Array.from({length:15},(_,j)=>{const u=j/7-1;return top(x+(i===0?2.4*abs(u)**1.5-1.2*(1-abs(u)):i===6?-1.2*u*u:0),u*1.45,r[i])}));sheet([...P].reverse(),.5,GOLD,GOLD2,W,G);cord(P[0],.38,PALE,W,G,6);cord(P[6],.38,PALE,W,G,6);for(const j of[0,14])cord(P.map(q=>q[j]),.3,PALE,W,G,5);
   const R=x=>{let i=0;while(i<5&&xs[i+1]<x)i++;return mix(r[i],r[i+1],(x-xs[i])/(xs[i+1]-xs[i]))},br=(u,x)=>top(x,u/5.4,R(x)+.08);gem(top(54.6,0,5.75),[0,1,0],1.1,1.4,W);for(const q of[-1,1]){const f=(p,t)=>stroke(p.map(([x,u])=>br(q*u,x)),t,W,GOLD2);f([[57,.2],[59.4,1.9],[61.8,2.4],[63.2,1.5],[62.4,.6]],.3);f([[54,2.6],[56.6,3.6],[59.4,4.2],[60.6,3.4]],.28)}}
- hand(S);
+ hand(S,SKN,NAIL);
  /* ---- shoulder armour: a small dome, close to the shoulder. On his left, where he turns towards the enemy, there is one more plate below it ---- */
  const cap=(xs,rs,am,w,yo,rim,dip=1.5)=>{const N=19,P=xs.map((x,i)=>Array.from({length:N},(_,j)=>{const u=j/(N-1)*2-1,a=u*am;return[x*s+(i===xs.length-1?s*dip*(1-u*u):0),143.2+yo+cos(a)*rs[i],-7+sin(a)*rs[i]*1.04]}));sheet(s>0?[...P].reverse():P,.7,GOLD,GOLD2,w,G);cord(P[xs.length-1],rim,PALE,w,G,6);for(const j of[0,N-1])cord(P.map(r=>r[j]),rim*.85,PALE,w,G,5);return P};
  const w1=rig([S+'Shoulder',.55],[S+'Arm',.45]),w2=rig(S+'Arm'),z=s>0?1:.94,DX=s>0?[10.4,12.6,15.6,18.8,21.6,23.4]:[11.4,13.2,15.6,18,20,21.2],DR=[8.3,9.9,10.7,10.8,10.4,10].map(r=>r*z);

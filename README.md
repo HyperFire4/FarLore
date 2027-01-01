@@ -39,6 +39,10 @@ Use the main address (`farlore.vercel.app`) for the phone controller. Vercel's l
 | Wind Cutter (Vayren) | Q or a click, hold and let go for one great cut | Cut | RT |
 | Specials (Vayren) | 1, 2, 3 | Shred, Split, Draw | Hold LB, press X, Y, B |
 | Storm Shrine (Vayren) | R when it glows, Space skips the scene | Shrine | Hold LB, press A |
+| Trident leap (Naia) | Hold F or the right mouse button, let go; again from a wall she hangs from | Leap | Hold RB |
+| Tidal Trident (Naia) | Q or a click, hold and let go to throw it | Tide | RT |
+| Specials (Naia) | 1, 2, 3 | Whirl, Prison, Jaws | Hold LB, press X, Y, B |
+| The Drowned World (Naia) | R when it glows, Space skips the scene | Drown | Hold LB, press A |
 | Strike (Corvin) | Q or a click, hold Q to go on | Blades | RT |
 | Specials (Corvin) | 1, 2, 3 | Chain, Shadow, Feathers | Hold LB, press X, Y, B |
 | Night of a Thousand Ravens (Corvin) | R when it glows, Space skips the scene | Ravens | Hold LB, press A |
@@ -75,6 +79,10 @@ Optional: for faster direct links on strict networks, add TURN details as enviro
 | `src/deeds.js`, `src/deeds.css` | The fight buttons, on the game page and on the phone. A hero with `kit.fight` gets one for each entry in `DEEDS` |
 | `src/world/skyblade.js` | The Sky Blade, the crescent of wind that Vayren surfs on |
 | `src/heroes/rider.js`, `rider-fight.js`, `rider-fx.js`, `rider-sword.js` | Vayren's five abilities with the film of the Storm Shrine, what one sees of them, and the sword in his hand |
+| `src/heroes/naia.js`, `naia-body.js`, `naia-hair.js`, `trident.js`, `naia-hold.js` | Naia, her trident and how she holds it |
+| `src/heroes/naia-leap.js`, `naia-glider.js` | Her trident leap, and the hang glider whose keel is the trident |
+| `src/heroes/naia-fight.js`, `naia-big.js`, `naia-water.js` | Her five abilities with the film of the Drowned World, the great shapes of water (breaker, whirlpool, ball, Leviathan, the sea), and drops, rings and streams |
+| `src/heroes/naia-moves.js`, `public/naia-anim.json` | Her moves: the way of the trident, and her body, keyed by `tools/animation/naia.mjs`. Both run on the same frames |
 | `src/fight/aim.js` | What lies under the small aim dot |
 | `src/heroes/assassin-fight.js` | The assassin's five abilities, and the film of the great one |
 | `src/fight/ink.js`, `ravens.js` | Ink strokes, feathers, sparks, darkness and ravens |

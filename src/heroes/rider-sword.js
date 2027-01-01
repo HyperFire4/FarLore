@@ -19,7 +19,7 @@ export const setSword=at=>{Object.assign(SW,{goal:at,L:at?0:1,u:at?1:0,w:0,lw:0,
 /* ---- fists ---- which way each joint points, seen in the T-pose: out along the arm, up, towards the thumb */
 const BEND=[.86,2.02,3.06],THUMB=[[3.3,-2.4,1.3],[3.0,-1.9,.8],[2.5,-.6,.0]].map(v=>V(...v).normalize());
 const FISTS=['Left','Right'].map((S,i)=>{const s=i?-1:1,h=bi(S+'Hand'),out=[];for(const f of['Thumb','Index','Middle','Ring','Pinky']){let up=BQ[h].clone();for(let k=1;k<4;k++){const j=bi(S+'Hand'+f+k),e=bi(S+'Hand'+f+(k+1)),d=BP[e].clone().sub(BP[j]).normalize(),t=f==='Thumb'?V(s*THUMB[k-1].x,THUMB[k-1].y,THUMB[k-1].z):V(s*cos(BEND[k-1]),-sin(BEND[k-1]),0),g=arc(d,t).multiply(BQ[j]);out.push([j,up.clone().invert().multiply(g)]);up=g}}return out});
-const close=(i,w)=>{if(w<.01)return;for(const[j,q]of FISTS[i])LQ[j].slerp(q,w);refresh(ARM[i][2])};
+export const close=(i,w)=>{if(w<.01)return;for(const[j,q]of FISTS[i])LQ[j].slerp(q,w);refresh(ARM[i][2])};
 /* what is held lies slanted in the palm, under the first joints of the fingers, and points to the side of the thumb. OFF: from the wrist to its middle */
 const HOLD=[1,-1].map(s=>({s,off:V(s*8.9,-3.35,.2),b:V(s*sin(SLANT),0,cos(SLANT))}));
 
