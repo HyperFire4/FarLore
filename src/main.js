@@ -85,7 +85,7 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
   ST.onTrain=on=>{if(on==='stop'){if(!stopped){stopped=true;toast('A stop! Leave the train here, or stay on board.',3600)}return}if(!on||rode)return;rode=true;toast(coarse?'All aboard! Drag to look around. Get out at any stop, or press Jump to leap out anywhere.':'All aboard! Drag to look around. Get out at any stop, or press Space to leap out anywhere.',4600)};
   let toured=false;ST.onShip=e=>{if(e==='in'&&!toured){toured=true;toast(coarse?'Welcome aboard! A tour round the whole kingdom. Drag to look around, press Jump to swim out anywhere.':'Welcome aboard! A tour round the whole kingdom. Drag to look around, press Space to swim out anywhere.',5200)}if(e==='home')toast('Home again. Leviathan Harbour!')};
   /* the wind leap, felt in the hand on the phone */ST.onGathered=()=>buzz(30);ST.onLeap=k=>buzz(40+k*70);
-  ST.onBurn=()=>{toast('Too hot! Back to safe ground.');buzz(160);const w=$('burn');w.classList.remove('go');void w.offsetWidth;w.classList.add('go')};
+  ST.onBurn=id=>{buzz(160);if(id==='hang'){toast('The storm wind throws you back up.');return}toast('Too hot! Back to safe ground.');const w=$('burn');w.classList.remove('go');void w.offsetWidth;w.classList.add('go')};
   const old=G.store.get('settings');if(old){for(const k of['sens','speed'])if(Number.isFinite(old[k]))set[k]=old[k];set.flip=!!old.flip;if(['auto','low','high'].includes(old.quality))set.quality=old.quality}
   await G.lastHero();hero();
   apply();const L=left();/* the graphics stopped twice in a row: lighter drawing for this visit */if(L?.why==='graphics'&&L.often>1)set.quality='low';

@@ -45,7 +45,14 @@ const LEAFY=`/* by day the blue leaves of the Spirit Forest are plain green */
 vec3 leafy(vec3 c){float k=smoothstep(.40,.75,c.b/max(c.g,.001))*step(c.r,c.b)*(1.-uSpi),g=max(c.g,c.b*.62);return mix(c,vec3(g*.50,g*1.02,g*.20),k);}
 `;
 /* the light that lamps throw on streets and walls, drawn once into a picture seen from above (see night/light.js). at: a place, y: its height */
-const LAMP=`uniform sampler2D uLm;uniform vec4 uLmO;vec3 lampAt(vec2 at,float y){vec2 q=(at-uLmO.xy)*uLmO.z;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec3(0.);vec4 m=textureLod(uLm,q,0.);float h=y-(m.a*161.9-96.);return m.rgb*m.rgb*2.*exp(-max(h-2.5,0.)/6.5)*smoothstep(-7.,-2.,h);}
+const LAMP=`uniform sampler2D uLm;uniform vec4 uLmO;
+#ifdef HANG
+/* the hanging city has storeys: the picture holds four maps side by side, for the depths, the streets, the high walks and the cavern in the mountain (see hang/light.js) */
+vec3 lampOn(vec2 q,float y,vec2 o){if(q.x<.004||q.x>.996||q.y<.004||q.y>.996)return vec3(0.);vec4 m=textureLod(uLm,(q+o)*.5,0.);float h=y-(m.a*161.9-62.);return m.rgb*m.rgb*2.*exp(-max(h-2.5,0.)/4.5)*smoothstep(-5.5,-1.2,h);}
+vec3 lampAt(vec2 at,float y){vec2 q=(at-uLmO.xy)*uLmO.z;return y>74.?lampOn(q,y,vec2(1.,1.)):lampOn(q,y,vec2(0.))+(y>6.?lampOn(q,y,vec2(1.,0.)):lampOn(q,y,vec2(0.,1.)));}
+#else
+vec3 lampAt(vec2 at,float y){vec2 q=(at-uLmO.xy)*uLmO.z;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec3(0.);vec4 m=textureLod(uLm,q,0.);float h=y-(m.a*161.9-96.);return m.rgb*m.rgb*2.*exp(-max(h-2.5,0.)/6.5)*smoothstep(-7.,-2.,h);}
+#endif
 `;
 const NOISE=`float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
@@ -310,6 +317,34 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
 #if defined(HAS_70)
    else if(K==70.){/* hot pools */
     vec3 v=vor(wp.xz*.42+vec2(sin(wp.z*.5+uT*.6),cos(wp.x*.5+uT*.5))*.22);float e=vU.x;c=mix(vec3(.06,.56,.62),vec3(.28,.86,.82),e*.8);c*=v.y>.6?1.10:v.y<.2?.90:1.;if(v.x<.022)c=mix(c,vec3(.85,1.,.97),.35);if(e>.9)c=vec3(.88,.98,.95);c*=.52+.48*uSun;c+=vec3(.0,.10,.09)*(1.-min(1.,uSun));em=1.;ge=0.;}
+#endif
+  }
+#endif
+#ifdef HANG
+  else if(K>109.5){/* the Hanging City: living rock, wet planks, rusty iron */
+   vec3 nn=normalize(wn),ev=normalize(wp-cameraPosition);float px=dist*.0011+.004;vec2 tg=normalize(vec2(-nn.z,nn.x)+1e-5);float al=dot(wp.xz,tg);
+   if(false){}
+#if defined(HAS_110)
+   else if(K==110.){/* the rock of the mountain: broken into slabs, moss where it is damp. vU.x: 1 paved with flagstones */
+    float n=sn(wp*.11),n2=sn(wp*.6),fl=step(.62,abs(nn.y));vec2 p=fl>.5?wp.xz*vec2(.085,.085):vec2(al*.085,wp.y*.055);vec3 v=vor(p+n*.8),w=vor(p*3.3+n*1.5);float far=1.-smoothstep(120.,420.,dist),md=1.-smoothstep(40.,130.,dist);
+    c=mix(uR1,uR2,step(.5,fract(v.y*3.1+.5*n)))*(.82+.36*w.y*md);c*=1.-.30*smoothstep(.5,.8,sn(vec3(al*.5,wp.y*.05,wp.x*.1)))*(1.-fl);
+    if(vU.x>.5&&nn.y>.6){vec2 g=wp.xz*.52;float r=floor(g.y),x=g.x*.8+.5*mod(r,2.)+.3*h3(vec3(r,2.,5.)),id=h3(vec3(floor(x),r,1.));vec2 f=vec2(fract(x),fract(g.y)),e=min(f,1.-f);c=mix(uP1,uP2,id)*(.9+.2*n2);mark=(1.-step(.035,min(e.x*1.2,e.y)))*.8;near=md;if(n>.60)c=mix(c,vec3(.065,.085,.045),.7*smoothstep(.60,.68,n+.15*(n2-.5)));}
+    else{near=far;mark=max((1.-smoothstep(.015,.02+px*.25,v.x))*.85,(1.-smoothstep(.02,.03+px*.5,w.x))*step(.45,w.y)*.6*md);float ms=smoothstep(.55,.62,n+.22*(n2-.5)+.16*nn.y);c=mix(c,mix(vec3(.050,.068,.032),vec3(.085,.105,.040),step(.5,n2)),ms*.85);}}
+#endif
+#if defined(HAS_111)
+   else if(K==111.){/* planks of streets and bridges. vU: metres along the way, metres across it */
+    float b=vU.x/.38,i=floor(b),f=fract(b),id=h3(vec3(i,floor(wp.x*.02),4.)),lod=1.-smoothstep(22.,80.,dist);float cut=step(.5,h3(vec3(i,7.,1.)))*step(abs(vU.y-1.6*(h3(vec3(i,2.,9.))-.5)),.02);
+    float gp=max(1.-step(.07,f),cut);c*=mix(1.,.74+.52*id,lod);c=mix(c,c*vec3(.80,.90,.78),step(.72,fract(id*7.)));float gr=sn(vec3(vU.y*1.1,i*3.7+f*3.,2.));c*=1.-.16*step(.60,gr)*lod;near=lod;mark=gp*.9;if(nn.y<.5)mark=step(.9,fract(wp.y*3.1))*.5;
+    else{/* rain stands on them in places, and mirrors the lamps */float pd=smoothstep(.60,.66,sn(vec3(wp.xz*.22,4.))+.08*(gr-.5))*(1.-gp),fr=pow(1.-max(0.,-ev.y),4.);vec3 rf=vec3(ev.x,-ev.y,ev.z);fr=mix(.03+.30*fr,.10+.70*fr,pd);vec3 sk=mix(uLow*.85,uTop,smoothstep(0.,.5,rf.y))*.8;vec2 go=normalize(rf.xz+1e-5);vec3 lr=max(lampAt(wp.xz+go*2.,wp.y),lampAt(wp.xz+go*5.5,wp.y)*.9);lr*=smoothstep(.12,.7,max(lr.r,lr.b));c=mix(c,sk,fr*(1.-gp*.7)*(.35+.65*lod))+lr*fr*.42*lod;}}
+#endif
+#if defined(HAS_112)
+   else if(K==112.){/* pale crystals: every face has its own light */float f=pow(1.-abs(dot(nn,ev)),1.6),id=h3(floor(nn*4.+.5)+3.);c=mix(c*(.50+.5*id),vec3(.88,.97,1.),.15+.55*f*id+.12*sin(uT*.7+wp.x*.3+wp.z*.2));em=1.;near=0.;}
+#endif
+#if defined(HAS_113)
+   else if(K==113.){/* roots of the great trees above. Sap glows in their veins. vU.x round it, vU.y along it */float n=sn(wp*.7),v=abs(fract(vU.x*3.+.7*sin(wp.y*.35+wp.x*.2)+.9*n)-.5),g=(1.-smoothstep(.04,.11,v))*step(.42,sn(wp*.23+7.));c*=.8+.4*n;mark=step(.86,fract(vU.x*7.+n))*.6;c=mix(c,vec3(.80,.86,.16)*(.75+.25*sin(uT*.8+wp.x*.15+wp.y*.2)),g);em=step(.5,g);}
+#endif
+#if defined(HAS_114)
+   else if(K==114.){/* iron that has hung in the rain for centuries */float n=sn(wp*1.3),m=sn(wp*4.1),r=smoothstep(.42,.62,n+.3*(m-.5)-.12*nn.y);c=mix(c,mix(vec3(.16,.052,.022),vec3(.25,.095,.036),step(.55,m)),r*.85);vec3 rf=reflect(ev,nn);c+=mix(uLow,vec3(.6,.66,.8),.4)*(1.-r)*(.05+.28*pow(max(0.,rf.y*.6+.4),6.));near=1.-smoothstep(20.,70.,dist);mark=step(.80,m)*step(n,.5)*.35;}
 #endif
   }
 #endif
@@ -588,7 +623,7 @@ const inkM=new T.MeshBasicMaterial({side:T.BackSide});inkM.color=now.ink;inkM.on
 /* ---- only what a place shows ---- The paint above knows more than fifty kinds of surface. A graphics card needs long to prepare all of them, so every place
    leaves out the kinds it does not have (places.js lists them), and things with a paint of their own keep just theirs */
 const WORN=[];let here={kinds:[],sea:false};
-const cut=w=>{const m=w.m,d=m.isMeshToonMaterial?{TOON:''}:{};if(here.sea)d.UNDERSEA=1;if(m.isMeshToonMaterial)for(const k of w.kinds??here.kinds){d['HAS_'+k]=1;if(k>32&&k<40)d.STONES=1;if(k>59&&k<80)d.NORTH=1;if(k>79&&k<90)d.GOTHIC=1;if(k>89&&k<110)d.BRASS=1}m.defines=d;m.needsUpdate=true};
+const cut=w=>{const m=w.m,d=m.isMeshToonMaterial?{TOON:''}:{};if(here.sea)d.UNDERSEA=1;if(m.isMeshToonMaterial)for(const k of w.kinds??here.kinds){d['HAS_'+k]=1;if(k>32&&k<40)d.STONES=1;if(k>59&&k<80)d.NORTH=1;if(k>79&&k<90)d.GOTHIC=1;if(k>89&&k<110)d.BRASS=1;if(k>109)d.HANG=1}m.defines=d;m.needsUpdate=true};
 /* m: a paint or outline made from mat or inkM. kinds: a list, or nothing for all of the place */
 const wear=(m,kinds)=>{const w={m,kinds};WORN.push(w);cut(w);return m};
 const place=p=>{if(p.kinds===here.kinds)return;here=p;WORN.forEach(cut)};

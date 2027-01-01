@@ -4,7 +4,7 @@ An open world drawn in ink. Bold outlines, hard shadows and bright colour, by da
 
 The first region is a town between three colossal trees, joined by root bridges, with canals, a market, a grand library and a sky harbour.
 
-The Grove of Portals, among the great trees west of the town, leads to the other places: the Flame Kingdom, the City of the Giants, the Water Kingdom, a city under glass domes on the sea floor, and Snowhaven, a peaceful snowy city with a Great Hall, a rune library, a winter market and a harbour of longships below high peaks, and the City of Endless Night, a gothic city under a giant moon with a black cathedral, a market lane of lanterns, raven towers over the fog and an assassins' guild below its graveyard, and the Clockwork City, one running machine on giant gear wheels, where every three minutes the great clock strikes, a whole quarter turns and a sleeping titan opens its eyes.
+The Grove of Portals, among the great trees west of the town, leads to the other places: the Flame Kingdom, the City of the Giants, the Water Kingdom, a city under glass domes on the sea floor, and Snowhaven, a peaceful snowy city with a Great Hall, a rune library, a winter market and a harbour of longships below high peaks, and the City of Endless Night, a gothic city under a giant moon with a black cathedral, a market lane of lanterns, raven towers over the fog and an assassins' guild below its graveyard, the Hanging City, a dark city of towers, chains and rope bridges that hangs head down under one floating mountain in a storm, and the Clockwork City, one running machine on giant gear wheels, where every three minutes the great clock strikes, a whole quarter turns and a sleeping titan opens its eyes.
 
 ## Run it
 
