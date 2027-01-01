@@ -58,7 +58,7 @@ float sn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
    15 dragon body (belly plates and scales) 16 small scales 17 living flame 18 burning feather 19 carved scales 20 rock with glowing cracks
    Spirit Forest: 21 glowing river 22 things that glow by themselves 23 lake 24 streams of light 25 old bark with moss 26 mossy rock 27 golden heart
    28 mushroom cap 29 mushroom stem and spots 30 leaves that glow 32 flowers that glow.
-   City of the Giants: 33 masonry of huge blocks 34 weathered carved stone 35 its ground 36 still dark water that mirrors 37 cliffs 38 carved columns 39 runes that glow at night 40 white falling water. Water Kingdom, from 41: glow, pearl stone, paving, canal, falls, windows, lines of energy, sea floor, coral, parasols, glass roofs, stems, strands, skin of animals, warm lamps. Snowhaven, from 60: snow with rock, shingles, snow on things, carved knotwork, boards, fjord, ice, runes, logs, river, hot pools. City of Endless Night, from 80: its ground of wet cobbles, slates, gothic masonry, rose window, leaded glass, half-timbered walls seen from afar, plaster, dark river, statue stone, feathers. By day all of these are ordinary plants and stones. Detail is drawn as ink marks, not texture. */
+   City of the Giants: 33 masonry of huge blocks 34 weathered carved stone 35 its ground 36 still dark water that mirrors 37 cliffs 38 carved columns 39 runes that glow at night 40 white falling water. Water Kingdom, from 41: glow, pearl stone, paving, canal, falls, windows, lines of energy, sea floor, coral, parasols, glass roofs, stems, strands, skin of animals, warm lamps. Snowhaven, from 60: snow with rock, shingles, snow on things, carved knotwork, boards, fjord, ice, runes, logs, river, hot pools. City of Endless Night, from 80: its ground of wet cobbles, slates, gothic masonry, rose window, leaded glass, half-timbered walls seen from afar, plaster, dark river, statue stone, feathers. Clockwork City, from 90: setts, brick, dressed stone, copper roofs, tiles, brass, iron, sash windows, dials, the titan's plates, fire (101), striped cloth, planks. By day all of these are ordinary plants and stones. Detail is drawn as ink marks, not texture. */
 const mat=new T.MeshToonMaterial({gradientMap:ramp,vertexColors:true,side:T.DoubleSide});
 mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk:U.ink,uPx:U.px,uT:U.time,uGlow:U.glow,uGold:U.gold,uSpi:U.spi,uMist:U.mist,uMistC:U.mistC,uMistY:U.mistY,uMT:U.time,uMK:U.mistK,uHd:U.heads,uRip:U.rip,uRipO:U.ripO,uTop:U.top,uLow:U.low,uP1:U.pave1,uP2:U.pave2,uR1:U.rock1,uR2:U.rock2,uAsh:U.ash,uDeep:U.deep,uBl:U.bl,uLm:U.lm,uLmO:U.lmO,...SEAU});
  s.vertexShader='attribute float kind;uniform vec4 uMK;uniform float uT,uMistY;varying float vMh;varying vec2 vMp;varying float vK;varying vec3 wp,wn;varying vec2 vU;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -313,6 +313,76 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
 #endif
   }
 #endif
+#ifdef BRASS
+  else if(K>89.5){/* the Clockwork City. Everything here is laid out in the shape's own metres (vU) and never in the place where it stands, so that it may turn and drive */
+   vec3 nn=normalize(wn),ev=normalize(wp-cameraPosition);if(dot(nn,ev)>0.)nn=-nn;float px=dist*.0011+.004,lod=1.-smoothstep(34.,120.,dist);
+   if(false){}
+#if defined(HAS_90)
+   else if(K==90.){/* setts of the streets, in fans and rows, with worn bright middles */
+    float l=1.-smoothstep(18.,70.,dist);vec2 p=vU*1.25+.018*vec2(sin(vU.y*2.1),sin(vU.x*1.8));float r=floor(p.y*3.1),x=p.x*2.0+mod(r,2.)*.5+.22*h3(vec3(r,2.,5.)),id=h3(vec3(floor(x),r,1.));vec2 f=vec2(fract(x),fract(p.y*3.1)),g=abs(f-.5);float j=smoothstep(.37,.47,max(g.x*.95,g.y));
+    float n=sn(vec3(vU*.10,3.)),n2=sn(vec3(vU*.5,7.));c*=mix(1.,.80+.40*id,l);c*=.86+.26*n;c=mix(c,c*vec3(.72,.70,.74),smoothstep(.58,.74,n2)*.55);mark=j*.75;near=l;
+    vec3 rf=reflect(ev,normalize(nn+vec3(f.x-.5,0.,f.y-.5)*.25*l));c+=mix(uLow,uTop,smoothstep(0.,.5,rf.y))*pow(1.-max(0.,dot(-ev,nn)),4.)*.38*(1.-j);}
+#endif
+#if defined(HAS_91)
+   else if(K==91.){/* brick */
+    float l=1.-smoothstep(20.,62.,dist),r=floor(vU.y/.105),x=vU.x/.31+mod(r,2.)*.5,id=h3(vec3(floor(x),r,7.));vec2 f=vec2(fract(x),fract(vU.y/.105));float j=max(step(f.x,.07),step(f.y,.17));
+    float n=sn(vec3(vU*.32,2.)),b=h3(vec3(floor(vU.x/2.6),floor(vU.y/1.9),4.));c*=mix(1.,.80+.40*id,l)*(.90+.18*n)*(.96+.08*b);if(id>.93)c=mix(c,c*vec3(.55,.52,.60),l);c=mix(c,mix(c,vec3(.50,.43,.36),.55),j*l*.8);c*=1.-.30*smoothstep(.55,.85,sn(vec3(vU.x*.7,vU.y*.08,5.)));
+    /* from further away only bands of a few rows are seen */float m=(1.-l)*(1.-smoothstep(90.,260.,dist));mark=max(j*l*.10,step(fract(vU.y/.84),.07)*step(.35,h3(vec3(floor(vU.x/1.7),floor(vU.y/.84),2.)))*m*.35);near=1.;}
+#endif
+#if defined(HAS_92)
+   else if(K==92.){/* dressed stone */
+    float r=floor(vU.y/.52),x=vU.x/1.12+mod(r,2.)*.5+.3*h3(vec3(r,1.,2.)),id=h3(vec3(floor(x),r,7.));vec2 f=vec2(fract(x),fract(vU.y/.52));float j=max(step(f.x,.028),step(f.y,.06));c*=mix(1.,.90+.20*id,lod)*(.90+.18*sn(vec3(vU*.4,1.)));c*=1.-.28*smoothstep(.55,.85,sn(vec3(vU.x*.5,vU.y*.06,8.)));mark=j*.6;near=lod;}
+#endif
+#if defined(HAS_93)
+   else if(K==93.){/* copper in long sheets with standing seams: brown when it is young, sea green when it is old. vU: along the eaves, down the slope */
+    float s=vU.x/.62,i=floor(s),e=abs(fract(s)-.5),id=h3(vec3(i,3.,3.)),y=vU.y/1.9+id,w=px*.8+.03;float old=step(c.r,c.g);float n=sn(vec3(vU.x*.9,vU.y*.22,2.)),m=sn(vec3(vU*1.7,6.));
+    vec3 a=old>.5?mix(c,vec3(.10,.085,.055),smoothstep(.62,.80,n+.2*m)*.55):mix(c,vec3(.13,.34,.28),smoothstep(.60,.78,n+.25*m)*.65);c=a*mix(1.,.88+.24*h3(vec3(i,floor(y),1.)),lod);mark=max(smoothstep(.5-w,.5,e)*.75,step(fract(y),.03)*.6);near=1.-smoothstep(60.,210.,dist);c*=1.+.35*lod*smoothstep(.40,.43,e)*(1.-smoothstep(.45,.47,e));vec3 rf=reflect(ev,nn);c+=c*.5*smoothstep(.25,.5,rf.y)*(1.-old*.6);}
+#endif
+#if defined(HAS_94)
+   else if(K==94.){/* roof tiles */
+    vec2 p=vec2(vU.x*2.6,-vU.y*2.7),e=vec2(fract(p.x+mod(floor(p.y),2.)*.5),fract(p.y));float r=h3(vec3(floor(p.x+mod(floor(p.y),2.)*.5),floor(p.y),2.));c*=mix(1.,mix(.78,1.12,e.y)*(r>.84?1.22:r<.18?.74:1.),lod)*(.88+.22*sn(vec3(vU*.35,4.)));mark=max(step(e.y,.12),step(e.x,.06))*.75;near=lod;float m=(1.-lod)*(1.-smoothstep(120.,320.,dist));mark=max(mark*lod,step(fract(vU.y/1.5),.06)*m*.5);near=1.;}
+#endif
+#if defined(HAS_95)||defined(HAS_96)
+   else if(K==95.||K==96.){/* brass and iron: the sky, the dark line of the horizon and a bright edge lie in it */
+    vec3 rf=reflect(ev,nn);float y=rf.y,br=K==95.?1.:0.;float sk=smoothstep(.02,.06,y),hi=smoothstep(.46,.50,y)*(1.-smoothstep(.66,.70,y)),lo=1.-smoothstep(-.55,-.50,y);
+    c*=mix(.58,1.,sk)*mix(1.,1.16,lo*(1.-sk));c=mix(c,br>.5?mix(c*1.5,vec3(1.,.90,.62),.42):mix(c,uLow,.30),hi);c*=.92+.14*sn(wp*0.+vec3(vU*.8,2.));near=1.;}
+#endif
+#if defined(HAS_97)
+   else if(K==97.){/* sash windows. vU: metres from the middle, metres from the sill. Warm ones have somebody at home */
+    vec2 q2=vec2(vU.x/.42+.5*step(.5,fract(vU.x*0.)),vU.y/.56);float l=1.-smoothstep(16.,64.,dist),b=max(smoothstep(.5-.07-px*.6,.5-.04,abs(fract(q2.x+.5)-.5)),smoothstep(.5-.05-px*.5,.5-.03,abs(fract(q2.y)-.5)));float hs=h3(vec3(floor(wp.x*.37),floor(wp.y*.31),floor(wp.z*.37)));vec3 rf=reflect(ev,normalize(nn+vec3(h3(vec3(floor(q2),1.))-.5,0.,h3(vec3(floor(q2),2.))-.5)*.10));
+    if(c.r>c.b*1.3){float y=vU.y,cu=smoothstep(.10,.0,abs(vU.x)-.16-.06*sin(y*3.+hs*20.)-.10*hs);c*=(.70+.42*smoothstep(0.,1.5,y))*(.93+.07*sin(uT*(.8+hs)+hs*40.));c=mix(c*vec3(.72,.50,.34),c,cu*.6+.4);c=mix(c,uTop,.10*pow(1.-abs(dot(ev,nn)),2.));em=1.;ge=0.;}
+    else{c=mix(c,mix(uLow,uTop,smoothstep(.0,.7,rf.y)),.22+.6*pow(1.-abs(dot(ev,nn)),2.));c=mix(c,vec3(1.,.93,.80)*uSun,.35*step(.80,fract((vU.x*.7+vU.y)*.33+hs)));}
+    c=mix(c,vec3(.055,.05,.05),b*l);}
+#endif
+#if defined(HAS_98)
+   else if(K==98.){/* a dial of milk glass with the light behind it. vU from -1 to 1 */
+    float r=length(vU),a=atan(vU.x,vU.y)/6.28318,w=px*.06+.004;vec3 d=c*(1.04-.30*r*r);float h=abs(fract(a*12.+.5)-.5)/12.*6.28318*r,mi=abs(fract(a*60.+.5)-.5)/60.*6.28318*r;float k=0.;
+    /* numerals are drawn as groups of strokes, minutes as a ring of marks */float id=floor(a*12.+12.5);float s2=abs(fract((a*12.+.5-floor(a*12.+.5)-.5)*9.+.5)-.5);if(r>.66&&r<.86)k=max(k,step(h,.085)*(1.-smoothstep(.20,.26,s2)));
+    k=max(k,(1.-smoothstep(.007,.007+w,abs(r-.885)))*.9);k=max(k,(1.-smoothstep(.007,.007+w,abs(r-.955)))*.9);if(r>.885&&r<.955)k=max(k,1.-smoothstep(.006,.006+w,mi));k=max(k,(1.-smoothstep(.006,.006+w,abs(r-.62)))*.8);
+    /* tracery of leaves in the middle */float t=cos(a*6.28318*12.)*.06+.42,u=cos(a*6.28318*6.)*.09+.22;k=max(k,(1.-smoothstep(.008,.010+w,abs(r-t)))*.75);k=max(k,(1.-smoothstep(.008,.010+w,abs(r-u)))*.75);if(r>.10&&r<.60)k=max(k,(1.-smoothstep(.006,.006+w,h))*.6);
+    c=mix(d,vec3(.10,.055,.025),k);em=1.;ge=0.;}
+#endif
+#if defined(HAS_99)
+   else if(K==99.){/* the titan: plates of old bronze with rivets along their seams, green with age where the rain runs down. vU in metres */
+    near=1.-smoothstep(110.,420.,dist);vec2 p=vU/vec2(8.5,6.2);float r=floor(p.y);p.x+=mod(r,2.)*.5;vec2 f=fract(p),e=min(f,1.-f)*vec2(8.5,6.2);float d=min(e.x,e.y),id=h3(vec3(floor(p),5.));
+    float n=sn(vec3(vU*.085,1.)),n2=sn(vec3(vU*.33,4.)),st=sn(vec3(vU.x*.42,vU.y*.05,9.)),g=smoothstep(.46,.60,n*.62+n2*.25+st*.22-.02);vec3 rf=reflect(ev,nn);float y=rf.y,sk=smoothstep(.0,.05,y),hi=smoothstep(.45,.50,y)*(1.-smoothstep(.72,.78,y));
+    vec3 m=c*(.86+.26*id)*mix(.62,1.,sk);m=mix(m,m*1.45+vec3(.05,.035,.01),hi*.7);vec3 o=mix(vec3(.15,.29,.25),vec3(.27,.43,.37),n2)*(.9+.2*id);c=mix(m,o,g*.82);if(n2>.66&&n<.46)c=mix(c,vec3(.34,.13,.045),.60);
+    float w=.05+px*.5;mark=(1.-smoothstep(w,w+.05,d))*.85;c*=1.+.35*smoothstep(w+.05,w+.10,d)*(1.-smoothstep(w+.18,w+.26,d))*near;
+    vec2 rv=vec2(e.x<e.y?vU.y:vU.x,min(e.x,e.y)-.50);float rd=length(vec2(abs(fract(rv.x/1.05)-.5)*1.05,rv.y)),rn=1.-smoothstep(70.,190.,dist);if(rd<.16)c*=1.+.5*rn;else if(rd<.23)mark=max(mark,.7*rn);}
+#endif
+#if defined(HAS_101)
+   else if(K==101.){/* fire behind iron. vU in metres */
+    vec2 m=vU*.55;float a=sn(vec3(m.x*1.3,m.y*.9-uT*1.5,uT*.5)),b=sn(vec3(m*2.8+a,uT*1.1-m.y*.2)),t=a*.65+b*.5;c=t>.74?vec3(1.,.93,.55):t>.55?vec3(1.,.66,.16):t>.36?vec3(1.,.36,.05):vec3(.62,.12,.02);em=1.;ge=0.;}
+#endif
+#if defined(HAS_102)
+   else if(K==102.){/* striped cloth */float s=fract(vU.x/.9);if(s>.5)c=mix(c,vec3(.80,.72,.56),.85);c*=.92+.14*sn(vec3(vU*1.3,3.));mark=step(abs(s-.5),.03)*.35;near=1.-smoothstep(30.,90.,dist);}
+#endif
+#if defined(HAS_103)
+   else if(K==103.){/* planks across the way. vU.x runs along it */
+    float s=vU.x/.34,i=floor(s),f=fract(s);c*=.80+.36*h3(vec3(i,2.,2.));c*=.9+.2*sn(vec3(vU.x*6.,vU.y*.9,2.));mark=step(f,.09)*.9;near=1.-smoothstep(24.,80.,dist);vec2 nl=vec2(f-.5,abs(fract(vU.y/1.1)-.5));if(length(nl*vec2(.34,1.1))<.035*lod)c*=.4;}
+#endif
+  }
+#endif
 #ifdef GOTHIC
   else if(K>79.5){/* the City of Endless Night: wet stone, slate, leaded glass */
    vec3 nn=normalize(wn),ev=normalize(wp-cameraPosition);float px=dist*.0011+.004;vec2 tg=normalize(vec2(-nn.z,nn.x)+1e-5);float al=dot(wp.xz,tg);
@@ -481,6 +551,14 @@ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.sun,uHatch:U.hatch,uInk
   outgoingLight+=(diffuseColor.rgb*1.15+.012)*ll*mix(1.,.62,abs(gn.y));
   float rm=pow(1.-max(0.,dot(gn,gd)),3.);outgoingLight+=vec3(.20,.30,.52)*rm*(.16+.5*max(0.,-gn.z))*(K==88.||K==89.?1.6:.75)*(1.-smoothstep(120.,420.,dist))*step(.02,uMist);}
 #endif
+#ifdef BRASS
+ if(em<.5){/* lamps throw warm light on what stands round them, and metal flashes in the sun */
+  vec3 gd=normalize(cameraPosition-wp),gn=normalize(wn);if(dot(gn,gd)<0.)gn=-gn;
+#if NUM_DIR_LIGHTS>0
+  if(K==95.||K==96.||K==99.){float s=dot(reflect(-directionalLights[0].direction,normalize(normal)),normalize(vViewPosition));outgoingLight=mix(outgoingLight,vec3(1.,.90,.62)*min(1.1,uSun+.15),(K==96.?.35:.62)*step(K==99.?.95:.90,s)*step(.3,lit));}
+#endif
+  outgoingLight+=(diffuseColor.rgb*1.1+.010)*lampAt(wp.xz+gn.xz*.8,wp.y)*mix(1.,.62,abs(gn.y))*min(1.,uGlow);}
+#endif
 #ifdef UNDERSEA
  if(uSea>.5){/* light dances over everything that looks up, and water lies between the eye and the thing */
   vec3 sd=normalize(wp-cameraPosition);float L=length(wp-cameraPosition),uy=normalize(wn).y;if(em<.5&&K!=57.&&uy>-.1&&L<240.)outgoingLight*=1.+(caus(wp.xz*.021+wp.y*.012)*1.2-.08)*smoothstep(-.1,.5,uy)*smoothstep(.12,.3,lit)*(1.-smoothstep(110.,240.,L))*min(1.,uSun*1.2);
@@ -510,7 +588,7 @@ const inkM=new T.MeshBasicMaterial({side:T.BackSide});inkM.color=now.ink;inkM.on
 /* ---- only what a place shows ---- The paint above knows more than fifty kinds of surface. A graphics card needs long to prepare all of them, so every place
    leaves out the kinds it does not have (places.js lists them), and things with a paint of their own keep just theirs */
 const WORN=[];let here={kinds:[],sea:false};
-const cut=w=>{const m=w.m,d=m.isMeshToonMaterial?{TOON:''}:{};if(here.sea)d.UNDERSEA=1;if(m.isMeshToonMaterial)for(const k of w.kinds??here.kinds){d['HAS_'+k]=1;if(k>32&&k<40)d.STONES=1;if(k>59&&k<80)d.NORTH=1;if(k>79)d.GOTHIC=1}m.defines=d;m.needsUpdate=true};
+const cut=w=>{const m=w.m,d=m.isMeshToonMaterial?{TOON:''}:{};if(here.sea)d.UNDERSEA=1;if(m.isMeshToonMaterial)for(const k of w.kinds??here.kinds){d['HAS_'+k]=1;if(k>32&&k<40)d.STONES=1;if(k>59&&k<80)d.NORTH=1;if(k>79&&k<90)d.GOTHIC=1;if(k>89&&k<110)d.BRASS=1}m.defines=d;m.needsUpdate=true};
 /* m: a paint or outline made from mat or inkM. kinds: a list, or nothing for all of the place */
 const wear=(m,kinds)=>{const w={m,kinds};WORN.push(w);cut(w);return m};
 const place=p=>{if(p.kinds===here.kinds)return;here=p;WORN.forEach(cut)};
