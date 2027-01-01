@@ -15,7 +15,7 @@ const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:t
 
 const C=s=>{const c=new T.Color(s);return[c.r,c.g,c.b]},WIND=[C('#ffffff'),C('#d4fbff'),C('#a6f1ff')];
 /* what lies about and is lifted by the wind, place by place */
-const LOOSE={town:['#7bd84f','#3fae52','#ffb0d0','#ffe06a'],flame:['#ffb23e','#ff7430','#6b5650','#ffdf8a'],giants:['#9cc060','#6f9a4e','#d8d6bc','#c7b377'],water:['#8ff6ff','#dcffff','#5fd0ff','#ffffff'],north:['#ffffff','#e2f3ff','#cfe6fa','#ffffff'],/* black feathers and old leaves */night:['#23203a','#3a3348','#5c3a44','#8f8aa8']};
+const LOOSE={town:['#7bd84f','#3fae52','#ffb0d0','#ffe06a'],flame:['#ffb23e','#ff7430','#6b5650','#ffdf8a'],giants:['#9cc060','#6f9a4e','#d8d6bc','#c7b377'],water:['#8ff6ff','#dcffff','#5fd0ff','#ffffff'],north:['#ffffff','#e2f3ff','#cfe6fa','#ffffff'],/* brass dust, soot and old tickets */clock:['#c08a38','#8a6a4a','#e8d8b4','#6a5a50'],/* black feathers and old leaves */night:['#23203a','#3a3348','#5c3a44','#8f8aa8']};
 for(const k in LOOSE)LOOSE[k]=LOOSE[k].map(C);const DROPS=['#ffffff','#c8f4ff','#8fdcff','#ffffff'].map(C);
 
 let n=0;const e=V(0,0,0),v=V(0,0,0),a=V(0,0,0),b=V(0,0,0);

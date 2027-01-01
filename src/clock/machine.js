@@ -41,19 +41,19 @@ let birds;export const flock=()=>{const p=[],w=[],tri=(...v)=>{for(const[x,y,z,k
 /* ---- the lift ---- */
 const STOPS=[{y:HEART.y,name:'the heart engine'},{y:TOWER.y,name:'the square'},{y:TOWER.room,name:'the clock chamber'}];let goal=TOWER.y;
 const onLift=()=>hypot(P.x-TOWER.x,P.z-TOWER.z)<WELL&&abs(P.y-LIFT.y)<1.4&&!P.gl;
-export const moveLift=dt=>{const d=goal-LIFT.y,v=min(13,1.2+abs(d)*.9,1.2+abs(LIFT.y-M.l0)*1.3),y=LIFT.y,on=onLift();LIFT.y+=Math.sign(d)*min(abs(d),v*dt);if(on&&P.vy<=.01){P.y+=LIFT.y-y}};
+export const moveLift=dt=>{const d=goal-LIFT.y,v=min(13,1.2+abs(d)*.9,1.2+abs(LIFT.y-M.l0)*1.3);/* the lift is solid, so whoever stands on it is carried by moving.js */LIFT.y+=Math.sign(d)*min(abs(d),v*dt)};
 const call=y=>{goal=y;M.l0=LIFT.y};M.l0=12;
-export const liftOffer=()=>{if(abs(goal-LIFT.y)>.01)return null;if(onLift()){const i=STOPS.findIndex(s=>abs(s.y-LIFT.y)<.1);/* facing north he goes up, facing south down: offered in turn */const t=i===0?STOPS[1]:i===2?STOPS[1]:(Math.sin(P.a)*0+Math.cos(P.a)<0?STOPS[2]:STOPS[0]);return{text:(t.y>LIFT.y?'Ride up to ':'Ride down to ')+t.name,go:()=>call(t.y)}}
+export const liftOffer=()=>{if(abs(goal-LIFT.y)>.01)return null;if(onLift()){const i=STOPS.findIndex(s=>abs(s.y-LIFT.y)<.1);/* facing north he goes up, facing south down: offered in turn */const t=i===0?STOPS[1]:i===2?STOPS[1]:(Math.cos(P.a)<0?STOPS[2]:STOPS[0]);return{text:(t.y>LIFT.y?'Ride up to ':'Ride down to ')+t.name,go:()=>call(t.y)}}
  if(hypot(P.x-TOWER.x,P.z-TOWER.z)<WELL+3.2){const s=STOPS.find(s=>abs(s.y-P.y)<2);if(s&&abs(s.y-LIFT.y)>1)return{text:'Call the lift',go:()=>call(s.y)}}return null};
 export const LEVER={x:TOWER.x-9.6,z:TOWER.z-5,y:TOWER.room};
 export const leverOffer=()=>abs(P.y-LEVER.y)<2&&hypot(P.x-LEVER.x,P.z-LEVER.z)<3.4&&M.since>LONG?{text:'Pull the great lever',go:strikeNow}:null;
-export const shipOffer=()=>{if(liner?.on&&ship.wait<=0&&ship.s>40)return null;if(!liner?.on&&ship.wait>2&&hypot(P.x-L0.x,P.z-L0.z+4)<9&&abs(P.y-L0.y)<2)return{text:'Board the airship',go:()=>{P.x=L0.x;P.z=L0.z;P.y=DECKY+.1;P.vy=0;P.v=0;ship.wait=max(3,min(ship.wait,6))}};return null};
+export const shipOffer=()=>{if(liner?.on&&ship.wait<=0&&ship.s>40)return null;if(!liner?.on&&ship.wait>2&&hypot(P.x-L0.x,P.z-L0.z-7)<9&&abs(P.y-L0.y)<2)return{text:'Board the airship',go:()=>{P.x=L0.x;P.z=L0.z;P.y=DECKY+.1;P.vy=0;P.v=0;ship.wait=max(3,min(ship.wait,6))}};return null};
 export const onShip=()=>!!liner?.on;
 let arm;export const lever=(build)=>{arm=MV.actor(build,{solid:false,far:90});arm.G.position.set(LEVER.x,LEVER.y+.5,LEVER.z)};
 /* ---- everything that moves, once a frame, before he is drawn ---- */
-const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/* whoever asked their computer for little movement gets a calmer strike: the wheels keep their pace */const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const run=dt=>{M.since+=dt;if(M.since>=PERIOD)strikeNow();const s=M.since,on=s<LONG;
- M.speed=1+(on?6*ss(0,2.5,s)*(1-ss(LONG-9,LONG,s)):0);M.ring=ss(.3,2,s)*(1-ss(13,20,s));M.burst=ss(0,.7,s)*(1-ss(6,11,s));M.awake=ss(3,7.5,s)*(1-ss(34,42,s));ra+=dt*.12*(1+(M.speed-1)*1.6);
+ M.speed=1+(on?(calm?.5:6)*ss(0,2.5,s)*(1-ss(LONG-9,LONG,s)):0);M.ring=ss(.3,2,s)*(1-ss(13,20,s));M.burst=ss(0,.7,s)*(1-ss(6,11,s));M.awake=ss(3,7.5,s)*(1-ss(34,42,s));ra+=dt*.12*(1+(M.speed-1)*1.6);
  /* one quarter of a turn, slowly begun and slowly ended */M.turned=M.from+PI/2*ss(3,19,s);if(s>20)M.turned=(M.from+PI/2)%TAU;
  MV.carryAll(()=>{moveLift(dt);/* three minutes are an hour to this clock; the hands sweep to twelve with the last stroke */const mi=min(60,s/PERIOD*60);TW.moveTower(ST.time,M.hour+mi/60,mi,ra,M.ring,LIFT.y);MV.turnWheels(dt,M.speed);RL.moveTrains(dt);TI.moveTitan(ST.time,M.awake);if(W.QUARTER)W.QUARTER.G.rotation.y=M.turned;W.moveHeart(ST.time*(1+.0*M.speed));fly(dt);if(arm)arm.G.rotation.x=mix(-.6,.6,ss(0,.5,s)*(1-ss(3,6,s)))});
  if(birds)birds.material.uniforms.since.value=s};

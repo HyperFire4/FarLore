@@ -21,10 +21,12 @@ const hits=(a,b)=>{if(hypot(a.x-b.x,a.z-b.z)>hypot(a.hx,a.hz)+hypot(b.hx,b.hz))r
 export const taken=(x,z,ry,hx,hz)=>{const b={x,z,ry,hx,hz};return BOX.some(o=>hits(b,o))},claim=(x,z,ry,hx,hz)=>BOX.push({x,z,ry,hx,hz}),clearAt=(x,z,r)=>!taken(x,z,0,r,r);
 
 let HV=[],LAMP,BENCH,TUB,HYDR,MAN,CLUT=[];export const LAMPS=[];
-export const designs=()=>{LIGHTS.length=SMOKES.length=STEAM.length=BOX.length=USED.length=LAMPS.length=0;HV=DESIGNS.map(o=>{const v=design(()=>build(o),62,1900);v.o=o;return v});
+export const designs=()=>{LIGHTS.length=SMOKES.length=STEAM.length=BOX.length=USED.length=LAMPS.length=0;HV=DESIGNS.map(o=>{const v=design(()=>build(o),62,1900);v.cell=.17;v.o=o;return v});
  LAMP=design(lampPost,60,420);BENCH=design(bench,50,160,{lo:null});TUB=design(tub,60,300);HYDR=design(hydrant,45,120,{lo:null});MAN=design(grate,50,160,{lo:null});
  CLUT=[()=>{barrel(0,0,0,1);barrel(.9,0,.2,.9,WOOD3);barrel(.45,0,.95,.85)},()=>{crate(0,0,0,1,.1);crate(.95,0,.1,.85,.5);crate(.2,.84,.05,.75,.8)},()=>{sack(0,0,0,1);sack(.7,0,.15,.9);sack(.3,0,.62,1);crate(1.5,0,0,.9,.2)},()=>{gearStack()}].map(f=>design(f,46,150,{lo:null}))};
 const gearStack=()=>{for(const[r,y,c]of[[.8,.12,BRASS2],[.62,.34,IRON2],[.7,.56,BRASS]])gear(r,14,.2,c,{m:M4(0,y,0,[1,1,1],[PI/2,0,0]),sp:5});gear(.7,14,.14,BRASS2,{m:M4(.55,.62,.75,[1,1,1],[-.35,.6,0]),sp:5})};
+/* once their plainer forms are made: how near a house is drawn with every brick */
+export const tighten=()=>{for(const v of HV){v.nd=39;v.md=84}LAMP.nd=min(LAMP.nd,40);TUB.nd=36};
 export const houseV=i=>HV[i];
 /* set house i with the middle of its ground floor at x, z; ry: where its door looks */
 export const house=(i,x,y,z,ry)=>{const v=HV[i],o=v.o;set(v,x,y-.02,z,ry);claim(x,z,ry,o.w/2,o.l/2);USED.push([i,x,z,ry,y]);const c=cos(ry),s=sin(ry);for(const[a,b,d]of o.smoke??[])if(rnd()<.5)SMOKES.push([x+a*c+d*s,y+b,z-a*s+d*c,1]);return true};

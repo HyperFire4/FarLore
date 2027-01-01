@@ -32,5 +32,5 @@ const makeTypes=()=>{const f=[()=>gear(1,24,.16,BRASS,{sp:6,d:.11}),()=>gear(1,1
 export const wheelsReady=()=>{makeTypes();turnWheels(0,1)};
 const m=new T.Matrix4,r=new T.Quaternion,ax=V(0,0,1),sc=V();
 /* k: how fast the machine runs, 1 as always */
-export const turnWheels=(dt,k)=>{const c=cam.position,n=TY.map(()=>[0,0]);for(const o of SP){o.a=(o.a+o.v*dt*k)%(TAU*9);const dx=o.p.x-c.x,dy=o.p.y-c.y,dz=o.p.z-c.z,d=hypot(dx,dy,dz);if(o.s<d*.0022||d>40+o.R&&dx*fwd.x+dy*fwd.y+dz*fwd.z<d*view.k-o.R*2)continue;const l=d<30+o.s*26?0:1,I=TY[o.t][l?'lo':'hi'][0];r.setFromAxisAngle(ax,-o.a).premultiply(o.q);m.compose(o.p,r,sc.setScalar(o.s));m.toArray(I.instanceMatrix.array,16*n[o.t][l]++)}
+export const turnWheels=(dt,k)=>{const c=cam.position,n=TY.map(()=>[0,0]);for(const o of SP){o.a=(o.a+o.v*dt*k)%(TAU*9);const dx=o.p.x-c.x,dy=o.p.y-c.y,dz=o.p.z-c.z,d=hypot(dx,dy,dz);if(o.s<d*.0022||d>40+o.R&&dx*fwd.x+dy*fwd.y+dz*fwd.z<d*view.k-o.R*2)continue;const l=d<12+o.s*13?0:1,I=TY[o.t][l?'lo':'hi'][0];r.setFromAxisAngle(ax,-o.a).premultiply(o.q);m.compose(o.p,r,sc.setScalar(o.s));m.toArray(I.instanceMatrix.array,16*n[o.t][l]++)}
  TY.forEach((t,i)=>['hi','lo'].forEach((q,l)=>{for(const x of t[q]){x.count=n[i][l];x.visible=x.count>0}t[q][0].instanceMatrix.needsUpdate=true}))};

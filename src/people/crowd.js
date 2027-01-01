@@ -12,7 +12,7 @@ import {make,PART} from './body.js';
 import {faces} from './faces.js';
 
 /* most people drawn at each distance, and where that distance ends, in metres */
-const DAY=[{n:4,d:8},{n:16,d:34},{n:80,d:170}],/* in the dark nobody sees that fine */DARK=[{n:4,d:7},{n:16,d:28},{n:46,d:100}],MAX=760;let LOD=DAY;
+const DAY=[{n:4,d:8},{n:16,d:34},{n:80,d:170}],/* in the dark nobody sees that fine */WORKS=[{n:3,d:6},{n:10,d:24},{n:44,d:95}],DARK=[{n:4,d:7},{n:16,d:28},{n:46,d:100}],MAX=760;let LOD=DAY;
 let B=null,META=null;
 /* one row a person: the colours of the slots */
 const COLS=8,pal=new Float32Array(COLS*MAX*4),palT=new T.DataTexture(pal,COLS,MAX,T.RGBAFormat,T.FloatType);
@@ -45,7 +45,7 @@ const depth=()=>{const q=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPackin
 let D=[];
 export const ready=()=>!!B;
 /* night: the clothes of the city without a day */
-export const build=(night=false)=>{if(!B){B=bake();META=B.M;UN.pTex.value=B.t;UN.pFace.value=faces()}D=[];LOD=night?DARK:DAY;const M=night?[paint(1,[0,5]),paint(0,[0,5])]:[paint(1),paint(0)],I=[line(1),line(0)],Z=depth();
+export const build=(night=false)=>{if(!B){B=bake();META=B.M;UN.pTex.value=B.t;UN.pFace.value=faces()}D=[];LOD=night==='clock'?WORKS:night?DARK:DAY;const M=night?[paint(1,[0,5]),paint(0,[0,5])]:[paint(1),paint(0)],I=[line(1),line(0)],Z=depth();
  for(const sex of['m','w'])LOD.forEach((L,l)=>{const G=make(sex,2-l,night),d={sex,l,n:0,a:{}};const im=(g,m)=>{const i=new T.InstancedMesh(g,m,L.n);i.frustumCulled=false;i.instanceMatrix.setUsage(T.DynamicDrawUsage);S.add(i);return i};
   for(const k of['aA','aB','aC']){const b=d.a[k]=new T.InstancedBufferAttribute(new Float32Array(L.n*4),4);b.setUsage(T.DynamicDrawUsage);G.g.setAttribute(k,b);G.h.setAttribute(k,b)}
   d.m=im(G.g,M[l?1:0]);d.tris=G.tris;/* far away the line is thinner than a pixel */if(l<2){d.i=im(G.h,I[l]);d.i.instanceMatrix=d.m.instanceMatrix}if(l<(night?1:2)){d.m.castShadow=true;d.m.customDepthMaterial=Z;shadeOnly(d.m)}d.m.receiveShadow=l<2;D.push(d)});

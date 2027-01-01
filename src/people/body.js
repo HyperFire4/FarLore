@@ -17,12 +17,14 @@ export const SKIN=1,HAIR=2,CA=3,CB=4,CC=5,CD=6,FACE=7;
 export const PART={hairA:1,hairB:2,hairC:3,hairD:4,beard:5,tash:6,straw:7,cap:8,scarfHead:9,vest:10,robe:11,apron:12,cape:13,scarf:14,sleeve:15,bare:16,satchel:17,skirt:18,broom:19,basket:20,crate:21,hammer:22,lute:23,hem:24,legs:25,case:26,bag:27,pack:28,captain:29,helm:30,spear:31,rod:32,book:33,can:34,mug:35,sun:36,chef:37,raven:38,blades:39};
 /* in the city where it is always night these pieces are cut differently, and have a second name */
 export const NIGHT={hood:7,hat:8,mask:29,beak:30,cloak:13,lamp:36,spade:34};const RECUT=new Set(Object.values(NIGHT)),/* and these nobody there carries */UNWORN=new Set([PART.hammer,PART.pack,PART.rod]);Object.assign(PART,NIGHT);
+/* and so it is in the city of clocks: a bowler, a tall hat, goggles, a spanner, a bird of brass */
+export const CLOCK={bowler:7,hat:8,goggles:30,wrench:34,bird:38};Object.assign(PART,CLOCK);const RECLOCK=new Set(Object.values(CLOCK)),UNCLOCK=new Set([PART.rod,PART.blades]);
 const LEA='#8a4a24',LEA2='#5e3217',WOOD='#a5672f',STRAW='#e9bf62',GLD='#f2bd45',IRON='#7f8796';
 
 let D=2,X=null;/* D: how fine. 2 near, 1 further off, 0 far away */
 const q3=(a,b,c)=>D===2?a:D===1?b:c;
 /* everything added inside of f belongs to this slot and piece */
-const as=(slot,part,f)=>{if(X.night&&(!X.own&&RECUT.has(part)||UNWORN.has(part)))return;const n=X.B.p.length/3;f();for(let i=X.B.p.length/3-n;i--;){X.slot.push(slot);X.part.push(part)}};
+const as=(slot,part,f)=>{if(X.night&&(!X.own&&(X.night==='clock'?RECLOCK:RECUT).has(part)||(X.night==='clock'?UNCLOCK:UNWORN).has(part)))return;const n=X.B.p.length/3;f();for(let i=X.B.p.length/3-n;i--;){X.slot.push(slot);X.part.push(part)}};
 const tb=(ax,R,c,w,N=12,s=1)=>add([[tubeR(ax,D===0&&R.length>4?R.filter((_,i)=>i%2===0||i===R.length-1):R,q3(N,6,4),q3(s,1,1)),c]],w);
 /* a sheet of cloth with an outer and an inner side */
 /* fit: lies close to the body, so nobody ever sees the inside */
@@ -153,7 +155,19 @@ const body=sex=>{const F=sex==='w',TR=cr(TRUNK[sex],4),ta=y=>{let i=0;while(i<TR
  hat([[12.3,-1],[12.6,5.5],[15.6,10],[16,14.6],[11,18],[0,18.6]],PART.chef,0,'#fffaf0',-.12);
 
  /* ---- what they wear in the city where it is always night. These pieces take the numbers of others, see NIGHT ---- */
- if(X.night){X.own=true;
+ if(X.night==='clock'){X.own=true;const BR='#c8923c',BR2='#8a5a22',L=(part,slot,pts,c,y=180,tl=-.10)=>as(slot,part,()=>add([[out(xf(new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),q3(18,9,6)),0,y,-2.6,[.95,1,1.06],[tl,0,0])),c]],wH));
+ /* a tall hat with a band of brass and a small wheel stuck into it */
+ L(PART.hat,0,[[12.0,-1.4],[19,-.6],[20.4,1.2],[19.6,1.6],[18.4,.6],[12.6,.4],[12.0,9],[12.2,17],[12.8,19.4],[12.2,20],[0,20]],'#3a281e');L(PART.hat,CC,[[12.7,.6],[13,.8],[12.8,4.8],[12.2,5]],g1);if(D===2)as(0,PART.hat,()=>{for(const[r,c,z]of[[3.4,BR,0],[1.3,BR2,.5]])add([[xf(new T.CylinderGeometry(r,r,.9,r>2?10:6).rotateZ(PI/2),12.9+z,185,2,[1,1,1],[-.1,-.3,0]),c]],wH)});
+ /* a bowler */
+ L(PART.bowler,CB,[[12.2,-1],[16.4,-1.3],[18,.8],[17.2,1.2],[15.8,0],[12.8,.3],[12.9,4],[11.6,8],[8,11],[0,12.2]],g1);L(PART.bowler,0,[[12.9,.4],[13.2,.5],[13.1,2.9],[12.7,3]],'#2a1d18');
+ /* goggles, pushed up on the forehead */
+ as(0,PART.goggles,()=>{const n=q3(18,10,7),e=14;cloth([-1.5,1.5].map(h=>Array.from({length:n+1},(_,j)=>{const p=pol(j/n*360,e+h*5,1.13);return[p.x,p.y,p.z]})),'#4a2c1a','#4a2c1a',wH,.5,1);for(const s of[-1,1]){const p=pol(s*23,e+4,1.16),r=[PI/2-.5,0,s*-.34];add([[xf(new T.CylinderGeometry(3.7,4,3,q3(12,7,5)),p.x,p.y,p.z,[1,1,1],r),BR],[xf(new T.CylinderGeometry(2.9,2.9,3.5,q3(12,7,5)),p.x,p.y+.1,p.z+.1,[1,1,1],r),'#3f8a86']],wH)}});
+ /* a spanner, held like a bag at its middle */
+ as(0,PART.wrench,()=>{const w=wP;add([[new T.BoxGeometry(2,46,3.4).translate(0,-14,0),IRON],[new T.BoxGeometry(2.6,7,3.4).translate(0,-40,4.2),IRON],[new T.BoxGeometry(2.6,7,3.4).translate(0,-40,-4.2),IRON],[new T.BoxGeometry(2.8,5,11).translate(0,-36,0),IRON]],w);if(D)add([[xf(new T.TorusGeometry(3.6,1.2,5,q3(10,7)).rotateY(PI/2),0,10.5,0),IRON],[new T.BoxGeometry(2.8,14,4.2).translate(0,-1,0),'#8a2c20']],w)});
+ /* a bird of brass on the shoulder, with a key in its back */
+ as(0,PART.bird,()=>{const w=rig(['LeftShoulder',.6],['Spine2',.4]),q=(x,y,z,s,r=[0,0,0],c=BR,g=new T.SphereGeometry(1,q3(9,6,4),q3(7,4,3)))=>add([[xf(g,17+x,151+y,-5+z,s,r),c]],w);q(0,6,0,[4,4.6,6.4],[-.5,0,0]);q(0,12,4.6,[3,3,3.2],[0,0,0],'#e2b65a');q(0,11.6,8.6,[1,1,1],[PI/2+.15,0,0],'#4a3a2c',new T.ConeGeometry(1,3.6,q3(6,4,4)));q(0,3.4,-8,[2.6,.7,5.4],[-.5,0,0],BR2);for(const s of[-1,1]){q(s*3.4,6.6,-1.2,[1.1,3.2,6.4],[-.5,0,0],BR2);if(D===2)q(s*2,12.8,6.4,[.7,.7,.7],[0,0,0],'#2a1a10');if(D)q(s*1.3,1.2,.8,[.5,2,.5],[0,0,0],'#4a3a2c')}if(D===2){q(0,11,-4.6,[.5,2.4,.5],[-.4,0,0],'#7f8796');q(0,13.6,-5.6,[2.6,1.6,.5],[0,0,0],'#7f8796')}});
+ X.own=false}
+ else if(X.night){X.own=true;
  /* a hood that falls on the shoulders, open in front. The clasp is a small raven */
  as(CC,PART.straw,()=>{const n=q3(21,12,8),R=[[137,22,15.6,-3.8,.34],[143.5,19.4,14,-3.6,.20],[149,13.8,12,-3.4,.30],[154,11.9,12.6,-3.3,.52],[160,12.4,14.6,-3.2,.70],[168,13.2,16,-3.0,.80],[176,13,15.8,-3.0,.76],[183,11.2,14.6,-3.0,.62],[188.5,8,11.6,-3.2,.44],[192,3.6,6.6,-4.6,.2]].filter((_,i)=>D||i%2===0||i===9),P=R.map(([y,rx,rz,cz,o],i)=>Array.from({length:n},(_,j)=>{const u=j/(n-1),a=mix(o,TAU-o,u),e=max(0,cos(a));return[sin(a)*rx*(1+(y<150?.04*cos(a*9):0)),y+(y>186?-4.4*(1-e)*0+(cos(a)<0?cos(a)*3.2:1.6):y<145?-3*(1-abs(sin(a))):0),cos(a)*rz+cz+(y>152?2.0*e*e:0)]}));cloth(P,g1,'#4a4a52',(x,y,z)=>y>158?[['Head',1]]:lin(y,[['Spine2',148],['Head',157]]),1)});
  if(D===2)as(0,PART.straw,()=>add([[xf(new T.OctahedronGeometry(2,0),0,146,9.6,[1.4,1,.5]),'#b8bccb']],W2));

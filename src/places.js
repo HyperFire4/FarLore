@@ -35,4 +35,7 @@ export const NIGHT=[['Bridge of ravens',0,330,0,undefined,-.02],['Iron gate',0,2
  ['Raven terrace',-228.5,-322,PI/2,32.1,-.12],['Highest raven tower',-394.6,-338,-PI/2,62.1,.10],['Rope bridges over the fog',-323.9,-342.8,.43,37.2,.04],['Viaduct',95,-261,-PI/2+.05,43.1,.02],['Church on the eastern bank',402,-198,0,undefined,-.16],['Observatory of the moon',447,-55,-.45,undefined,-.14],['Lower streets',-190,100,-1.37,undefined,-.02],['Eastern bridge',190,10,-PI/2,undefined,.0]].map(s=>[s[0],s[1],s[2],s[3],s[4],'night',s[5]]);
 
 /* the city that is one machine: from the terrace in the south to the docks in the north, the station in the east and the titan in the west */
-export const CLOCK=[['Terrace of the first view',0,313,0,34,-.06]].map(s=>[s[0],s[1],s[2],s[3],s[4],'clock',s[5]]);
+export const CLOCK=[['Terrace of the first view',0,313,0,34,-.06],['Cogwheel market',0,206,0,6,-.06],['Square of the Great Clock',0,40,0,12,-.16],['Hall under the clock',0,-9,0,12.1,-.02],['Clock chamber',0,-10.5,0,108.1,-.10],['Heart engine',5,4.5,.25,-19.9,-.16],
+ ['Gear Street',128,-20,-PI/2,12,-.02],['Grand Steam Station',246,-20,-PI/2,12.1,-.06],['City line platform',405,-2,0,12.1,0],['Boiler Quarter',140,166,2.2,10,-.02],['Brass Gardens',-96.5,150.2,1.29,10,-.04],['Glass house',-132,149,0,10.1,-.04],
+ ['Before the titan',-250,-20,PI/2,12.1,-.10],['Titan\'s shoulder',-294,19.5,2.2,21.9,-.05],['Gallery of the deep',-300,70.2,0,-23.9,-.16],['Titan Halt',-452,-6,0,12.1,-.02],
+ ['The Foundry',-110,-182,.9,24,-.04],['The Turning Quarter',112,-146.5,0,20,-.06],['Sky docks',0,-308,0,50,-.04],['Airship landing',0,-362,0,50.1,0]].map(s=>[s[0],s[1],s[2],s[3],s[4],'clock',s[5]]);
