@@ -2,7 +2,7 @@
    South is the terrace where one arrives, in the middle the Great Clock, east the station, west the chasm of the titan, north the docks of the airships.
    There is no land here: what carries him are the wheels and bridges themselves */
 import {PI,sin,cos,abs,min,max,hypot,atan2,mix} from '../world/palette.js';
-export const TAU=PI*2,DEEP=-190,FOG=-62;
+export const TAU=PI*2,DEEP=-190,GAL=-24,FOG=-62;
 export const clamp=(v,a,b)=>min(b,max(a,v));
 /* the wheels: middle, radius, height. hole: radius of the chasm. turn: this one goes round when the clock strikes */
 export const P_={
@@ -10,8 +10,10 @@ export const P_={
  station:{x:210,z:-20,r:84,y:12,name:'Gear Street'},ring:{x:-300,z:-20,r:150,y:12,hole:96,name:'Rim of the titan'},garden:{x:-132,z:140,r:46,y:10,name:'Brass Gardens'},
  boiler:{x:140,z:140,r:52,y:10,name:'Boiler Quarter'},foundry:{x:-110,z:-210,r:58,y:24,name:'The Foundry'},turning:{x:112,z:-196,r:54,y:20,turn:true,name:'The Turning Quarter'},docks:{x:0,z:-330,r:40,y:50,name:'Sky docks'}};
 export const PLATES=Object.entries(P_).map(([id,p])=>Object.assign(p,{id}));
-export const TOWER={x:0,z:-20,y:12,w:19,hall:12.5,dial:128,room:108,top:216},TITAN={x:-300,z:-20,y:0},HEART={x:0,z:-20,y:-44,r:38,pit:0};
+export const TOWER={x:0,z:-20,y:12,w:19,hall:12.5,dial:128,room:108,top:216},TITAN={x:-300,z:-20,y:0},HEART={x:0,z:-20,y:-20,r:38,pit:0};
 export const HALL={x0:226,x1:392,z:-20,w:31,y:12},PORTAL={x:0,y:34,z:351,ry:PI},ARRIVE={x:0,z:313,y:34};
+/* the part of the turning quarter that turns */
+export const TURN={r:45.5};
 /* ---- bridges ---- from wheel to wheel, half width, and what sort. They touch the rims, so a wheel may turn under their ends */
 const link=(a,b,w,kind='truss')=>{const A=P_[a],B=P_[b],dx=B.x-A.x,dz=B.z-A.z,L=hypot(dx,dz),u=dx/L,v=dz/L;return{from:a,to:b,w,kind,x0:A.x+u*(A.r-.6),z0:A.z+v*(A.r-.6),y0:A.y,x1:B.x-u*(B.r-.6),z1:B.z-v*(B.r-.6),y1:B.y}};
 export const BRIDGES=[link('terrace','south',4.6,'stairs'),link('south','clock',5.6),link('clock','station',7),link('clock','ring',5.6),link('south','garden',3.4),link('garden','ring',3.4),link('south','boiler',3.4),link('boiler','station',3.4),link('clock','foundry',3.8),link('clock','turning',3.8),link('foundry','docks',3.2,'stairs'),link('turning','docks',3.2,'stairs'),link('foundry','ring',3.4),link('station','turning',3.4)];
@@ -40,5 +42,5 @@ export const ground=(x,z,y=1e9)=>{let h=DEEP;const p=plateAt(x,z,y);if(p)h=p.y;i
 /* the well in the tower through which the lift goes down */
 export const WELL=3.1,inHole=(x,z)=>hypot(x-TOWER.x,z-TOWER.z)<WELL;
 /* for the builder, who always means the top */
-export const top=(x,z)=>{let h=DEEP;const p=plateAt(x,z);if(p)h=p.y;if(inHall(x,z))h=max(h,HALL.y);for(const b of BRIDGES){const q=onB(b,x,z);if(q!==null&&q>h)h=q}return h};
+export const top=(x,z)=>{let h=DEEP;const p=plateAt(x,z);if(p)h=p.y;if(inHall(x,z))h=max(h,HALL.y);if(hypot(x-TITAN.x,z-TITAN.z)<100&&h<GAL)h=GAL;for(const b of BRIDGES){const q=onB(b,x,z);if(q!==null&&q>h)h=q}return h};
 export const H=()=>DEEP,WATER=()=>-999,paved=()=>-3;
